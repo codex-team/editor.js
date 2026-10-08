@@ -1,7 +1,7 @@
 {
   "name": "@editorjs/editorjs",
-  "version": "2.32.0-rc.4",
-  "description": "Editor.js — open source block-style WYSIWYG editor with JSON output",
+  "version": "2.32.0-rc.5",
+  "description": "Editor.js \u2014 open source block-style WYSIWYG editor with JSON output",
   "main": "dist/editorjs.umd.js",
   "module": "dist/editorjs.mjs",
   "types": "./types/index.d.ts",
@@ -14,9 +14,9 @@
     "wysiwyg"
   ],
   "scripts": {
-    "dev": "vite",
-    "build": "vite build --mode production",
-    "build:test": "vite build --mode test",
+    "dev": "node init && vite",
+    "build": "node init && vite build --mode production",
+    "build:test": "node init && vite build --mode test",
     "lint": "eslint src/ --ext .ts && yarn lint:tests",
     "lint:errors": "eslint src/ --ext .ts --quiet",
     "lint:fix": "eslint src/ --ext .ts --fix",

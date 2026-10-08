@@ -17,4 +17,5 @@ dist/
 
 coverage/
 .nyc_output/
-.vscode/launch.json
+config.bat
+node_modules
