@@ -1,4 +1,4 @@
-import type { EditorConfig } from '../../../types';
+import type { BlockToolConstructorOptions, EditorConfig } from '../../../types';
 import type EditorJS from '../../../types';
 
 describe('ReadOnly API spec', () => {
@@ -32,6 +32,67 @@ describe('ReadOnly API spec', () => {
       .get<EditorJS>('@editorInstance')
       .then(editor => {
         expect(editor.readOnly.isEnabled).to.be.true;
+      });
+  });
+
+  it('should pass the read-only state to Tools created for paste config preparation', () => {
+    const readOnlyFlags: boolean[] = [];
+
+    /**
+     * Tool that remembers the read-only state passed to its constructor
+     */
+    class ReadOnlyAwareTool {
+      /**
+       * Read-only mode is supported
+       */
+      public static get isReadOnlySupported(): boolean {
+        return true;
+      }
+
+      /**
+       * Creates the Tool instance and remembers the read-only state
+       *
+       * @param options - tool constructor options
+       */
+      constructor({ readOnly }: BlockToolConstructorOptions) {
+        readOnlyFlags.push(readOnly);
+      }
+
+      /**
+       * Renders the Tool content
+       */
+      public render(): HTMLElement {
+        return document.createElement('div');
+      }
+
+      /**
+       * Returns saved data
+       */
+      public save(): Record<string, never> {
+        return {};
+      }
+    }
+
+    createEditor({
+      readOnly: true,
+      tools: {
+        readOnlyAware: ReadOnlyAwareTool,
+      },
+      data: {
+        blocks: [
+          {
+            type: 'readOnlyAware',
+            data: {},
+          },
+        ],
+      },
+    });
+
+    cy
+      .get<EditorJS>('@editorInstance')
+      .then(() => {
+        expect(readOnlyFlags).to.not.be.empty;
+        expect(readOnlyFlags.every((flag) => flag === true)).to.be.true;
       });
   });
 
