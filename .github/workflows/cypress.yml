@@ -14,13 +14,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v3
         with:
-          node-version: 22
+          node-version: 22.11.0
 
       - name: Setup Firefox
         if: matrix.browser == 'firefox'
         uses: browser-actions/setup-firefox@v1
         with:
-          firefox-version: 'latest'
+          firefox-version: '140.0'
 
       - uses: cypress-io/github-action@v6
         with:

@@ -302,11 +302,7 @@ export default class Flipper {
    */
   private flipCallback(): void {
     if (this.iterator.currentItem) {
-      if (typeof this.iterator.currentItem.scrollIntoViewIfNeeded === 'function') {
-        this.iterator.currentItem.scrollIntoViewIfNeeded();
-      } else {
-        this.iterator.currentItem.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      }
+      this.iterator.currentItem.scrollIntoViewIfNeeded();
     }
 
     this.flipCallbacks.forEach(cb => cb());
