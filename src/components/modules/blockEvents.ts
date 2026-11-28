@@ -71,7 +71,7 @@ export default class BlockEvents extends Module {
      */
     if (event.code === 'Slash' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      this.commandSlashPressed(event);
+      this.commandSlashPressed();
     }
   }
 
@@ -223,25 +223,9 @@ export default class BlockEvents extends Module {
   /**
    * '/' + 'command' keydown inside a Block
    */
-  private commandSlashPressed(event: KeyboardEvent): void {
+  private commandSlashPressed(): void {
     if (this.Editor.BlockSelection.selectedBlocks.length > 1) {
       return;
-    }
-
-    /**
-     * If the event target is inside a block, make sure that block is set as current
-     * This is important when the focus is on custom elements (like plugin inputs)
-     */
-    const targetElement = event.target as HTMLElement;
-    const blockElement = targetElement.closest('[data-id]') as HTMLElement;
-
-    if (blockElement) {
-      const blockId = blockElement.dataset.id;
-      const targetBlock = this.Editor.BlockManager.getBlockById(blockId);
-
-      if (targetBlock) {
-        this.Editor.BlockManager.currentBlock = targetBlock;
-      }
     }
 
     this.activateBlockSettings();
