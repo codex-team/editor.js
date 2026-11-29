@@ -108,6 +108,24 @@ interface PasteData {
   isBlock: boolean;
 }
 
+const PREFORMATTED_TAGS = 'pre, code, textarea';
+
+const collapseLineBreaks = (root: HTMLElement): void => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+
+  while (node !== null) {
+    const parent = node.parentElement;
+    const isPreformatted = parent !== null && parent.closest(PREFORMATTED_TAGS) !== null;
+
+    if (!isPreformatted) {
+      node.nodeValue = (node.nodeValue ?? '').replace(/(?:[ \t]*\r?\n)+[ \t]*/g, ' ');
+    }
+
+    node = walker.nextNode();
+  }
+};
+
 /**
  * @class Paste
  * @classdesc Contains methods to handle paste on editor
@@ -720,6 +738,8 @@ export default class Paste extends Module {
         } else {
           content.innerHTML = clean(content.innerHTML, customConfig);
         }
+
+        collapseLineBreaks(content);
 
         const event = this.composePasteEvent('tag', {
           data: content,
