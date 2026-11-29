@@ -524,4 +524,37 @@ describe('api.blocks', () => {
       });
     });
   });
+
+  /**
+   * api.blocks.render(data)
+   */
+  describe('.render()', () => {
+    it('should handle two calls made before the first one is finished', () => {
+      cy.createEditor({}).as('editorInstance');
+
+      cy.get<EditorJS>('@editorInstance').then(async (editor) => {
+        const firstData = {
+          blocks: [
+            { type: 'paragraph', data: { text: 'first block' } },
+            { type: 'paragraph', data: { text: 'second block' } },
+          ],
+        };
+        const secondData = {
+          blocks: [
+            { type: 'paragraph', data: { text: 'rendered last' } },
+          ],
+        };
+
+        const firstRender = editor.blocks.render(firstData);
+        const secondRender = editor.blocks.render(secondData);
+
+        await Promise.all([ firstRender, secondRender ]);
+
+        const { blocks } = await editor.save();
+
+        expect(blocks.length).to.eq(1);
+        expect(blocks[0].data.text).to.eq('rendered last');
+      });
+    });
+  });
 });
