@@ -415,6 +415,94 @@ describe('Backspace keydown', function () {
       .should('not.have.class', 'ce-toolbar--opened');
   });
 
+  it('should sanitize merged data with the Tool sanitize config when merging blocks of the same tool', function () {
+    /**
+     * Mock of Tool whose sanitize config describes its data fields and supports merging
+     */
+    class MergeableSanitizeTool extends ToolMock {
+      /**
+       * Rendered block element
+       */
+      private element: HTMLElement | undefined;
+
+      /**
+       * Rules for the "text" field: only bold is allowed
+       */
+      public static get sanitize(): SanitizerConfig {
+        return {
+          text: {
+            b: true,
+          },
+        };
+      }
+
+      /**
+       * Render element and keep a reference for merge()
+       */
+      public render(): HTMLElement {
+        this.element = super.render();
+
+        return this.element;
+      }
+
+      /**
+       * Append merged data to the block element
+       *
+       * @param data - sanitized data of the Block being merged
+       */
+      public merge(data: MockToolData): void {
+        if (this.element) {
+          this.element.innerHTML += data.text;
+        }
+      }
+    }
+
+    cy.createEditor({
+      tools: {
+        mergeableTool: {
+          class: MergeableSanitizeTool,
+          inlineToolbar: false,
+        },
+      },
+      data: {
+        blocks: [
+          {
+            id: 'block1',
+            type: 'mergeableTool',
+            data: {
+              text: 'Start ',
+            },
+          },
+          {
+            id: 'block2',
+            type: 'mergeableTool',
+            data: {
+              /**
+               * Initial data is rendered as is, so the disallowed <u> gets into the Block
+               */
+              text: '<b>bold</b> and <u>underlined</u>',
+            },
+          },
+        ],
+      },
+    });
+
+    cy.get('[data-cy=editorjs]')
+      .find('[data-cy="block-wrapper"][data-id="block2"] [contenteditable]')
+      .click()
+      .type('{home}')
+      .type('{backspace}');
+
+    /**
+     * Check the rendered Block: saving sanitizes the data once more and would hide the data passed to merge()
+     */
+    cy.get('[data-cy=editorjs]')
+      .find('[data-cy="block-wrapper"]')
+      .should('have.length', 1)
+      .find('[contenteditable]')
+      .should('have.html', 'Start <b>bold</b> and underlined');
+  });
+
   it('should merge blocks of different types (Paragraph -> Header) if they have a valid conversion config. Also, should close the Toolbox. Caret should be places in a place of glue', function () {
     cy.createEditor({
       tools: {

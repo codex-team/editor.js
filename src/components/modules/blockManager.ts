@@ -502,7 +502,10 @@ export default class BlockManager extends Module {
         return;
       }
 
-      const [ cleanData ] = sanitizeBlocks([ blockToMergeDataRaw ], targetBlock.tool.sanitizeConfig);
+      const [ { data: cleanData } ] = sanitizeBlocks([ {
+        tool: targetBlock.name,
+        data: blockToMergeDataRaw,
+      } ], targetBlock.tool.sanitizeConfig);
 
       blockToMergeData = cleanData;
 
