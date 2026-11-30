@@ -10,6 +10,10 @@
 - `Fix` - Restore autofocus when switching from read-only to editable mode
 - `Fix` - Inline Tools shortcuts work in every Editor instance on a page and are released when an Editor is destroyed
 - `Fix` - Focus the contenteditable input when setting the caret, so autofocus works inside iframes
+- `Fix` - Save failures now propagate to callers (#3030)
+- `Fix` - `readOnly.toggle()` now restores editor to consistent state if save fails
+- `Fix` - Inline formatting is no longer removed when a Block is converted to, or merged into, a Tool with per-field `sanitize` rules (`ConversionConfig.import` now receives the unsanitized exported string and sanitization runs on the returned data)
+- `Fix` - Data of a Block merged into a Block of the same Tool is sanitized with the Tool's sanitize config
 
 ### 2.31.7
 
