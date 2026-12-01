@@ -74,6 +74,33 @@ describe('Tools module', () => {
       expect(err).to.be.instanceOf(Error);
     });
 
+    it('should validate Tools listed after an overridden internal Tool', async () => {
+      const module = constructModule({
+        tools: {
+          paragraph: {
+            config: {
+              placeholder: 'Type here',
+            },
+          },
+          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+          // @ts-ignore
+          header: {
+            inlineToolbar: true,
+          },
+        },
+      });
+
+      let err;
+
+      try {
+        await module.prepare();
+      } catch (e) {
+        err = e;
+      }
+
+      expect(err?.message).to.eq('Tool «header» must be a constructor function or an object with function in the «class» property');
+    });
+
     // eslint-disable-next-line cypress/no-async-tests
     it('should call Tools prepare method with user config', async () => {
       class WithSuccessfulPrepare {
