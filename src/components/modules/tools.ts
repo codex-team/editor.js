@@ -354,20 +354,33 @@ export default class Tools extends Module {
       return;
     }
 
+    let tunesList: string[] | null = null;
+
     if (Array.isArray(tool.enabledBlockTunes)) {
-      const userTunes = new ToolsCollection<BlockTuneAdapter>(
-        tool.enabledBlockTunes.map(name => [name, this.blockTunes.get(name)])
-      );
-
-      tool.tunes = new ToolsCollection<BlockTuneAdapter>([...userTunes, ...this.blockTunes.internalTools]);
-
-      return;
+      tunesList = tool.enabledBlockTunes;
+    } else if (Array.isArray(this.config.tunes)) {
+      tunesList = this.config.tunes;
     }
 
-    if (Array.isArray(this.config.tunes)) {
-      const userTunes = new ToolsCollection<BlockTuneAdapter>(
-        this.config.tunes.map(name => [name, this.blockTunes.get(name)])
-      );
+    if (tunesList !== null) {
+      const userTunesEntries = tunesList.reduce<[string, BlockTuneAdapter][]>((result, name) => {
+        const tune = this.blockTunes.get(name);
+
+        if (tune === undefined) {
+          _.log(
+            `Block Tune «${name}» is not found or does not have static «isTune» property set to true`,
+            'warn'
+          );
+
+          return result;
+        }
+
+        result.push([name, tune]);
+
+        return result;
+      }, []);
+
+      const userTunes = new ToolsCollection<BlockTuneAdapter>(userTunesEntries);
 
       tool.tunes = new ToolsCollection<BlockTuneAdapter>([...userTunes, ...this.blockTunes.internalTools]);
 
