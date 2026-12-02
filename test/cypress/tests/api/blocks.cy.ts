@@ -20,6 +20,38 @@ describe('api.blocks', () => {
     ],
   };
 
+  describe('.renderFromHTML()', () => {
+    it('should keep an editable Block when HTML is empty', () => {
+      cy.createEditor({
+        data: editorDataMock,
+      }).as('editorInstance');
+
+      cy.get<EditorJS>('@editorInstance').then(async (editor) => {
+        await editor.blocks.renderFromHTML('');
+      });
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .should('have.length', 1)
+        .click();
+    });
+
+    it('should keep an editable Block when HTML has no content', () => {
+      cy.createEditor({
+        data: editorDataMock,
+      }).as('editorInstance');
+
+      cy.get<EditorJS>('@editorInstance').then(async (editor) => {
+        await editor.blocks.renderFromHTML('<div></div>');
+      });
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .should('have.length', 1)
+        .click();
+    });
+  });
+
   /**
    * api.blocks.getById(id)
    */
