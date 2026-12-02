@@ -48,6 +48,7 @@ class SomePlugin {
 describe('Flipper', () => {
   const ARROW_DOWN_KEY_CODE = 40;
   const ENTER_KEY_CODE = 13;
+  const ESCAPE_KEY_CODE = 27;
 
   it('should prevent plugins event handlers from being called while keyboard navigation', () => {
     const sampleText = 'sample text';
@@ -136,5 +137,71 @@ describe('Flipper', () => {
     cy.get('@popover')
       .get('.ce-popover-item--focused')
       .should('not.exist');
+  });
+
+  it('should not leave keydown listeners on the document after the popover is closed', () => {
+    const keydownListeners = new Set<unknown>();
+
+    cy.createEditor({
+      data: {
+        blocks: [
+          {
+            type: 'paragraph',
+            data: {
+              text: 'sample text',
+            },
+          },
+        ],
+      },
+    });
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .as('paragraph')
+      .click();
+
+    cy.document().then((doc) => {
+      const addEventListener = doc.addEventListener.bind(doc);
+      const removeEventListener = doc.removeEventListener.bind(doc);
+
+      cy.stub(doc, 'addEventListener').callsFake((type, listener, options) => {
+        addEventListener(type, listener, options);
+
+        if (type === 'keydown' && options === true) {
+          keydownListeners.add(listener);
+        }
+      });
+
+      cy.stub(doc, 'removeEventListener').callsFake((type, listener, options) => {
+        removeEventListener(type, listener, options);
+
+        if (type === 'keydown' && options === true) {
+          keydownListeners.delete(listener);
+        }
+      });
+    });
+
+    for (let i = 0; i < 3; i++) {
+      // Open Block Tunes
+      cy.get('@paragraph')
+        .trigger('keydown', { code: 'Slash',
+          ctrlKey: true });
+
+      cy.get('[data-cy=block-tunes] .ce-popover--opened')
+        .should('exist')
+        .then(() => {
+          expect(keydownListeners.size).to.equal(1);
+        });
+
+      // Close Block Tunes
+      cy.get('@paragraph')
+        .trigger('keydown', { keyCode: ESCAPE_KEY_CODE });
+
+      cy.get('[data-cy=block-tunes] .ce-popover--opened')
+        .should('not.exist')
+        .then(() => {
+          expect(keydownListeners.size).to.equal(0);
+        });
+    }
   });
 });
