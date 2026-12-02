@@ -14,6 +14,7 @@
 - `Fix` - `readOnly.toggle()` now restores editor to consistent state if save fails
 - `Fix` - Inline formatting is no longer removed when a Block is converted to, or merged into, a Tool with per-field `sanitize` rules (`ConversionConfig.import` now receives the unsanitized exported string and sanitization runs on the returned data)
 - `Fix` - Data of a Block merged into a Block of the same Tool is sanitized with the Tool's sanitize config
+- `Fix` - Tools listed after an overridden internal Tool (such as `paragraph`) are validated, so a Tool without a `class` gets the intended error instead of `Cannot read properties of undefined (reading 'prepare')`
 
 ### 2.31.7
 

@@ -387,7 +387,7 @@ export default class Tools extends Module {
     for (const toolName in this.config.tools) {
       if (Object.prototype.hasOwnProperty.call(this.config.tools, toolName)) {
         if (toolName in this.internalTools) {
-          return;
+          continue;
         }
 
         const tool = this.config.tools[toolName];
