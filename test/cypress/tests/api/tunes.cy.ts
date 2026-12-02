@@ -1,3 +1,5 @@
+import type EditorJS from '../../../../types';
+import type { API } from '../../../../types';
 import type { TunesMenuConfig } from '../../../../types/tools';
 
 /* eslint-disable @typescript-eslint/no-empty-function */
@@ -132,6 +134,73 @@ describe('Editor Tunes Api', () => {
     cy.get('[data-cy=editorjs]')
       .get('.ce-popover')
       .should('contain.text', sampleText);
+  });
+
+  it('should make the block with the restored caret current when a tune closes settings', () => {
+    /** A tune that closes block settings when its input is confirmed */
+    class TestTune {
+      /** Identifies the tool as a tune */
+      public static readonly isTune = true;
+
+      /** @param options - tune constructor options */
+      constructor(private readonly options: { api: API }) {}
+
+      /** @returns {HTMLElement} input displayed in block settings */
+      public render(): HTMLElement {
+        const input = document.createElement('input');
+
+        input.dataset.cy = 'test-tune-input';
+        input.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            this.options.api.toolbar.toggleBlockSettings(false);
+          }
+        });
+
+        return input;
+      }
+    }
+
+    cy.createEditor({
+      data: {
+        blocks: [
+          {
+            id: 'first',
+            type: 'paragraph',
+            data: { text: 'Before after' },
+          },
+          {
+            id: 'second',
+            type: 'paragraph',
+            data: { text: 'Second paragraph' },
+          },
+        ],
+      },
+      tools: { testTune: TestTune },
+      tunes: [ 'testTune' ],
+    }).as('editorInstance');
+
+    cy.get('[data-id=first] .ce-paragraph').click()
+      .then(($paragraph) => {
+        Cypress.dom.getWindowByElement($paragraph[0]).getSelection()
+          .collapse($paragraph[0].firstChild, 'Before '.length);
+      });
+    cy.get('[data-id=second] .ce-paragraph').trigger('mousemove');
+    cy.get('[data-cy=editorjs]').find('.ce-toolbar__settings-btn')
+      .click();
+
+    cy.get('[data-cy=test-tune-input]').type('value{enter}');
+    cy.get('[data-cy=test-tune-input]').should('not.exist');
+    cy.get('[data-id=first] .ce-paragraph').should('have.focus');
+    cy.get<EditorJS>('@editorInstance').then((editor) => {
+      expect(editor.blocks.getCurrentBlockIndex()).to.eq(0);
+    });
+
+    cy.focused().type('{enter}');
+    cy.get('[data-cy=editorjs]').find('.ce-paragraph')
+      .should(($paragraphs) => {
+        expect($paragraphs.toArray().map(paragraph => paragraph.textContent)).to.deep.equal(['Before ', 'after', 'Second paragraph']);
+      });
   });
 
   it('should support label alias', () => {
