@@ -341,9 +341,9 @@ export default class LinkInlineTool implements InlineTool {
    */
   private validateURL(str: string): boolean {
     /**
-     * Don't allow spaces
+     * Don't allow new lines, tabs and empty values
      */
-    return !/\s/.test(str);
+    return str.trim().length > 0 && !/[\n\r\t]/.test(str);
   }
 
   /**
@@ -355,6 +355,7 @@ export default class LinkInlineTool implements InlineTool {
    */
   private prepareLink(link: string): string {
     link = link.trim();
+    link = link.replace(/ /g, '%20');
     link = this.addProtocol(link);
 
     return link;
