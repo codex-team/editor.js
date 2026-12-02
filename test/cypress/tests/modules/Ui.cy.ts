@@ -229,6 +229,70 @@ describe('Ui module', function () {
     });
   });
 
+  describe('multiple editors', function () {
+    it('should place the editor with focus above other editors', function () {
+      cy.window()
+        .then(async (window) => {
+          const firstHolder = window.document.createElement('div');
+          const secondHolder = window.document.createElement('div');
+
+          [firstHolder, secondHolder].forEach((holder, index) => {
+            holder.style.position = 'absolute';
+            holder.style.top = `${index * 40}px`;
+            holder.style.left = '0';
+            holder.style.width = '300px';
+          });
+
+          window.document.body.append(firstHolder, secondHolder);
+
+          const firstEditor = new window.EditorJS({
+            holder: firstHolder,
+            data: {
+              blocks: [
+                {
+                  type: 'paragraph',
+                  data: {
+                    text: 'First editor',
+                  },
+                },
+              ],
+            },
+          });
+          const secondEditor = new window.EditorJS({
+            holder: secondHolder,
+            data: {
+              blocks: [
+                {
+                  type: 'paragraph',
+                  data: {
+                    text: 'Second editor',
+                  },
+                },
+              ],
+            },
+          });
+
+          await Promise.all([firstEditor.isReady, secondEditor.isReady]);
+
+          const firstWrapper = firstHolder.querySelector('.codex-editor') as HTMLElement;
+          const secondWrapper = secondHolder.querySelector('.codex-editor') as HTMLElement;
+
+          (firstHolder.querySelector('.ce-paragraph') as HTMLElement).focus();
+
+          expect(window.getComputedStyle(firstWrapper).zIndex).to.eq('2');
+          expect(window.getComputedStyle(secondWrapper).zIndex).to.eq('1');
+
+          (secondHolder.querySelector('.ce-paragraph') as HTMLElement).focus();
+
+          expect(window.getComputedStyle(firstWrapper).zIndex).to.eq('1');
+          expect(window.getComputedStyle(secondWrapper).zIndex).to.eq('2');
+
+          firstEditor.destroy();
+          secondEditor.destroy();
+        });
+    });
+  });
+
   describe('mousedown', function () {
     it('should update current block by click on block', function () {
       createEditorWithTextBlocks([
