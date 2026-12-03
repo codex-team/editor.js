@@ -88,6 +88,13 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
   const textContent = tempDiv.textContent || '';
 
   /**
+   * Line breaks are visible content even though they have no text content
+   */
+  if (tempDiv.querySelector('br') !== null) {
+    return false;
+  }
+
+  /**
    * In HTML there are two types of whitespaces:
    * - visible (&nbsp;)
    * - invisible (trailing spaces, tabs, etc.)
