@@ -15,6 +15,7 @@
 - `Fix` - Inline formatting is no longer removed when a Block is converted to, or merged into, a Tool with per-field `sanitize` rules (`ConversionConfig.import` now receives the unsanitized exported string and sanitization runs on the returned data)
 - `Fix` - Data of a Block merged into a Block of the same Tool is sanitized with the Tool's sanitize config
 - `Fix` - Sanitize rules for the same tag declared by several Inline Tools, Block Tool field rules, and paste configs are merged instead of overwriting each other
+- `Fix` - A `false` sanitize rule for a tag no longer overrides another rule that allows the tag, so a Block Tool field rule like `text: { b: false }` no longer removes the `<b>` tag allowed by an Inline Tool
 
 ### 2.31.7
 

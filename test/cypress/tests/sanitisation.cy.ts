@@ -137,6 +137,16 @@ describe('Sanitizing', () => {
      * Minimal block tool whose field rule also declares a <span> rule
      */
     class CustomParagraph {
+      private data: { text: string };
+
+      /**
+       * @param options - Block Tool constructor options
+       * @param options.data - saved Block data
+       */
+      constructor({ data }: { data: { text: string } }) {
+        this.data = data;
+      }
+
       /**
        * Field-level sanitizer rule for text
        */
@@ -157,13 +167,16 @@ describe('Sanitizing', () => {
 
       /** save is required for BlockTool */
       public save(): { text: string } {
-        return { text: '' };
+        return this.data;
       }
     }
 
     cy.createEditor({
       tools: {
-        customParagraph: CustomParagraph,
+        customParagraph: {
+          class: CustomParagraph,
+          inlineToolbar: true,
+        },
         font: FontTool,
         fontSize: FontSizeTool,
       },
