@@ -3,7 +3,7 @@ import { SimpleHeader } from '../../../fixtures/tools/SimpleHeader';
 import type { ConversionConfig, SanitizerConfig } from '../../../../../types/index';
 import ToolMock, { type MockToolData } from '../../../fixtures/tools/ToolMock';
 import { createEditorWithTextBlocks } from '../../../support/utils/createEditorWithTextBlocks';
-import ToolMock from '../../../fixtures/tools/ToolMock';
+import ToolWithLineBreaks from '../../../fixtures/tools/ToolWithLineBreaks';
 
 describe('Backspace keydown', function () {
   describe('starting whitespaces handling', function () {
@@ -183,32 +183,7 @@ describe('Backspace keydown', function () {
 
   describe('in a Tool with line breaks enabled', function () {
     /**
-     * Tool with a single contenteditable that keeps native line breaks.
-     * Browsers wrap each line created by Enter in such contenteditable in a <div>
-     */
-    class ToolWithLineBreaks extends ToolMock {
-      /**
-       * Allow line breaks inside the Tool
-       */
-      public static get enableLineBreaks(): boolean {
-        return true;
-      }
-
-      /**
-       * Renders contenteditable with a data-cy attribute for tests
-       */
-      public render(): HTMLElement {
-        const element = super.render();
-
-        element.dataset.cy = 'line-breaks-tool';
-
-        return element;
-      }
-    }
-
-    /**
      * Creates editor with a paragraph and a Tool with line breaks
-     *
      * @param html - content of the Tool with line breaks
      */
     function createEditorWithLines(html: string): void {
@@ -309,6 +284,129 @@ describe('Backspace keydown', function () {
         .find('[data-cy=line-breaks-tool] div')
         .should('have.length', 2);
     });
+
+    it('should join a line with a bare first text line', function () {
+      /**
+       * Chrome leaves the first line as a text node and wraps only the next ones
+       */
+      createEditorWithLines('abc<div>def</div>');
+
+      cy.get('[data-cy=editorjs]')
+        .find('[data-cy=line-breaks-tool] div')
+        .click()
+        .type('{home}')
+        .type('{backspace}');
+
+      cy.get('[data-cy=editorjs]')
+        .find('[data-cy=line-breaks-tool]')
+        .should('have.text', 'abcdef');
+
+      cy.get('[data-cy=editorjs]')
+        .find('div.ce-block')
+        .should('have.length', 2);
+    });
+
+    it('should join a formatted line with the previous one', function () {
+      createEditorWithLines('<div>abc</div><div><b>de</b>f</div>');
+
+      cy.get('[data-cy=editorjs]')
+        .find('[data-cy=line-breaks-tool] div')
+        .last()
+        .click()
+        .type('{home}')
+        .type('{backspace}');
+
+      cy.get('[data-cy=editorjs]')
+        .find('[data-cy=line-breaks-tool]')
+        .should('have.text', 'abcdef')
+        .find('b')
+        .should('have.text', 'de');
+
+      cy.get('[data-cy=editorjs]')
+        .find('[data-cy=line-breaks-tool] div')
+        .should('have.length', 1);
+    });
+
+    it('should join lines separated by a whitespace text node', function () {
+      createEditorWithLines('<div>abc</div>\n<div>def</div>');
+
+      cy.get('[data-cy=editorjs]')
+        .find('[data-cy=line-breaks-tool] div')
+        .last()
+        .click()
+        .type('{home}')
+        .type('{backspace}');
+
+      cy.get('[data-cy=editorjs]')
+        .find('[data-cy=line-breaks-tool] div')
+        .should('have.length', 1);
+
+      cy.get('[data-cy=editorjs]')
+        .find('[data-cy=line-breaks-tool]')
+        .invoke('text')
+        .should('match', /^\s*abcdef\s*$/);
+    });
+  });
+
+  it('should handle Backspace itself at the start of a line in a Tool without line breaks', function () {
+    cy.createEditor({
+      tools: {
+        mockTool: ToolMock,
+      },
+      data: {
+        blocks: [
+          {
+            type: 'mockTool',
+            data: {
+              text: '<div>abc</div><div>def</div>',
+            },
+          },
+        ],
+      },
+    });
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-block [contenteditable=true] div')
+      .last()
+      .click()
+      .then(($line) => {
+        /**
+         * Put the Caret at the start of the second line explicitly
+         */
+        const doc = $line[0].ownerDocument;
+        const range = doc.createRange();
+        const selection = doc.getSelection();
+
+        range.setStart($line[0].firstChild, 0);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+
+        /**
+         * Record whether the Editor handled the key: the window gets the event after the Editor's listeners
+         */
+        doc.defaultView.addEventListener('keydown', (event) => {
+          $line[0].dataset.backspacePrevented = String(event.defaultPrevented);
+        }, { once: true });
+      })
+      /**
+       * Let the Editor update the current input from the new Caret position
+       */
+      .trigger('mousedown')
+      .trigger('keydown', {
+        key: 'Backspace',
+        keyCode: 8,
+      });
+
+    /**
+     * Lines of a Tool without line breaks are separate inputs, so the Editor handles the key
+     * instead of letting the browser remove the line break
+     */
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-block [contenteditable=true] div')
+      .should('have.length', 2)
+      .last()
+      .should('have.attr', 'data-backspace-prevented', 'true');
   });
 
   it('should navigate previous input when Caret is not at the first input', function () {
