@@ -168,7 +168,7 @@ export default class Flipper {
   }
 
   /**
-   * Registeres function that should be executed on each navigation action
+   * Registers function that should be executed on each navigation action
    *
    * @param cb - function to execute
    */
