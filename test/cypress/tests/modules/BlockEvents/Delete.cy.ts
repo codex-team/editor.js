@@ -1,5 +1,6 @@
 import type EditorJS from '../../../../../types/index';
 import { createEditorWithTextBlocks } from '../../../support/utils/createEditorWithTextBlocks';
+import ToolWithLineBreaks from '../../../fixtures/tools/ToolWithLineBreaks';
 import ToolMock from '../../../fixtures/tools/ToolMock';
 
 describe('Delete keydown', function () {
@@ -175,32 +176,7 @@ describe('Delete keydown', function () {
 
   describe('in a Tool with line breaks enabled', function () {
     /**
-     * Tool with a single contenteditable that keeps native line breaks.
-     * Browsers wrap each line created by Enter in such contenteditable in a <div>
-     */
-    class ToolWithLineBreaks extends ToolMock {
-      /**
-       * Allow line breaks inside the Tool
-       */
-      public static get enableLineBreaks(): boolean {
-        return true;
-      }
-
-      /**
-       * Renders contenteditable with a data-cy attribute for tests
-       */
-      public render(): HTMLElement {
-        const element = super.render();
-
-        element.dataset.cy = 'line-breaks-tool';
-
-        return element;
-      }
-    }
-
-    /**
      * Creates editor with a Tool with line breaks and a paragraph
-     *
      * @param html - content of the Tool with line breaks
      */
     function createEditorWithLines(html: string): void {
@@ -297,6 +273,50 @@ describe('Delete keydown', function () {
         .find('[data-cy=line-breaks-tool] div')
         .should('have.length', 2);
     });
+  });
+
+  it('should navigate to the next line in a Tool without line breaks', function () {
+    cy.createEditor({
+      tools: {
+        mockTool: ToolMock,
+      },
+      data: {
+        blocks: [
+          {
+            type: 'mockTool',
+            data: {
+              text: '<div>abc</div><div>def</div>',
+            },
+          },
+        ],
+      },
+    });
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-block [contenteditable=true] div')
+      .first()
+      .click()
+      .type('{end}')
+      .type('{del}');
+
+    /**
+     * Lines are separate inputs: Caret goes to the start of the second line and the content stays
+     */
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-block [contenteditable=true] div')
+      .should('have.length', 2)
+      .last()
+      .as('secondLine');
+
+    cy.window()
+      .then((window) => {
+        const selection = window.getSelection();
+        const range = selection.getRangeAt(0);
+
+        cy.get('@secondLine').should(($div) => {
+          expect($div[0].contains(range.startContainer)).to.be.true;
+        });
+      });
   });
 
   it('should navigate next input when Caret is not at the last input', function () {

@@ -8,7 +8,6 @@ import Flipper from '../flipper';
 import type Block from '../block';
 import { areBlocksMergeable } from '../utils/blocks';
 import * as caretUtils from '../utils/caret';
-import { hasContentNextToLineInContentEditable } from '../dom';
 import { focus } from '@editorjs/caret';
 
 /**
@@ -368,10 +367,13 @@ export default class BlockEvents extends Module {
     }
 
     /**
-     * Caret is at the start of a line inside a contenteditable, and there is another line before it,
-     * for example in a Tool with line breaks enabled. Leave native behaviour to remove the line break
+     * In a Tool with line breaks, every line inside the contenteditable is an input. If there is
+     * another line before this one, leave native behaviour to remove the line break
      */
-    if (hasContentNextToLineInContentEditable(currentBlock.currentInput, 'left')) {
+    const lineRoot = currentBlock.currentInput.parentElement?.closest<HTMLElement>('[contenteditable="true"]');
+
+    if (currentBlock.tool.isLineBreaksEnabled && lineRoot !== null && lineRoot !== undefined &&
+      !caretUtils.checkContenteditableSliceForEmptiness(lineRoot, currentBlock.currentInput, 0, 'left', true)) {
       return;
     }
 
@@ -460,10 +462,13 @@ export default class BlockEvents extends Module {
     }
 
     /**
-     * Caret is at the end of a line inside a contenteditable, and there is another line after it,
-     * for example in a Tool with line breaks enabled. Leave native behaviour to remove the line break
+     * In a Tool with line breaks, every line inside the contenteditable is an input. If there is
+     * another line after this one, leave native behaviour to remove the line break
      */
-    if (hasContentNextToLineInContentEditable(currentBlock.currentInput, 'right')) {
+    const lineRoot = currentBlock.currentInput.parentElement?.closest<HTMLElement>('[contenteditable="true"]');
+
+    if (currentBlock.tool.isLineBreaksEnabled && lineRoot !== null && lineRoot !== undefined &&
+      !caretUtils.checkContenteditableSliceForEmptiness(lineRoot, currentBlock.currentInput, currentBlock.currentInput.childNodes.length, 'right', true)) {
       return;
     }
 
