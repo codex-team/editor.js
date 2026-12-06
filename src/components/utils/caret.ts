@@ -55,9 +55,12 @@ export function getCaretNodeAndOffset(): [ Node | null, number ] {
  * @param fromNode - The starting node to check from.
  * @param offsetInsideNode - The offset inside the starting node.
  * @param direction - The direction to check ('left' or 'right').
+ * @param countLineBreaks - Also count line breaks as content: a `<br>` (an empty line) and a block element with
+ *                          children (a line). Non-editable elements are ignored, since the browser removes them
+ *                          as a whole instead of editing their content.
  * @returns true if adjacent content is empty, false otherwise.
  */
-export function checkContenteditableSliceForEmptiness(contenteditable: HTMLElement, fromNode: Node, offsetInsideNode: number, direction: 'left' | 'right'): boolean {
+export function checkContenteditableSliceForEmptiness(contenteditable: HTMLElement, fromNode: Node, offsetInsideNode: number, direction: 'left' | 'right', countLineBreaks = false): boolean {
   const range = document.createRange();
 
   /**
@@ -84,6 +87,23 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
   const tempDiv = document.createElement('div');
 
   tempDiv.appendChild(clonedContent);
+
+  if (countLineBreaks) {
+    tempDiv.querySelectorAll('[contenteditable="false"]').forEach((node) => node.remove());
+
+    /**
+     * A block element the range starts or ends in is cloned with only its part inside the range,
+     * which is empty for the line the caret is in, so only block elements with children are lines.
+     * Only leaf block elements count: a wrapper around the lines keeps the cloned (empty) line inside it
+     */
+    const blockSelector = $.blockElements.join(',');
+    const hasLine = Array.from(tempDiv.querySelectorAll(blockSelector))
+      .some((element) => element.childNodes.length > 0 && element.querySelector(blockSelector) === null);
+
+    if (hasLine || tempDiv.querySelector('br') !== null) {
+      return false;
+    }
+  }
 
   const textContent = tempDiv.textContent || '';
 

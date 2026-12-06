@@ -365,6 +365,18 @@ export default class BlockEvents extends Module {
     if (!currentBlock.currentInput || !caretUtils.isCaretAtStartOfInput(currentBlock.currentInput)) {
       return;
     }
+
+    /**
+     * In a Tool with line breaks, every line inside the contenteditable is an input. If there is
+     * another line before this one, leave native behaviour to remove the line break
+     */
+    const lineRoot = currentBlock.currentInput.parentElement?.closest<HTMLElement>('[contenteditable="true"]');
+
+    if (currentBlock.tool.isLineBreaksEnabled && lineRoot !== null && lineRoot !== undefined &&
+      !caretUtils.checkContenteditableSliceForEmptiness(lineRoot, currentBlock.currentInput, 0, 'left', true)) {
+      return;
+    }
+
     /**
      * All the cases below have custom behaviour, so we don't need a native one
      */
@@ -446,6 +458,17 @@ export default class BlockEvents extends Module {
      * If caret is not at the end, leave native behaviour
      */
     if (!caretUtils.isCaretAtEndOfInput(currentBlock.currentInput)) {
+      return;
+    }
+
+    /**
+     * In a Tool with line breaks, every line inside the contenteditable is an input. If there is
+     * another line after this one, leave native behaviour to remove the line break
+     */
+    const lineRoot = currentBlock.currentInput.parentElement?.closest<HTMLElement>('[contenteditable="true"]');
+
+    if (currentBlock.tool.isLineBreaksEnabled && lineRoot !== null && lineRoot !== undefined &&
+      !caretUtils.checkContenteditableSliceForEmptiness(lineRoot, currentBlock.currentInput, currentBlock.currentInput.childNodes.length, 'right', true)) {
       return;
     }
 
