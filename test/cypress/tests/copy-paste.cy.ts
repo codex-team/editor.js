@@ -245,6 +245,67 @@ describe('Copy pasting from Editor', function () {
         });
     });
 
+    /**
+     * @see https://github.com/codex-team/editor.js/issues/2501
+     */
+    it('should keep attributes allowed by every inline tool on paste when several tools use the same tag', function () {
+      /**
+       * Creates a minimal Inline Tool allowing the passed attributes on <span>
+       * @param attributes - attributes the tool allows on <span>
+       */
+      const createSpanTool = (attributes: string[]): unknown => {
+        return class {
+          public static isInline = true;
+
+          /**
+           * Sanitize rules of the tool
+           */
+          public static get sanitize(): Record<string, Record<string, boolean>> {
+            return {
+              span: Object.fromEntries(attributes.map((attribute) => [attribute, true])),
+            };
+          }
+
+          /** render is required for correct implementation of the InlineTool class */
+          public render(): HTMLElement {
+            return document.createElement('button');
+          }
+
+          /** surround is required for correct implementation of the InlineTool class */
+          // eslint-disable-next-line @typescript-eslint/no-empty-function
+          public surround(): void { }
+
+          /** checkState is required for correct implementation of the InlineTool class */
+          public checkState(): boolean {
+            return false;
+          }
+        };
+      };
+
+      cy.createEditor({
+        tools: {
+          font: createSpanTool(['class', 'data-font-setting']),
+          fontSize: createSpanTool(['class', 'data-font-size-setting']),
+        },
+      }).as('editorInstance');
+
+      cy.get('[data-cy=editorjs]')
+        .get('div.ce-block')
+        .click()
+        .paste({
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          'text/html': '<p><span class="font" data-font-setting="serif">font</span> and <span class="size" data-font-size-setting="12">size</span></p>',
+        });
+
+      cy.get<EditorJS>('@editorInstance')
+        .then(async (editor) => {
+          cy.wrap<OutputData>(await editor.save())
+            .then((data) => {
+              expect(data.blocks[0].data.text).to.eq('<span class="font" data-font-setting="serif">font</span> and <span class="size" data-font-size-setting="12">size</span>');
+            });
+        });
+    });
+
     it('should parse pattern', function () {
       cy.createEditor({
         tools: {
