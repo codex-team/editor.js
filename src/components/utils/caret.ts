@@ -93,10 +93,12 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
 
     /**
      * A block element the range starts or ends in is cloned with only its part inside the range,
-     * which is empty for the line the caret is in, so only block elements with children are lines
+     * which is empty for the line the caret is in, so only block elements with children are lines.
+     * Only leaf block elements count: a wrapper around the lines keeps the cloned (empty) line inside it
      */
-    const hasLine = Array.from(tempDiv.querySelectorAll($.blockElements.join(',')))
-      .some((element) => element.childNodes.length > 0);
+    const blockSelector = $.blockElements.join(',');
+    const hasLine = Array.from(tempDiv.querySelectorAll(blockSelector))
+      .some((element) => element.childNodes.length > 0 && element.querySelector(blockSelector) === null);
 
     if (hasLine || tempDiv.querySelector('br') !== null) {
       return false;

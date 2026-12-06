@@ -273,6 +273,46 @@ describe('Delete keydown', function () {
         .find('[data-cy=line-breaks-tool] div')
         .should('have.length', 2);
     });
+
+    it('should keep the Block behaviour at the end of the last line when lines are in a wrapper', function () {
+      createEditorWithLines('<div><div>abc</div><div>def</div></div>');
+
+      cy.get('[data-cy=editorjs]')
+        .find('[data-cy=line-breaks-tool] div div')
+        .last()
+        .click()
+        .then(($line) => {
+          /**
+           * Put the Caret at the end of the last line and let the Editor pick up the input it is in
+           */
+          const doc = $line[0].ownerDocument;
+          const range = doc.createRange();
+          const selection = doc.getSelection();
+
+          range.selectNodeContents($line[0]);
+          range.collapse(false);
+          selection.removeAllRanges();
+          selection.addRange(range);
+        })
+        .trigger('mousedown')
+        .type('{del}');
+
+      /**
+       * The paragraph has no conversion from this Tool, so Caret is moved to the start of the next Block
+       */
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-paragraph')
+        .should(($paragraph) => {
+          const selection = $paragraph[0].ownerDocument.getSelection();
+
+          expect(selection.rangeCount).to.be.greaterThan(0);
+          expect($paragraph[0].contains(selection.getRangeAt(0).startContainer)).to.be.true;
+        });
+
+      cy.get('[data-cy=editorjs]')
+        .find('[data-cy=line-breaks-tool] div div')
+        .should('have.length', 2);
+    });
   });
 
   it('should navigate to the next line in a Tool without line breaks', function () {
