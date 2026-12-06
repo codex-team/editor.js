@@ -115,8 +115,12 @@ interface PasteData {
  * @version 2.0.0
  */
 export default class Paste extends Module {
-  /** If string`s length is greater than this number we don't check paste patterns */
-  public static readonly PATTERN_PROCESSING_MAX_LENGTH = 450;
+  /**
+   * Paste patterns are checked only for strings shorter than this number of characters.
+   * The limit prevents running Tools' RegExps over long pasted texts,
+   * while leaving room for long URLs with query parameters.
+   */
+  public static readonly PATTERN_PROCESSING_MAX_LENGTH = 1000;
 
   /** Custom EditorJS mime-type to handle in-editor copy/paste actions */
   public readonly MIME_TYPE = 'application/x-editor-js';

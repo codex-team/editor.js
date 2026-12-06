@@ -4,6 +4,7 @@
 
 - `Improvement` - Removed "Narrow" ("Thin") mode. On non-mobile viewports, Plus and Block Tunes controls now use a responsive action rail beside the editor content.
 - `Improvement` - `paste` config supports filter functions for tag-based substitution
+- `Improvement` - Paste patterns are checked for pasted strings up to 999 characters long (was 449), so longer URLs can be substituted
 - `Fix` - "Convert to" is not shown in the Inline Toolbar when there are no tools to convert to
 - `Fix` - Invoke tool `reset()` methods on `Tools.destroy()`, catching and logging any errors as warnings
 - `Fix` - `blocks.insertMany()` now triggers `onChange` with a `block-added` event for each inserted block
