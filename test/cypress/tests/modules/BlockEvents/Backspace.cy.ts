@@ -247,6 +247,78 @@ describe('Backspace keydown', function () {
       });
   });
 
+  it('should keep the current input after clicking between inputs and pressing Backspace', function () {
+    /**
+     * Mock tool with two editable inputs for testing cursor behavior.
+     */
+    class ExampleOfToolWithSeveralInputs {
+      /**
+       * Renders the tool with two editable inputs.
+       */
+      public render(): HTMLElement {
+        const container = document.createElement('div');
+        const input = document.createElement('div');
+        const input2 = document.createElement('div');
+
+        container.setAttribute('data-cy', 'quote-tool');
+
+        input.setAttribute('contenteditable', 'true');
+        input2.setAttribute('contenteditable', 'true');
+
+        input.textContent = 'First input';
+        input2.textContent = 'Second input';
+
+        container.append(input, input2);
+
+        return container;
+      }
+      /**
+       * Saves the tool data.
+       */
+      // eslint-disable-next-line @typescript-eslint/no-empty-function
+      public save(): void { }
+    }
+
+    cy.createEditor({
+      tools: {
+        quote: ExampleOfToolWithSeveralInputs,
+      },
+      data: {
+        blocks: [
+          {
+            type: 'quote',
+            data: {},
+          },
+        ],
+      },
+    });
+
+    cy.get('[data-cy=quote-tool]')
+      .find('div[contenteditable]')
+      .last()
+      .click()
+      .type('{end}');
+
+    cy.get('[data-cy=quote-tool]')
+      .find('div[contenteditable]')
+      .first()
+      .click()
+      .type('{end}{backspace}')
+      .should('have.text', 'First inpu');
+
+    cy.window().then((window) => {
+      const selection = window.getSelection();
+      const range = selection.getRangeAt(0);
+
+      cy.get('[data-cy=quote-tool]')
+        .find('div[contenteditable]')
+        .first()
+        .should(($div) => {
+          expect($div[0].contains(range.startContainer)).to.be.true;
+        });
+    });
+  });
+
   it('should remove previous Block if Caret at the start of the Block and previous Block is empty. Also, should close the Toolbox', function () {
     cy.createEditor({
       data: {
