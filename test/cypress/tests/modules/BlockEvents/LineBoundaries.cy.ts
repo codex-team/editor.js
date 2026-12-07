@@ -265,6 +265,70 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectCaretInBlock(0);
       });
     });
+
+    describe('P5: two <br> only (two visible empty lines)', function () {
+      const html = '<br><br>';
+
+      it('ArrowUp from offset 0 (start, before first <br>) moves to Previous', function () {
+        createEditor('paragraph', html);
+        press(inElement('', 0), 'ArrowUp');
+        expectCaretInBlock(0);
+      });
+
+      it('ArrowUp from offset 1 (between <br>s) stays native', function () {
+        createEditor('paragraph', html);
+        press(inElement('', 1), 'ArrowUp');
+        expectNative();
+      });
+
+      it('ArrowUp from offset 2 (end, after second <br>) stays native', function () {
+        createEditor('paragraph', html);
+        press(inElement('', 2), 'ArrowUp');
+        expectNative();
+      });
+
+      it('ArrowDown from offset 0 (before first <br>) stays native', function () {
+        createEditor('paragraph', html);
+        press(inElement('', 0), 'ArrowDown');
+        expectNative();
+      });
+
+      it('ArrowDown from offset 1 (between <br>s) moves to Next', function () {
+        createEditor('paragraph', html);
+        press(inElement('', 1), 'ArrowDown');
+        expectCaretInBlock(2);
+      });
+
+      it('ArrowDown from offset 2 (end, after second <br>) moves to Next', function () {
+        createEditor('paragraph', html);
+        press(inElement('', 2), 'ArrowDown');
+        expectCaretInBlock(2);
+      });
+
+      it('Delete from offset 0 stays native (joins the two empty lines)', function () {
+        createEditor('paragraph', html);
+        press(inElement('', 0), 'Delete');
+        expectNative();
+      });
+
+      it('Backspace from offset 2 stays native (joins the two empty lines)', function () {
+        createEditor('paragraph', html);
+        press(inElement('', 2), 'Backspace');
+        expectNative();
+      });
+
+      it('Backspace from offset 0 is handled by Editor (removes the block)', function () {
+        createEditor('paragraph', html);
+        press(inElement('', 0), 'Backspace');
+        expectHandledByEditor();
+      });
+
+      it('Delete from offset 2 is handled by Editor (merges with Next)', function () {
+        createEditor('paragraph', html);
+        press(inElement('', 2), 'Delete');
+        expectHandledByEditor();
+      });
+    });
   });
 
   describe('Tool with line breaks', function () {
@@ -417,6 +481,46 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         createEditor('lineBreaksTool', html);
         press(inText('def', 'end'), 'ArrowDown');
         expectCaretInBlock(2);
+      });
+    });
+
+    describe('L5: two <br> only (same as P5)', function () {
+      const html = '<br><br>';
+
+      it('ArrowUp from offset 0 moves to Previous', function () {
+        createEditor('lineBreaksTool', html);
+        press(inElement('', 0), 'ArrowUp');
+        expectCaretInBlock(0);
+      });
+
+      it('ArrowUp from offset 1 stays native', function () {
+        createEditor('lineBreaksTool', html);
+        press(inElement('', 1), 'ArrowUp');
+        expectNative();
+      });
+
+      it('ArrowDown from offset 0 stays native', function () {
+        createEditor('lineBreaksTool', html);
+        press(inElement('', 0), 'ArrowDown');
+        expectNative();
+      });
+
+      it('ArrowDown from offset 1 moves to Next', function () {
+        createEditor('lineBreaksTool', html);
+        press(inElement('', 1), 'ArrowDown');
+        expectCaretInBlock(2);
+      });
+
+      it('Delete from offset 0 stays native', function () {
+        createEditor('lineBreaksTool', html);
+        press(inElement('', 0), 'Delete');
+        expectNative();
+      });
+
+      it('Backspace from offset 2 stays native', function () {
+        createEditor('lineBreaksTool', html);
+        press(inElement('', 2), 'Backspace');
+        expectNative();
       });
     });
   });
