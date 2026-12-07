@@ -38,7 +38,6 @@ export interface ChainData {
 
 /**
  * Returns basic key codes as constants
- *
  * @returns {{}}
  */
 export const keyCodes = {
@@ -72,7 +71,6 @@ export const mouseButtons = {
 
 /**
  * Custom logger
- *
  * @param {boolean} labeled — if true, Editor.js label is shown
  * @param {string} msg  - message
  * @param {string} type - logging type 'log'|'warn'|'error'|'info'
@@ -157,7 +155,6 @@ _log.logLevel = LogLevels.VERBOSE;
 
 /**
  * Set current log level
- *
  * @param {LogLevels} logLevel - log level to set
  */
 export function setLogLevel(logLevel: LogLevels): void {
@@ -176,7 +173,6 @@ export const logLabeled = _log.bind(window, true);
 
 /**
  * Return string representation of the object type
- *
  * @param {*} object - object to get type
  * @returns {string}
  */
@@ -187,7 +183,6 @@ export function typeOf(object: any): string {
 
 /**
  * Check if passed variable is a function
- *
  * @param {*} fn - function to check
  * @returns {boolean}
  */
@@ -198,7 +193,6 @@ export function isFunction(fn: any): fn is (...args: any[]) => any {
 
 /**
  * Checks if passed argument is an object
- *
  * @param {*} v - object to check
  * @returns {boolean}
  */
@@ -209,7 +203,6 @@ export function isObject(v: any): v is object {
 
 /**
  * Checks if passed argument is a string
- *
  * @param {*} v - variable to check
  * @returns {boolean}
  */
@@ -220,7 +213,6 @@ export function isString(v: any): v is string {
 
 /**
  * Checks if passed argument is boolean
- *
  * @param {*} v - variable to check
  * @returns {boolean}
  */
@@ -231,7 +223,6 @@ export function isBoolean(v: any): v is boolean {
 
 /**
  * Checks if passed argument is number
- *
  * @param {*} v - variable to check
  * @returns {boolean}
  */
@@ -242,7 +233,6 @@ export function isNumber(v: any): v is number {
 
 /**
  * Checks if passed argument is undefined
- *
  * @param {*} v - variable to check
  * @returns {boolean}
  */
@@ -253,7 +243,6 @@ export function isUndefined(v: any): v is undefined {
 
 /**
  * Check if passed function is a class
- *
  * @param {Function} fn - function to check
  * @returns {boolean}
  */
@@ -264,7 +253,6 @@ export function isClass(fn: any): boolean {
 
 /**
  * Checks if object is empty
- *
  * @param {object} object - object to check
  * @returns {boolean}
  */
@@ -278,7 +266,6 @@ export function isEmpty(object: object): boolean {
 
 /**
  * Check if passed object is a Promise
- *
  * @param  {*}  object - object to check
  * @returns {boolean}
  */
@@ -290,7 +277,6 @@ export function isPromise(object: any): object is Promise<any> {
 /* eslint-disable @typescript-eslint/no-magic-numbers */
 /**
  * Returns true if passed key code is printable (a-Z, 0-9, etc) character.
- *
  * @param {number} keyCode - key code
  * @returns {boolean}
  */
@@ -307,7 +293,6 @@ export function isPrintableKey(keyCode: number): boolean {
 
 /**
  * Fires a promise sequence asynchronously
- *
  * @param {ChainData[]} chains - list or ChainData's
  * @param {Function} success - success callback
  * @param {Function} fallback - callback that fires in case of errors
@@ -323,7 +308,6 @@ export async function sequence(
 ): Promise<void> {
   /**
    * Decorator
-   *
    * @param {ChainData} chainData - Chain data
    * @param {Function} successCallback - success callback
    * @param {Function} fallbackCallback - fail callback
@@ -358,7 +342,6 @@ export async function sequence(
 
 /**
  * Make array from array-like collection
- *
  * @param {ArrayLike} collection - collection to convert to array
  * @returns {Array}
  */
@@ -369,7 +352,6 @@ export function array(collection: ArrayLike<any>): any[] {
 
 /**
  * Delays method execution
- *
  * @param {Function} method - method to execute
  * @param {number} timeout - timeout in ms
  */
@@ -387,7 +369,6 @@ export function delay(method: (...args: any[]) => any, timeout: number) {
 
 /**
  * Get file extension
- *
  * @param {File} file - file
  * @returns {string}
  */
@@ -397,7 +378,6 @@ export function getFileExtension(file: File): string {
 
 /**
  * Check if string is MIME type
- *
  * @param {string} type - string to check
  * @returns {boolean}
  */
@@ -410,7 +390,6 @@ export function isValidMimeType(type: string): boolean {
  * Call method after passed time
  *
  * Note that this method returns Function and declared variable need to be called
- *
  * @param {Function} func - function that we're throttling
  * @param {number} wait - time in milliseconds
  * @param {boolean} immediate - call now
@@ -443,7 +422,6 @@ export function debounce(func: (...args: unknown[]) => void, wait?: number, imme
 
 /**
  * Returns a function, that, when invoked, will only be triggered at most once during a given window of time.
- *
  * @param func - function to throttle
  * @param wait - function will be called only once for that period
  * @param options - Normally, the throttled function will run as much as it can
@@ -506,7 +484,6 @@ export function throttle(func, wait, options: {leading?: boolean; trailing?: boo
 
 /**
  * Copies passed text to the clipboard
- *
  * @param text - text to copy
  */
 export function copyTextToClipboard(text): void {
@@ -552,7 +529,6 @@ export function getUserOS(): {[key: string]: boolean} {
 
 /**
  * Capitalizes first letter of the string
- *
  * @param {string} text - text to capitalize
  * @returns {string}
  */
@@ -562,7 +538,6 @@ export function capitalize(text: string): string {
 
 /**
  * Merge to objects recursively
- *
  * @param {object} target - merge target
  * @param {object[]} sources - merge sources
  * @returns {object}
@@ -595,7 +570,6 @@ export function deepMerge<T extends object>(target, ...sources): T {
  *
  * Note! This is a simple solution, it can give false-positive results.
  * To detect touch devices more carefully, use 'touchstart' event listener
- *
  * @see http://www.stucox.com/blog/you-cant-detect-a-touchscreen/
  * @returns {boolean}
  */
@@ -603,7 +577,6 @@ export const isTouchSupported: boolean = 'ontouchstart' in document.documentElem
 
 /**
  * Make shortcut command more human-readable
- *
  * @param {string} shortcut — string like 'CMD+B'
  */
 export function beautifyShortcut(shortcut: string): string {
@@ -635,7 +608,6 @@ export function beautifyShortcut(shortcut: string): string {
  * Returns valid URL. If it is going outside and valid, it returns itself
  * If url has `one slash`, then it concatenates with window location origin
  * or when url has `two lack` it appends only protocol
- *
  * @param {string} url - url to prettify
  */
 export function getValidUrl(url: string): string {
@@ -656,7 +628,6 @@ export function getValidUrl(url: string): string {
 
 /**
  * Create a block id
- *
  * @returns {string}
  */
 export function generateBlockId(): string {
@@ -667,7 +638,6 @@ export function generateBlockId(): string {
 
 /**
  * Opens new Tab with passed URL
- *
  * @param {string} url - URL address to redirect
  */
 export function openTab(url: string): void {
@@ -676,7 +646,6 @@ export function openTab(url: string): void {
 
 /**
  * Returns random generated identifier
- *
  * @param {string} prefix - identifier prefix
  * @returns {string}
  */
@@ -687,7 +656,6 @@ export function generateId(prefix = ''): string {
 
 /**
  * Common method for printing a warning about the usage of deprecated property or method.
- *
  * @param condition - condition for deprecation.
  * @param oldProperty - deprecated property.
  * @param newProperty - the property that should be used instead.
@@ -702,7 +670,6 @@ export function deprecationAssert(condition: boolean, oldProperty: string, newPr
 
 /**
  * Decorator which provides ability to cache method or accessor result
- *
  * @param target - target instance or constructor function
  * @param propertyKey - method or accessor name
  * @param descriptor - property descriptor
@@ -718,7 +685,6 @@ export function cacheable<Target, Value, Arguments extends unknown[] = unknown[]
 
   /**
    * Override get or value descriptor property to cache return value
-   *
    * @param args - method args
    */
   descriptor[propertyToOverride] = function (...args: Arguments): Value {
@@ -734,7 +700,6 @@ export function cacheable<Target, Value, Arguments extends unknown[] = unknown[]
 
   /**
    * If get accessor has been overridden, we need to override set accessor to clear cache
-   *
    * @param value - value to set
    */
   if (propertyToOverride === 'get' && descriptor.set) {
@@ -774,7 +739,6 @@ export const isIosDevice =
 
 /**
  * Compares two values with unknown type
- *
  * @param var1 - value to compare
  * @param var2 - value to compare with
  * @returns {boolean} true if they are equal

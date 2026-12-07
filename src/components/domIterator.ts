@@ -9,7 +9,6 @@ import SelectionUtils from './selection';
 export default class DomIterator {
   /**
    * This is a static property that defines iteration directions
-   *
    * @type {{RIGHT: string, LEFT: string}}
    */
   public static directions = {
@@ -25,7 +24,6 @@ export default class DomIterator {
   /**
    * Focused button index.
    * Default is -1 which means nothing is active
-   *
    * @type {number}
    */
   private cursor = -1;
@@ -49,7 +47,6 @@ export default class DomIterator {
 
   /**
    * Returns Focused button Node
-   *
    * @returns {HTMLElement}
    */
   public get currentItem(): HTMLElement {
@@ -62,7 +59,6 @@ export default class DomIterator {
 
   /**
    * Sets cursor to specified position
-   *
    * @param cursorPosition - new cursor position
    */
   public setCursor(cursorPosition: number): void {
@@ -75,7 +71,6 @@ export default class DomIterator {
 
   /**
    * Sets items. Can be used when iterable items changed dynamically
-   *
    * @param {HTMLElement[]} nodeList - nodes to iterate
    */
   public setItems(nodeList: HTMLElement[]): void {
@@ -110,7 +105,6 @@ export default class DomIterator {
 
   /**
    * Leafs nodes inside the target list from active element
-   *
    * @param {string} direction - leaf direction. Can be 'left' or 'right'
    * @returns {number} index of focused node
    */
@@ -133,14 +127,13 @@ export default class DomIterator {
        * We need to do this to highlight "first" Tool correctly
        *
        * Order of Tools: [0] [1] ... [n - 1]
-       *   [0 = n] because of: n % n = 0 % n
+       * [0 = n] because of: n % n = 0 % n
        *
        * Direction 'right': for [0] the [n - 1] is a previous index
-       *   [n - 1] -> [0]
+       * [n - 1] -> [0]
        *
        * Direction 'left': for [n - 1] the [0] is a previous index
-       *   [n - 1] <- [0]
-       *
+       * [n - 1] <- [0]
        * @type {number}
        */
       focusedButtonIndex = direction === DomIterator.directions.RIGHT ? -1 : 0;
@@ -157,7 +150,6 @@ export default class DomIterator {
     if (direction === DomIterator.directions.RIGHT) {
       /**
        * If we go right then choose next (+1) Tool
-       *
        * @type {number}
        */
       focusedButtonIndex = (focusedButtonIndex + 1) % this.items.length;
@@ -165,7 +157,6 @@ export default class DomIterator {
       /**
        * If we go left then choose previous (-1) Tool
        * Before counting module we need to add length before because of "The JavaScript Modulo Bug"
-       *
        * @type {number}
        */
       focusedButtonIndex = (this.items.length + focusedButtonIndex - 1) % this.items.length;

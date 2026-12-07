@@ -17,7 +17,6 @@ interface Element {
  * The Element.matches() method returns true if the element
  * would be selected by the specified selector string;
  * otherwise, returns false.
- *
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/Element/matches#Polyfill}
  * @param {string} s - selector
  */
@@ -43,7 +42,6 @@ if (!Element.prototype.matches) {
  * of the current element (or the current element itself) which
  * matches the selectors given in parameter.
  * If there isn't such an ancestor, it returns null.
- *
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/Element/closest#Polyfill}
  * @param {string} s - selector
  */
@@ -72,7 +70,6 @@ if (!Element.prototype.closest) {
  * The ParentNode.prepend method inserts a set of Node objects
  * or DOMString objects before the first child of the ParentNode.
  * DOMString objects are inserted as equivalent Text nodes.
- *
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/ParentNode/prepend#Polyfill}
  * @param {Node | Node[] | string | string[]} nodes - nodes to prepend
  */
@@ -97,7 +94,6 @@ if (!Element.prototype.prepend) {
 interface Element {
   /**
    * Scrolls the current element into the visible area of the browser window
-   *
    * @param centerIfNeeded - true, if the element should be aligned so it is centered within the visible area of the scrollable ancestor.
    */
   scrollIntoViewIfNeeded(centerIfNeeded?: boolean): void;
@@ -105,7 +101,6 @@ interface Element {
 
 /**
  * ScrollIntoViewIfNeeded polyfill by KilianSSL (forked from hsablonniere)
- *
  * @see {@link https://gist.github.com/KilianSSL/774297b76378566588f02538631c3137}
  * @param centerIfNeeded - true, if the element should be aligned so it is centered within the visible area of the scrollable ancestor.
  */
@@ -139,7 +134,6 @@ if (!Element.prototype.scrollIntoViewIfNeeded) {
 
 /**
  * RequestIdleCallback polyfill (shims)
- *
  * @see https://developer.chrome.com/blog/using-requestidlecallback/
  * @param cb - callback to be executed when the browser is idle
  */

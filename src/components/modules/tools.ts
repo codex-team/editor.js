@@ -29,7 +29,6 @@ export default class Tools extends Module {
   /**
    * Name of Stub Tool
    * Stub Tool is used to substitute unavailable block Tools and store their data
-   *
    * @type {string}
    */
   public stubTool = 'stub';
@@ -64,7 +63,6 @@ export default class Tools extends Module {
 
   /**
    * Return available Block Tunes
-   *
    * @returns {object} - object of Inline Tool's classes
    */
   public get blockTunes(): ToolsCollection<BlockTuneAdapter> {
@@ -102,7 +100,6 @@ export default class Tools extends Module {
 
   /**
    * Creates instances via passed or default configuration
-   *
    * @returns {Promise<void>}
    */
   public async prepare(): Promise<void> {
@@ -223,7 +220,6 @@ export default class Tools extends Module {
 
   /**
    * Tool prepare method success callback
-   *
    * @param {object} data - append tool to available list
    */
   private toolPrepareMethodSuccess(data: { toolName: string }): void {
@@ -254,7 +250,6 @@ export default class Tools extends Module {
 
   /**
    * Tool prepare method fail callback
-   *
    * @param {object} data - append tool to unavailable list
    */
   private toolPrepareMethodFallback(data: { toolName: string }): void {
@@ -263,7 +258,6 @@ export default class Tools extends Module {
 
   /**
    * Binds prepare function of plugins with user or default config
-   *
    * @returns {Array} list of functions that needs to be fired sequentially
    * @param config - tools config
    */
@@ -304,7 +298,6 @@ export default class Tools extends Module {
 
   /**
    * Assign enabled Inline Tools for Block Tool
-   *
    * @param tool - Block Tool
    */
   private assignInlineToolsToBlockTool(tool: BlockToolAdapter): void {
@@ -346,7 +339,6 @@ export default class Tools extends Module {
 
   /**
    * Assign enabled Block Tunes for Block Tool
-   *
    * @param tool — Block Tool
    */
   private assignBlockTunesToBlockTool(tool: BlockToolAdapter): void {
