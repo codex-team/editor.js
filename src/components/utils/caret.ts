@@ -36,18 +36,10 @@ export function getCaretNodeAndOffset(): [ Node | null, number ] {
 
   /**
    * If the element has no children, we can't descend further.
-   * Return the position in the parent instead.
+   * Return [element, 0] to stay inside the element.
    */
   if (element.childNodes.length === 0) {
-    const parent = element.parentNode;
-
-    if (parent === null) {
-      return [focusNode, 0];
-    }
-
-    const index = Array.from(parent.childNodes).indexOf(element as ChildNode);
-
-    return [parent, index];
+    return [focusNode, 0];
   }
 
   /**
@@ -218,21 +210,15 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
 }
 
 /**
- * Returns the editable root element that the input belongs to.
+ * Returns the editable root element for caret boundary detection.
  *
- * Background: Dom.findAllInputs (since PR #1123, 2020-06-02) returns deepest block elements
- * of a contenteditable that contains block children, treating each as a separate "input"
- * for focus restoration in block settings (issue #1090). However, the caret moves through
- * all of them natively via arrow keys, so for caret boundary detection (start/end of input),
- * the relevant boundary is the enclosing contenteditable, not the individual block element.
+ * When a contenteditable contains block children, Dom.findAllInputs splits it into separate
+ * "inputs" (one per deepest block element, since commit 63a82d34 / PR #589, 2019-01-12).
+ * However, the caret moves through all of them natively, so for start/end detection we measure
+ * against the whole contenteditable.
  *
- * Example: a Tool with line breaks has `<div contenteditable><div>line1</div><div>line2</div></div>`.
- * findAllInputs returns both inner divs. When checking if the caret is at the start of "line2",
- * we measure from the caret to the start of the outer contenteditable, not the inner div,
- * because the user can arrow-left from "line2" into "line1" natively.
- *
- * @param input - A Block input (may be a contenteditable or a child block element within one)
- * @returns The closest contenteditable ancestor, or the input itself if none exists
+ * @param input - A Block input (may be a child block element split by findAllInputs)
+ * @returns The closest contenteditable ancestor, or the input itself if none
  */
 function getEditableRoot(input: HTMLElement): HTMLElement {
   return input.closest<HTMLElement>('[contenteditable="true"]') ?? input;
