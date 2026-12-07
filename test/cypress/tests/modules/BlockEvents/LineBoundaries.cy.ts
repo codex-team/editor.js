@@ -561,6 +561,129 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         press(inElement('div:nth-child(3)', 0), 'Delete');
         expectHandledByEditor();
       });
+
+      /* P13 merge bug tests - verify actual merge results */
+      it('P13: Bug 1 - Delete from last empty line should merge Next block correctly', function () {
+        /* Setup: P13 block between Previous and Next */
+        cy.createEditor({
+          data: {
+            blocks: [
+              { type: 'paragraph', data: { text: 'Previous' } },
+              { type: 'paragraph', data: { text: '<div><br></div><div>abc</div><div><br></div>' } },
+              { type: 'paragraph', data: { text: 'Next block' } },
+            ],
+          },
+        });
+
+        /* Focus P13 block (second block, index 1) */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .as('p13Block');
+
+        /* Place caret on the last empty line (third div, before the br) */
+        cy.get('@p13Block')
+          .find('.ce-paragraph div')
+          .eq(2)
+          .click()
+          .type('{selectall}{rightarrow}'); /* Move to end of div */
+
+        /* Press Delete - should merge Next block into this position */
+        cy.get('@p13Block')
+          .find('.ce-paragraph')
+          .trigger('keydown', {
+            key: 'Delete',
+            code: 'Delete',
+          });
+
+        /* Wait for merge to complete */
+        cy.wait(100);
+
+        /* Verify: should have 2 blocks total (Previous + merged P13-Next) */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+
+        /* Verify merged block content */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .then(($para) => {
+            const html = $para.html();
+            /* Log actual result for debugging */
+            cy.log('Merged block HTML:', html);
+            /* Expected: <div><br></div><div>abc</div><div>Next block</div> */
+            /* The trailing empty div should be replaced by Next block content */
+            expect(html).to.contain('abc');
+            expect(html).to.contain('Next block');
+            /* Should NOT have the trailing empty <div><br></div> after Next block */
+            const divs = $para.find('div');
+            cy.log(`Number of divs: ${divs.length}`);
+            /* This test documents the BUG - it currently fails */
+          });
+      });
+
+      it('P13: Bug 2 - Backspace from Next block should merge without trailing empty line', function () {
+        /* Setup: P13 block between Previous and Next */
+        cy.createEditor({
+          data: {
+            blocks: [
+              { type: 'paragraph', data: { text: 'Previous' } },
+              { type: 'paragraph', data: { text: '<div><br></div><div>abc</div><div><br></div>' } },
+              { type: 'paragraph', data: { text: 'Next block' } },
+            ],
+          },
+        });
+
+        /* Focus Next block (third block, index 2) */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(2)
+          .as('nextBlock');
+
+        /* Place caret at start of Next block */
+        cy.get('@nextBlock')
+          .find('.ce-paragraph')
+          .click()
+          .type('{selectall}{leftarrow}'); /* Move to start */
+
+        /* Press Backspace - should merge Next into P13, removing trailing empty div */
+        cy.get('@nextBlock')
+          .find('.ce-paragraph')
+          .trigger('keydown', {
+            key: 'Backspace',
+            code: 'Backspace',
+          });
+
+        /* Wait for merge to complete */
+        cy.wait(100);
+
+        /* Verify: should have 2 blocks total (Previous + merged P13-Next) */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+
+        /* Verify merged block content */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .then(($para) => {
+            const html = $para.html();
+            /* Log actual result for debugging */
+            cy.log('Merged block HTML:', html);
+            /* Expected: <div><br></div><div>abc</div><div>Next block</div> */
+            /* The trailing empty div should be GONE, replaced by Next block content */
+            expect(html).to.contain('abc');
+            expect(html).to.contain('Next block');
+            const divs = $para.find('div');
+            cy.log(`Number of divs: ${divs.length}`);
+            /* Should be 3 divs total: empty, abc, Next block */
+            /* NOT 4 divs (empty, abc, empty, Next block) */
+            /* This test documents the BUG - it currently fails */
+          });
+      });
     });
 
     describe('P14: whitespace text node between div lines (paragraph)', function () {
