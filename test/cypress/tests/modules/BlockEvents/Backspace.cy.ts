@@ -394,7 +394,7 @@ describe('Backspace keydown', function () {
     });
   });
 
-  it('should handle Backspace itself at the start of a line in a Tool without line breaks', function () {
+  it('should leave Backspace at the start of a non-first line to the browser in a Tool without line breaks too', function () {
     cy.createEditor({
       tools: {
         mockTool: ToolMock,
@@ -445,14 +445,12 @@ describe('Backspace keydown', function () {
       });
 
     /**
-     * Lines of a Tool without line breaks are separate inputs, so the Editor handles the key
-     * instead of letting the browser remove the line break
+     * Caret is not at the start of the contenteditable, so the browser removes the line break
      */
     cy.get('[data-cy=editorjs]')
       .find('.ce-block [contenteditable=true] div')
-      .should('have.length', 2)
       .last()
-      .should('have.attr', 'data-backspace-prevented', 'true');
+      .should('have.attr', 'data-backspace-prevented', 'false');
   });
 
   it('should navigate previous input when Caret is not at the first input', function () {

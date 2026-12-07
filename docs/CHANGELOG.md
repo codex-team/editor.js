@@ -14,7 +14,7 @@
 - `Fix` - `readOnly.toggle()` now restores editor to consistent state if save fails
 - `Fix` - Inline formatting is no longer removed when a Block is converted to, or merged into, a Tool with per-field `sanitize` rules (`ConversionConfig.import` now receives the unsanitized exported string and sanitization runs on the returned data)
 - `Fix` - Data of a Block merged into a Block of the same Tool is sanitized with the Tool's sanitize config
-- `Fix` - Backspace and Delete remove the line break between lines of a Tool with `enableLineBreaks` instead of moving the caret to another line
+- `Fix` - `isCaretAtStartOfInput` / `isCaretAtEndOfInput` measure from the caret to the enclosing contenteditable boundary and treat line breaks as content, so Backspace, Delete and arrow keys leave intra-block lines to the browser
 
 ### 2.31.7
 
