@@ -1,6 +1,7 @@
 /* eslint-disable jsdoc/no-undefined-types */
 /**
  * Module UI
+ *
  * @type {UI}
  */
 import Module from '../__module';
@@ -44,6 +45,7 @@ interface UINodes {
 export default class UI extends Module<UINodes> {
   /**
    * Editor.js UI CSS class names
+   *
    * @returns {{editorWrapper: string, editorZone: string}}
    */
   public get CSS(): {
@@ -61,6 +63,7 @@ export default class UI extends Module<UINodes> {
 
   /**
    * Return the current bounds of the editor's content column
+   *
    * @returns {DOMRect}
    */
   public get contentRect(): DOMRect {
@@ -82,12 +85,14 @@ export default class UI extends Module<UINodes> {
 
   /**
    * Flag that became true on mobile viewport
+   *
    * @type {boolean}
    */
   public isMobile = false;
 
   /**
    * Handle window resize only when it finished
+   *
    * @type {() => void}
    */
   private resizeDebouncer: () => void = _.debounce(() => {
@@ -126,10 +131,11 @@ export default class UI extends Module<UINodes> {
    * Toggle read-only state
    *
    * If readOnly is true:
-   * - removes all listeners from main UI module elements
+   *  - removes all listeners from main UI module elements
    *
    * if readOnly is false:
-   * - enables all listeners to UI module elements
+   *  - enables all listeners to UI module elements
+   *
    * @param {boolean} readOnlyEnabled - "read only" state
    */
   public toggleReadOnly(readOnlyEnabled: boolean): void {
@@ -169,6 +175,7 @@ export default class UI extends Module<UINodes> {
   /**
    * Check if one of Toolbar is opened
    * Used to prevent global keydowns (for example, Enter) conflicts with Enter-on-toolbar
+   *
    * @returns {boolean}
    */
   public get someToolbarOpened(): boolean {
@@ -222,6 +229,7 @@ export default class UI extends Module<UINodes> {
 
   /**
    * Event listener for 'mousedown' and 'touchstart' events
+   *
    * @param event - TouchEvent or MouseEvent
    */
   private documentTouchedListener = (event: Event): void => {
@@ -252,6 +260,7 @@ export default class UI extends Module<UINodes> {
   private make(): void {
     /**
      * Element where we need to append Editor.js
+     *
      * @type {Element}
      */
     this.nodes.holder = $.getHolder(this.config.holder);
@@ -303,6 +312,7 @@ export default class UI extends Module<UINodes> {
 
     /**
      * If user enabled Content Security Policy, he can pass nonce through the config
+     *
      * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/nonce
      */
     if (this.config.style && !_.isEmpty(this.config.style) && this.config.style.nonce) {
@@ -433,6 +443,7 @@ export default class UI extends Module<UINodes> {
 
   /**
    * All keydowns on document
+   *
    * @param {KeyboardEvent} event - keyboard event
    */
   private documentKeydown(event: KeyboardEvent): void {
@@ -458,6 +469,7 @@ export default class UI extends Module<UINodes> {
 
   /**
    * Ignore all other document's keydown events
+   *
    * @param {KeyboardEvent} event - keyboard event
    */
   private defaultBehaviour(event: KeyboardEvent): void {
@@ -526,6 +538,7 @@ export default class UI extends Module<UINodes> {
   /**
    * Escape pressed
    * If some of Toolbar components are opened, then close it otherwise close Toolbar
+   *
    * @param {Event} event - escape keydown event
    */
   private escapePressed(event): void {
@@ -548,6 +561,7 @@ export default class UI extends Module<UINodes> {
 
   /**
    * Enter pressed on document
+   *
    * @param {KeyboardEvent} event - keyboard event
    */
   private enterPressed(event: KeyboardEvent): void {
@@ -609,6 +623,7 @@ export default class UI extends Module<UINodes> {
 
   /**
    * All clicks on document
+   *
    * @param {MouseEvent} event - Click event
    */
   private documentClicked(event: MouseEvent): void {
@@ -669,6 +684,7 @@ export default class UI extends Module<UINodes> {
    * Also:
    * - Move and show the Toolbar
    * - Set a Caret
+   *
    * @param event - touch or mouse event
    */
   private documentTouched(event: Event): void {
@@ -709,6 +725,7 @@ export default class UI extends Module<UINodes> {
 
   /**
    * All clicks on the redactor zone
+   *
    * @param {MouseEvent} event - click event
    * @description
    * - By clicks on the Editor's bottom zone:
@@ -727,7 +744,7 @@ export default class UI extends Module<UINodes> {
     const element = event.target as Element;
     const ctrlKey = event.metaKey || event.ctrlKey;
     const anchor = $.getClosestAnchor(element);
-
+  
     if (anchor && ctrlKey) {
       event.stopImmediatePropagation();
       event.stopPropagation();
@@ -745,8 +762,9 @@ export default class UI extends Module<UINodes> {
 
   /**
    * Check if user clicks on the Editor's bottom zone:
-   * - set caret to the last block
-   * - or add new empty block
+   *  - set caret to the last block
+   *  - or add new empty block
+   *
    * @param event - click event
    */
   private processBottomZoneClick(event: MouseEvent): void {
@@ -812,6 +830,7 @@ export default class UI extends Module<UINodes> {
     if (!focusedElement) {
       /**
        * If there is no selected range, close inline toolbar
+       *
        * @todo Make this method more straightforward
        */
       if (!Selection.range) {
@@ -869,6 +888,7 @@ export default class UI extends Module<UINodes> {
   private enableInputsEmptyMark(): void {
     /**
      * Toggle data-empty attribute on input depending on its emptiness
+     *
      * @param event - input or focus event
      */
     function handleInputOrFocusChange(event: Event): void {

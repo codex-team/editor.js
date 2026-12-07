@@ -1,5 +1,6 @@
 /**
  * Checks if the node is fully inside the range
+ *
  * @param node - node to check
  * @param range - range to check
  * @returns true if the node is fully contained within the range

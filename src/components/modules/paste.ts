@@ -62,12 +62,14 @@ interface PatternSubstitute {
 interface FilesSubstitution {
   /**
    * Array of file extensions Tool can handle
+   *
    * @type {string[]}
    */
   extensions: string[];
 
   /**
    * Array of MIME types Tool can handle
+   *
    * @type {string[]}
    */
   mimeTypes: string[];
@@ -75,17 +77,20 @@ interface FilesSubstitution {
 
 /**
  * Processed paste data object.
+ *
  * @interface PasteData
  */
 interface PasteData {
   /**
    * Name of related Tool
+   *
    * @type {string}
    */
   tool: string;
 
   /**
    * Pasted data. Processed and wrapped to HTML element
+   *
    * @type {HTMLElement}
    */
   content: HTMLElement;
@@ -97,6 +102,7 @@ interface PasteData {
 
   /**
    * True if content should be inserted as new Block
+   *
    * @type {boolean}
    */
   isBlock: boolean;
@@ -147,6 +153,7 @@ export default class Paste extends Module {
 
   /**
    * Set read-only state
+   *
    * @param {boolean} readOnlyEnabled - read only flag value
    */
   public toggleReadOnly(readOnlyEnabled: boolean): void {
@@ -159,6 +166,7 @@ export default class Paste extends Module {
 
   /**
    * Handle pasted or dropped data transfer object
+   *
    * @param {DataTransfer} dataTransfer - pasted or dropped data transfer object
    * @param {boolean} isDragNDrop - true if data transfer comes from drag'n'drop events
    */
@@ -224,6 +232,7 @@ export default class Paste extends Module {
 
   /**
    * Process pasted text and divide them into Blocks
+   *
    * @param {string} data - text to process. Can be HTML or plain.
    * @param {boolean} isHTML - if passed string is HTML, this parameter should be true
    */
@@ -284,6 +293,7 @@ export default class Paste extends Module {
 
   /**
    * Process paste config for each tool
+   *
    * @param tool - BlockTool object
    */
   private processTool = (tool: BlockToolAdapter): void => {
@@ -314,6 +324,7 @@ export default class Paste extends Module {
 
   /**
    * Get tags name list from either tag name or sanitization config.
+   *
    * @param {string | object} tagOrSanitizeConfig - tag name or sanitize config object.
    * @returns {string[]} array of tags.
    */
@@ -337,6 +348,7 @@ export default class Paste extends Module {
 
   /**
    * Get tags to substitute by Tool
+   *
    * @param tool - BlockTool object
    */
   private getTagsConfig(tool: BlockToolAdapter): void {
@@ -373,7 +385,6 @@ export default class Paste extends Module {
          * If the sanitization config is a function, it acts as a filter —
          * only elements that pass the filter should be treated as substitutable.
          * The function returns a TagConfig: false means reject, anything else means accept.
-         * @param el
          */
         const filter = _.isFunction(sanitizationConfig)
           ? (el: Element): boolean => {
@@ -396,6 +407,7 @@ export default class Paste extends Module {
 
   /**
    * Check if an element matches a registered tag substitute, including any filter function.
+   *
    * @param element - the element to check
    * @returns true if the element's tag is registered and passes its filter (if any)
    */
@@ -415,6 +427,7 @@ export default class Paste extends Module {
 
   /**
    * Get files` types and extensions to substitute by Tool
+   *
    * @param tool - BlockTool object
    */
   private getFilesConfig(tool: BlockToolAdapter): void {
@@ -459,6 +472,7 @@ export default class Paste extends Module {
 
   /**
    * Get RegExp patterns to substitute by Tool
+   *
    * @param tool - BlockTool object
    */
   private getPatternsConfig(tool: BlockToolAdapter): void {
@@ -489,6 +503,7 @@ export default class Paste extends Module {
 
   /**
    * Check if browser behavior suits better
+   *
    * @param {EventTarget} element - element where content has been pasted
    * @returns {boolean}
    */
@@ -498,6 +513,7 @@ export default class Paste extends Module {
 
   /**
    * Check if Editor should process pasted data and pass data transfer object to handler
+   *
    * @param {ClipboardEvent} event - clipboard event
    */
   private handlePasteEvent = async (event: ClipboardEvent): Promise<void> => {
@@ -530,6 +546,7 @@ export default class Paste extends Module {
 
   /**
    * Get files from data transfer object and insert related Tools
+   *
    * @param {FileList} items - pasted or dropped items
    */
   private async processFiles(items: FileList): Promise<void> {
@@ -556,6 +573,7 @@ export default class Paste extends Module {
 
   /**
    * Get information about file and find Tool to handle it
+   *
    * @param {File} file - file to process
    */
   private async processFile(file: File): Promise<{ event: PasteEvent; type: string }> {
@@ -594,6 +612,7 @@ export default class Paste extends Module {
 
   /**
    * Split HTML string to blocks and return it as array of Block data
+   *
    * @param {string} innerHTML - html string to process
    * @returns {PasteData[]}
    */
@@ -723,6 +742,7 @@ export default class Paste extends Module {
 
   /**
    * Split plain text by new line symbols and return it as array of Block data
+   *
    * @param {string} plain - string to process
    * @returns {PasteData[]}
    */
@@ -758,6 +778,7 @@ export default class Paste extends Module {
 
   /**
    * Process paste of single Block tool content
+   *
    * @param {PasteData} dataToInsert - data of Block to insert
    */
   private async processSingleBlock(dataToInsert: PasteData): Promise<void> {
@@ -785,6 +806,7 @@ export default class Paste extends Module {
    * 1. Find patterns` matches
    * 2. Insert new block if it is not the same type as current one
    * 3. Just insert text if there is no substitutions
+   *
    * @param {PasteData} dataToInsert - data of Block to insert
    */
   private async processInlinePaste(dataToInsert: PasteData): Promise<void> {
@@ -825,6 +847,7 @@ export default class Paste extends Module {
 
   /**
    * Get patterns` matches
+   *
    * @param {string} text - text to process
    * @returns {Promise<{event: PasteEvent, tool: string}>}
    */
@@ -856,6 +879,7 @@ export default class Paste extends Module {
 
   /**
    * Insert pasted Block content to Editor
+   *
    * @param {PasteData} data - data to insert
    * @param {boolean} canReplaceCurrentBlock - if true and is current Block is empty, will replace current Block
    * @returns {void}
@@ -879,6 +903,7 @@ export default class Paste extends Module {
 
   /**
    * Insert data passed as application/x-editor-js JSON
+   *
    * @param {Array} blocks — Blocks' data to insert
    * @returns {void}
    */
@@ -909,6 +934,7 @@ export default class Paste extends Module {
 
   /**
    * Fetch nodes from Element node
+   *
    * @param {Node} node - current node
    * @param {Node[]} nodes - processed nodes
    * @param {Node} destNode - destination node
@@ -950,6 +976,7 @@ export default class Paste extends Module {
    * Recursively divide HTML string to two types of nodes:
    * 1. Block element
    * 2. Document Fragments contained text and markup tags like a, b, i etc.
+   *
    * @param {Node} wrapper - wrapper of paster HTML content
    * @returns {Node[]}
    */
@@ -1004,6 +1031,7 @@ export default class Paste extends Module {
 
   /**
    * Compose paste event with passed type and detail
+   *
    * @param {string} type - event type
    * @param {PasteEventDetail} detail - event detail
    */

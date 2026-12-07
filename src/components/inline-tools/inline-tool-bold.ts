@@ -12,6 +12,7 @@ import type { MenuConfig } from '../../../types/tools';
 export default class BoldInlineTool implements InlineTool {
   /**
    * Specifies Tool as Inline Toolbar Tool
+   *
    * @returns {boolean}
    */
   public static isInline = true;
@@ -24,6 +25,7 @@ export default class BoldInlineTool implements InlineTool {
   /**
    * Sanitizer Rule
    * Leave <b> tags
+   *
    * @returns {object}
    */
   public static get sanitize(): SanitizerConfig {
@@ -53,6 +55,7 @@ export default class BoldInlineTool implements InlineTool {
 
   /**
    * Set a shortcut
+   *
    * @returns {boolean}
    */
   public get shortcut(): string {
