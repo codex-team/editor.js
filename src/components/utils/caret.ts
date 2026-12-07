@@ -336,3 +336,85 @@ export function isCaretAtEndOfInput(input: HTMLElement): boolean {
    */
   return checkContenteditableSliceForEmptiness(getEditableRoot(input), caretNode, caretOffset, 'right');
 }
+
+/**
+ * Focus an element, placing the caret at start or end.
+ * Similar to @editorjs/caret's focus(), but with a key difference:
+ * when no text node exists and an empty text node must be created for the browser
+ * to place the caret (since browsers can't focus into <br> or other void elements),
+ * this implementation creates it inside the DEEPEST element reached, not the root.
+ *
+ * Example: for `<div contenteditable><div><br></div></div>`, the empty text node
+ * goes inside the inner div as `<div><textNode /><br></div>`, not after it.
+ *
+ * This matters for block merge: with findAllInputs returning only the contenteditable
+ * root, blockEvents.mergeBlocks focuses lastInput before merge. If the empty text node
+ * ends up at the root level after the last div, paragraph tool's merge no longer sees
+ * a trailing empty div to remove.
+ *
+ * @param element - element to focus
+ * @param atStart - true to focus at start, false for end
+ */
+export function focusElement(element: HTMLElement, atStart: boolean): void {
+  const range = document.createRange();
+  const selection = window.getSelection();
+
+  if (!selection) {
+    return;
+  }
+
+  /**
+   * Navigate to find the target node: deepest at start or end
+   */
+  let targetNode: Node = element;
+
+  while (targetNode.nodeType === Node.ELEMENT_NODE && targetNode.childNodes.length > 0) {
+    targetNode = atStart ? targetNode.firstChild! : targetNode.lastChild!;
+  }
+
+  /**
+   * If we found a text node, focus it
+   */
+  if (targetNode.nodeType === Node.TEXT_NODE) {
+    const offset = atStart ? 0 : targetNode.textContent!.length;
+
+    range.setStart(targetNode, offset);
+    range.collapse(true);
+  } else {
+    /**
+     * No text node found. The browser needs a text node to place the caret
+     * (can't focus into <br> or other void elements).
+     *
+     * Key difference from @editorjs/caret: create the empty text node in the
+     * DEEPEST element reached, not the root. For `<div><br></div>`, put it
+     * inside the div before the br: `<div><textNode /><br></div>`.
+     */
+    const deepestElement = targetNode.nodeType === Node.ELEMENT_NODE
+      ? targetNode as HTMLElement
+      : targetNode.parentElement!;
+
+    const textNode = document.createTextNode('');
+
+    if (atStart) {
+      deepestElement.insertBefore(textNode, deepestElement.firstChild);
+    } else {
+      /**
+       * At end: for elements ending with <br>, insert before it.
+       * Otherwise append.
+       */
+      const lastChild = deepestElement.lastChild;
+
+      if (lastChild && $.isLineBreakTag(lastChild as HTMLElement)) {
+        deepestElement.insertBefore(textNode, lastChild);
+      } else {
+        deepestElement.appendChild(textNode);
+      }
+    }
+
+    range.setStart(textNode, 0);
+    range.collapse(true);
+  }
+
+  selection.removeAllRanges();
+  selection.addRange(range);
+}

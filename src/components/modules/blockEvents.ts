@@ -8,7 +8,6 @@ import Flipper from '../flipper';
 import type Block from '../block';
 import { areBlocksMergeable } from '../utils/blocks';
 import * as caretUtils from '../utils/caret';
-import { focus } from '@editorjs/caret';
 
 /**
  *
@@ -519,7 +518,7 @@ export default class BlockEvents extends Module {
       return;
     }
 
-    focus(targetBlock.lastInput, false);
+    caretUtils.focusElement(targetBlock.lastInput, false);
 
     BlockManager
       .mergeBlocks(targetBlock, blockToMerge)
