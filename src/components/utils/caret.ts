@@ -339,18 +339,7 @@ export function isCaretAtEndOfInput(input: HTMLElement): boolean {
 
 /**
  * Focus an element, placing the caret at start or end.
- * Similar to @editorjs/caret's focus(), but with a key difference:
- * when no text node exists and an empty text node must be created for the browser
- * to place the caret (since browsers can't focus into <br> or other void elements),
- * this implementation creates it inside the DEEPEST element reached, not the root.
- *
- * Example: for `<div contenteditable><div><br></div></div>`, the empty text node
- * goes inside the inner div as `<div><textNode /><br></div>`, not after it.
- *
- * This matters for block merge: with findAllInputs returning only the contenteditable
- * root, blockEvents.mergeBlocks focuses lastInput before merge. If the empty text node
- * ends up at the root level after the last div, paragraph tool's merge no longer sees
- * a trailing empty div to remove.
+ * Creates empty text nodes in the deepest element, not the root.
  *
  * @param element - element to focus
  * @param atStart - true to focus at start, false for end
@@ -364,12 +353,22 @@ export function focusElement(element: HTMLElement, atStart: boolean): void {
   }
 
   /**
-   * Navigate to find the target node: deepest at start or end
+   * Navigate to deepest non-void element.
+   * Stop before descending into void elements (br, img, etc.)
    */
   let targetNode: Node = element;
 
   while (targetNode.nodeType === Node.ELEMENT_NODE && targetNode.childNodes.length > 0) {
-    targetNode = atStart ? targetNode.firstChild! : targetNode.lastChild!;
+    const nextChild = atStart ? targetNode.firstChild! : targetNode.lastChild!;
+
+    /**
+     * Stop if next child is a void element - don't descend into it
+     */
+    if (nextChild.nodeType === Node.ELEMENT_NODE && $.isSingleTag(nextChild as HTMLElement)) {
+      break;
+    }
+
+    targetNode = nextChild;
   }
 
   /**
@@ -382,12 +381,8 @@ export function focusElement(element: HTMLElement, atStart: boolean): void {
     range.collapse(true);
   } else {
     /**
-     * No text node found. The browser needs a text node to place the caret
-     * (can't focus into <br> or other void elements).
-     *
-     * Key difference from @editorjs/caret: create the empty text node in the
-     * DEEPEST element reached, not the root. For `<div><br></div>`, put it
-     * inside the div before the br: `<div><textNode /><br></div>`.
+     * No text node found. Create empty text node for caret placement.
+     * Insert it in the deepest element reached, before any void elements.
      */
     const deepestElement = targetNode.nodeType === Node.ELEMENT_NODE
       ? targetNode as HTMLElement
@@ -396,15 +391,18 @@ export function focusElement(element: HTMLElement, atStart: boolean): void {
     const textNode = document.createTextNode('');
 
     if (atStart) {
+      /**
+       * Insert at start, before first child (which may be a void element)
+       */
       deepestElement.insertBefore(textNode, deepestElement.firstChild);
     } else {
       /**
-       * At end: for elements ending with <br>, insert before it.
+       * Insert at end. If last child is a void element (br, img), insert before it.
        * Otherwise append.
        */
       const lastChild = deepestElement.lastChild;
 
-      if (lastChild && $.isLineBreakTag(lastChild as HTMLElement)) {
+      if (lastChild && lastChild.nodeType === Node.ELEMENT_NODE && $.isSingleTag(lastChild as HTMLElement)) {
         deepestElement.insertBefore(textNode, lastChild);
       } else {
         deepestElement.appendChild(textNode);
