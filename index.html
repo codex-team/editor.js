@@ -360,7 +360,52 @@
         'The trailing br of a line is not a new line. End of “abc”: stay. End of “def”: leave ↓.',
       ] },
 
-      { section: '4. Multi-input Block (Quote)' },
+      { section: '4. Whitespace cases' },
+      { id: 'P15', title: 'Leading space', kind: 'paragraph', html: ' abc', expect: [
+        'Before the space (offset 0): Backspace / ↑ / ← leave ↑ (at the start of the Block).',
+        'After the space, before "a": Backspace removes the space (stays in Block). ↑ / ← leave ↑.',
+        'End of "abc": Delete / ↓ / → leave ↓.',
+      ] },
+      { id: 'P16', title: 'Trailing space', kind: 'paragraph', html: 'abc ', expect: [
+        'Start of "abc": Backspace / ↑ / ← leave ↑.',
+        'End of "abc", before the space: Delete removes the space (stays in Block). ↓ / → leave ↓.',
+        'After the space (at the end): Delete / ↓ / → leave ↓.',
+      ] },
+      { id: 'P17', title: 'Leading and trailing spaces', kind: 'paragraph', html: ' abc ', expect: [
+        'Before leading space: leave ↑. After trailing space: leave ↓.',
+        'Between space and text: Backspace/Delete remove spaces, stay in Block.',
+      ] },
+      { id: 'P18', title: 'Space before br', kind: 'paragraph', html: 'abc <br>def', expect: [
+        'Before the space: Delete removes space, stays. After space / before br: Delete / ↓ stay (moves to "def").',
+        'Start of "def": Backspace / ↑ stay (moves to end of "abc ").',
+      ] },
+      { id: 'P19', title: 'Space after br', kind: 'paragraph', html: 'abc<br> def', expect: [
+        'End of "abc": Delete / ↓ stay (moves to the space before "def").',
+        'Before the space (after br): Backspace / ↑ stay. After space / before "d": Backspace removes space.',
+      ] },
+      { id: 'P20', title: 'Spaces around br', kind: 'paragraph', html: 'abc <br> def', expect: [
+        'Space before br and space after br: Delete / Backspace stay when crossing the br. Remove spaces when adjacent.',
+      ] },
+      { id: 'P21', title: 'Only spaces', kind: 'paragraph', html: '   ', expect: [
+        'Three spaces. At start (offset 0): Backspace / ↑ leave ↑. At end (offset 3): Delete / ↓ leave ↓.',
+        'Middle: Backspace/Delete remove one space, stay in Block.',
+      ] },
+      { id: 'P22', title: 'Spaces with br only', kind: 'paragraph', html: ' <br> ', expect: [
+        'Before leading space: leave ↑. After trailing space: leave ↓.',
+        'Between spaces and br: arrows stay (visible empty line logic, but with spaces).',
+      ] },
+
+      { id: 'L19', title: 'Leading space (lineBreaks)', kind: 'lineBreaks', html: ' abc', expect: ['Same as P15.'] },
+      { id: 'L20', title: 'Trailing space (lineBreaks)', kind: 'lineBreaks', html: 'abc ', expect: ['Same as P16.'] },
+      { id: 'L21', title: 'Space before br (lineBreaks)', kind: 'lineBreaks', html: 'abc <br>def', expect: ['Same as P18.'] },
+      { id: 'L22', title: 'Space after br (lineBreaks)', kind: 'lineBreaks', html: 'abc<br> def', expect: ['Same as P19.'] },
+      { id: 'L23', title: 'Only spaces (lineBreaks)', kind: 'lineBreaks', html: '   ', expect: ['Same as P21.'] },
+      { id: 'L24', title: 'Multiple spaces between words', kind: 'lineBreaks', html: 'abc  def', expect: [
+        'Between the two spaces: Backspace/Delete remove one space at a time, stay in Block.',
+        'Start of "abc": leave ↑. End of "def": leave ↓.',
+      ] },
+
+      { section: '5. Multi-input Block (Quote)' },
       { id: 'Q1', title: 'Quote text + caption', kind: 'quote', text: 'Quote text', expect: [
         'End of the text: Delete / ↓ go to the caption. Start of the caption: Backspace / ↑ go to the end of the text.',
         'Start of the text: leave ↑. End of the caption: leave ↓.',
