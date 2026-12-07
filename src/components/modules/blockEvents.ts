@@ -360,14 +360,6 @@ export default class BlockEvents extends Module {
     }
 
     /**
-     * Update currentInput to reflect actual caret position.
-     * For blocks with multiple inputs (e.g. P13 with three divs), currentInput
-     * may be stale if the user clicked on a different input but updateCurrentInput()
-     * hasn't been called yet (it's normally called with a delay after navigation).
-     */
-    currentBlock.updateCurrentInput();
-
-    /**
      * If caret is not at the start, leave native behaviour
      */
     if (!currentBlock.currentInput || !caretUtils.isCaretAtStartOfInput(currentBlock.currentInput)) {
@@ -449,14 +441,6 @@ export default class BlockEvents extends Module {
     if (!SelectionUtils.isCollapsed) {
       return;
     }
-
-    /**
-     * Update currentInput to reflect actual caret position.
-     * For blocks with multiple inputs (e.g. P13 with three divs), currentInput
-     * may be stale if the user clicked on a different input but updateCurrentInput()
-     * hasn't been called yet (it's normally called with a delay after navigation).
-     */
-    currentBlock.updateCurrentInput();
 
     /**
      * If caret is not at the end, leave native behaviour
