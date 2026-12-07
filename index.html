@@ -309,7 +309,8 @@
         'End of “abc”: Delete / ↓ stay. Empty line: Backspace / Delete / arrows stay. Start of “def”: Backspace / ↑ stay.',
       ], save: P_DIV_SAVE + ' Save gives “abc&lt;br&gt;def”.' },
       { id: 'P13', title: 'Empty div line at the start and at the end', kind: 'paragraph', html: '<div><br></div><div>abc</div><div><br></div>', expect: [
-        'First empty line: Backspace / ↑ leave ↑. Last empty line: Delete / ↓ leave ↓.',
+        'First empty line: Backspace / ↑ leave ↑ (merge with Previous). Last empty line: Delete / ↓ leave ↓ (merge with Next → empty, abc, |Next block).',
+        'Backspace at |Next block → merge → empty, abc, |Next block.',
         'Start of “abc”: Backspace / ↑ stay. End of “abc”: Delete / ↓ stay.',
       ], save: P_DIV_SAVE + ' Save gives “&lt;br&gt;abc&lt;br&gt;”.' },
       { id: 'P14', title: 'Whitespace text node between div lines', kind: 'paragraph', html: '<div>abc</div>\n<div>def</div>', expect: [
