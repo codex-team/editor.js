@@ -567,7 +567,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
          * Bug 1: Delete from last empty line should merge Next block
          * Expected: Next block is merged, empty + abc + Next, caret before Next
          * Bug was: Caret jumps to before abc, nothing deleted
-         * SKIPPED: Fixed by findAllInputs change (PR TBD)
+         * SKIPPED: Fixed by findAllInputs change (https://github.com/codex-team/editor.js/pull/3091)
          */
         createEditor('paragraph', html);
 
@@ -588,15 +588,11 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           .and('contain.text', 'Next');
       });
 
-      it.skip('P13: Backspace from Next block merges correctly', function () {
+      it('P13: Backspace from Next block merges correctly', function () {
         /**
          * Bug 2: Backspace from Next block should merge into P13
-         * Expected: empty, abc, Next (trailing empty div replaced), caret before Next
-         * Bug: Trailing empty div stays after merge
-         * 
-         * SKIPPED: Fix belongs in @editorjs/paragraph tool merge() method.
-         * See https://github.com/codex-team/paragraph/pull/TBD
-         * This test verifies the bug exists for the right reason.
+         * Expected: empty, abc, Next (trailing empty div replaced by text node)
+         * Fixed in @editorjs/paragraph 2.11.9
          */
         createEditor('paragraph', html);
 
@@ -608,20 +604,32 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           .find('.ce-block')
           .should('have.length', 2);
 
-        /* Verify no empty div between abc and Next */
+        /* Verify exact merged structure: 2 divs + trailing text */
         cy.get('[data-cy=editorjs]')
           .find('.ce-block')
           .eq(1)
-          .find('.ce-paragraph div')
-          .then(($divs) => {
-            /* Should be 3 divs: empty, abc, Next */
-            /* NOT 4 divs: empty, abc, empty, Next */
-            expect($divs.length).to.equal(3);
-            
-            /* Verify structure */
-            expect($divs.eq(0).html()).to.equal('<br>');
-            expect($divs.eq(1).text()).to.equal('abc');
-            expect($divs.eq(2).text()).to.contain('Next');
+          .find('.ce-paragraph')
+          .then(($para) => {
+            /* Strip data-empty attributes for comparison */
+            const html = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+
+            /* Should be exactly: <div><br></div><div>abc</div>Next */
+            expect(html).to.equal('<div><br></div><div>abc</div>Next');
+          });
+
+        /* Verify caret is in merged paragraph near Next */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .then(($para) => {
+            cy.window().then((win) => {
+              const selection = win.getSelection();
+              const range = selection.getRangeAt(0);
+
+              /* Caret should be somewhere in the merged paragraph */
+              expect($para[0].contains(range.startContainer)).to.be.true;
+            });
           });
       });
     });
