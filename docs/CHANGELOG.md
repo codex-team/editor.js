@@ -18,6 +18,7 @@
 - `Fix` - Popovers no longer leave a `keydown` listener on `document` after they close
 - `Fix` - Inline Toolbar no longer overflows the content column by a classic scrollbar width in RTL (and similar tight layouts)
 - `Fix` - Backspace and Delete remove the line break between lines of a Tool with `enableLineBreaks` instead of moving the caret to another line
+- `Fix` - `isCaretAtStartOfInput` / `isCaretAtEndOfInput` measure from the caret to the enclosing contenteditable boundary and treat line breaks as content, so Backspace, Delete and arrow keys leave intra-block lines to the browser
 
 ### 2.31.7
 

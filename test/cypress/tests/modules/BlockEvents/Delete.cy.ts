@@ -315,7 +315,7 @@ describe('Delete keydown', function () {
     });
   });
 
-  it('should navigate to the next line in a Tool without line breaks', function () {
+  it('should leave Delete at the end of a non-last line to the browser in a Tool without line breaks too', function () {
     cy.createEditor({
       tools: {
         mockTool: ToolMock,
@@ -340,23 +340,12 @@ describe('Delete keydown', function () {
       .type('{del}');
 
     /**
-     * Lines are separate inputs: Caret goes to the start of the second line and the content stays
+     * Caret is not at the end of the contenteditable, so the browser joins the lines
      */
     cy.get('[data-cy=editorjs]')
       .find('.ce-block [contenteditable=true] div')
-      .should('have.length', 2)
-      .last()
-      .as('secondLine');
-
-    cy.window()
-      .then((window) => {
-        const selection = window.getSelection();
-        const range = selection.getRangeAt(0);
-
-        cy.get('@secondLine').should(($div) => {
-          expect($div[0].contains(range.startContainer)).to.be.true;
-        });
-      });
+      .should('have.length', 1)
+      .should('have.text', 'abcdef');
   });
 
   it('should navigate next input when Caret is not at the last input', function () {
