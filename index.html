@@ -275,9 +275,11 @@
         'Backspace / Delete remove the Block.',
       ] },
       { id: 'P5', title: 'Two br only', kind: 'paragraph', html: '<br><br>', expect: [
-        'Two visible empty lines, but the Block counts as empty (no text).',
-        'Ideal: ↓ on the first line stays, ↑ on the last line stays.',
-        'Known edge: the empty-Block shortcut may still treat both lines as a boundary and leave.',
+        'From Next: ↑/← → line 2 (empty); ↑/← again → line 1 (empty); ↑/← again → end of Previous.',
+        'From Previous: ↓/→ → line 1 (empty); ↓/→ again → line 2 (empty); ↓/→ again → start of Next.',
+        'Delete on line 1 / Backspace on line 2: stay (joins the two empty lines).',
+        'Backspace on line 1: handled by Editor (removes the Block).',
+        'Delete on line 2: handled by Editor (merges with Next).',
       ] },
       { id: 'P6', title: 'Soft break in the middle', kind: 'paragraph', html: 'abc<br>def', expect: [
         'End of “abc” / start of “def”: Delete / ↓ and Backspace / ↑ stay.',
@@ -319,7 +321,9 @@
       { id: 'L2', title: 'Double trailing br', kind: 'lineBreaks', html: 'abc<br><br>', expect: ['Same as P2.'] },
       { id: 'L3', title: 'Leading br', kind: 'lineBreaks', html: '<br>abc', expect: ['Same as P3.'] },
       { id: 'L4', title: 'Placeholder br only', kind: 'lineBreaks', html: '<br>', expect: ['Same as P4.'] },
-      { id: 'L5', title: 'Two br only', kind: 'lineBreaks', html: '<br><br>', expect: ['Same as P5.'] },
+      { id: 'L5', title: 'Two br only', kind: 'lineBreaks', html: '<br><br>', expect: [
+        'Same as P5: multi-step navigation through two empty lines.',
+      ] },
       { id: 'L6', title: 'Soft break in the middle', kind: 'lineBreaks', html: 'abc<br>def', expect: ['Same as P6.'] },
       { id: 'L7', title: 'Formatted line after a soft break', kind: 'lineBreaks', html: 'abc<br><b>de</b>f', expect: ['Same as P7.'] },
       { id: 'L8', title: 'Non-editable span inside', kind: 'lineBreaks', html: 'abc<span contenteditable="false">X</span>def', expect: [

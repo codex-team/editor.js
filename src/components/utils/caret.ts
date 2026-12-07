@@ -271,9 +271,11 @@ export function isCaretAtStartOfInput(input: HTMLElement): boolean {
   const editableRoot = getEditableRoot(input);
 
   /**
-   * An empty input is at the start, unless it is an (empty) line with other lines around
+   * An empty input is at the start, unless it is an (empty) line with other lines around.
+   * A contenteditable with <br> elements (e.g. <br><br>) has visible lines but no text,
+   * so check those normally instead of using the empty shortcut.
    */
-  if (editableRoot === input && $.isEmpty(input)) {
+  if (editableRoot === input && $.isEmpty(input) && input.querySelectorAll('br').length === 0) {
     return true;
   }
 
