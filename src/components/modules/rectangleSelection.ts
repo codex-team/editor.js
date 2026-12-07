@@ -17,6 +17,7 @@ import * as _ from '../utils';
 export default class RectangleSelection extends Module {
   /**
    * CSS classes for the Block
+   *
    * @returns {{wrapper: string, content: string}}
    */
   public static get CSS(): {[name: string]: string} {
@@ -31,6 +32,7 @@ export default class RectangleSelection extends Module {
 
   /**
    * Using the selection rectangle
+   *
    * @type {boolean}
    */
   private isRectSelectionActivated = false;
@@ -109,6 +111,7 @@ export default class RectangleSelection extends Module {
 
   /**
    * Init rect params
+   *
    * @param {number} pageX - X coord of mouse
    * @param {number} pageY - Y coord of mouse
    */
@@ -207,6 +210,7 @@ export default class RectangleSelection extends Module {
 
   /**
    * Handle mouse down events
+   *
    * @param {MouseEvent} mouseEvent - mouse event payload
    */
   private processMouseDown(mouseEvent: MouseEvent): void {
@@ -227,6 +231,7 @@ export default class RectangleSelection extends Module {
 
   /**
    * Handle mouse move events
+   *
    * @param {MouseEvent} mouseEvent - mouse event payload
    */
   private processMouseMove(mouseEvent: MouseEvent): void {
@@ -259,6 +264,7 @@ export default class RectangleSelection extends Module {
 
   /**
    * Scroll If mouse in scroll zone
+   *
    * @param {number} clientY - Y coord of mouse
    */
   private scrollByZones(clientY): void {
@@ -284,6 +290,7 @@ export default class RectangleSelection extends Module {
 
   /**
    * Generates required HTML elements
+   *
    * @returns {Object<string, Element>}
    */
   private genHTML(): {container: Element; overlay: Element} {
@@ -308,6 +315,7 @@ export default class RectangleSelection extends Module {
 
   /**
    * Activates scrolling if blockSelection is active and mouse is in scroll zone
+   *
    * @param {number} speed - speed of scrolling
    */
   private scrollVertical(speed): void {
@@ -325,6 +333,7 @@ export default class RectangleSelection extends Module {
 
   /**
    * Handles the change in the rectangle and its effect
+   *
    * @param {MouseEvent} event - mouse event
    */
   private changingRectangle(event: MouseEvent): void {
@@ -425,6 +434,7 @@ export default class RectangleSelection extends Module {
 
   /**
    * Collects information needed to determine the behavior of the rectangle
+   *
    * @returns {object} index - index next Block, leftPos - start of left border of Block, rightPos - right border
    */
   private genInfoForMouseSelection(): {index: number; leftPos: number; rightPos: number} {
@@ -452,6 +462,7 @@ export default class RectangleSelection extends Module {
 
   /**
    * Select block with index index
+   *
    * @param index - index of block in redactor
    */
   private addBlockInSelection(index): void {
@@ -463,6 +474,7 @@ export default class RectangleSelection extends Module {
 
   /**
    * Adds a block to the selection and determines which blocks should be selected
+   *
    * @param {object} index - index of new block in the reactor
    */
   private trySelectNextBlock(index): void {

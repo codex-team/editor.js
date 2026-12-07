@@ -7,6 +7,7 @@ import Module from '../__module';
 export default class DragNDrop extends Module {
   /**
    * If drag has been started at editor, we save it
+   *
    * @type {boolean}
    * @private
    */
@@ -16,10 +17,11 @@ export default class DragNDrop extends Module {
    * Toggle read-only state
    *
    * if state is true:
-   * - disable all drag-n-drop event handlers
+   *  - disable all drag-n-drop event handlers
    *
    * if state is false:
-   * - restore drag-n-drop event handlers
+   *  - restore drag-n-drop event handlers
+   *
    * @param {boolean} readOnlyEnabled - "read only" state
    */
   public toggleReadOnly(readOnlyEnabled: boolean): void {
@@ -61,6 +63,7 @@ export default class DragNDrop extends Module {
 
   /**
    * Handle drop event
+   *
    * @param {DragEvent} dropEvent - drop event
    */
   private async processDrop(dropEvent: DragEvent): Promise<void> {

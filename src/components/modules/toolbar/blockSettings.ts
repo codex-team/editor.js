@@ -27,6 +27,7 @@ interface BlockSettingsNodes {
 
 /**
  * Block Settings
+ *
  *  @todo Make Block Settings no-module but a standalone class, like Toolbox
  */
 export default class BlockSettings extends Module<BlockSettingsNodes> {
@@ -56,6 +57,7 @@ export default class BlockSettings extends Module<BlockSettingsNodes> {
 
   /**
    * Getter for inner popover's flipper instance
+   *
    * @todo remove once BlockSettings becomes standalone non-module class
    */
   public get flipper(): Flipper | undefined {
@@ -113,6 +115,7 @@ export default class BlockSettings extends Module<BlockSettingsNodes> {
 
   /**
    * Open Block Settings pane
+   *
    * @param targetBlock - near which Block we should open BlockSettings
    */
   public async open(targetBlock: Block = this.Editor.BlockManager.currentBlock): Promise<void> {
@@ -206,6 +209,7 @@ export default class BlockSettings extends Module<BlockSettingsNodes> {
   /**
    * Returns list of items to be displayed in block tunes menu.
    * Merges tool specific tunes, conversion menu and common tunes in one list in predefined order
+   *
    * @param currentBlock –  block we are about to open block tunes for
    * @param commonTunes – common tunes
    * @param toolTunes - tool specific tunes
@@ -273,6 +277,7 @@ export default class BlockSettings extends Module<BlockSettingsNodes> {
 
   /**
    * Resolves aliases in tunes menu items
+   *
    * @param item - item with resolved aliases
    */
   private resolveTuneAliases(item: MenuConfigItem): PopoverItemParams {

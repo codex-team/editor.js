@@ -87,6 +87,7 @@ export default class InlineToolbar extends Module<InlineToolbarNodes> {
 
   /**
    * Shows Inline Toolbar if something is selected
+   *
    * @param [needToClose] - pass true to close toolbar if it is not allowed.
    *                                  Avoid to use it just for closing IT, better call .close() clearly.
    */
@@ -133,6 +134,7 @@ export default class InlineToolbar extends Module<InlineToolbarNodes> {
 
   /**
    * Check if node is contained by Inline Toolbar
+   *
    * @param {Node} node — node to check
    */
   public containsNode(node: Node): boolean {
@@ -214,6 +216,7 @@ export default class InlineToolbar extends Module<InlineToolbarNodes> {
 
   /**
    * Move Toolbar to the selected text
+   *
    * @param popoverWidth - width of the toolbar popover
    */
   private move(popoverWidth: number): void {
@@ -489,6 +492,7 @@ export default class InlineToolbar extends Module<InlineToolbarNodes> {
 
   /**
    * Get shortcut name for tool
+   *
    * @param toolName — Tool name
    */
   private getToolShortcut(toolName: string): string | undefined {
@@ -516,6 +520,7 @@ export default class InlineToolbar extends Module<InlineToolbarNodes> {
 
   /**
    * Enable Tool shortcut with Editor Shortcuts Module
+   *
    * @param toolName - tool name
    * @param shortcut - shortcut according to the ShortcutData Module format
    */
@@ -571,6 +576,7 @@ export default class InlineToolbar extends Module<InlineToolbarNodes> {
 
   /**
    * Inline Tool button clicks
+   *
    * @param tool - Tool's instance
    */
   private toolClicked(tool: IInlineTool): void {

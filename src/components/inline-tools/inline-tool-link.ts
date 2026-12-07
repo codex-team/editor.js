@@ -14,6 +14,7 @@ import { IconLink, IconUnlink } from '@codexteam/icons';
 export default class LinkInlineTool implements InlineTool {
   /**
    * Specifies Tool as Inline Toolbar Tool
+   *
    * @returns {boolean}
    */
   public static isInline = true;
@@ -26,6 +27,7 @@ export default class LinkInlineTool implements InlineTool {
   /**
    * Sanitizer Rule
    * Leave <a> tags
+   *
    * @returns {object}
    */
   public static get sanitize(): SanitizerConfig {
@@ -145,6 +147,7 @@ export default class LinkInlineTool implements InlineTool {
 
   /**
    * Handle clicks on the Inline Toolbar icon
+   *
    * @param {Range} range - range to wrap with link
    */
   public surround(range: Range): void {
@@ -259,6 +262,7 @@ export default class LinkInlineTool implements InlineTool {
 
   /**
    * Close input
+   *
    * @param {boolean} clearSavedSelection — we don't need to clear saved selection
    *                                        on toggle-clicks on the icon of opened Toolbar
    */
@@ -286,6 +290,7 @@ export default class LinkInlineTool implements InlineTool {
 
   /**
    * Enter pressed on input
+   *
    * @param {KeyboardEvent} event - enter keydown event
    */
   private enterPressed(event: KeyboardEvent): void {
@@ -330,6 +335,7 @@ export default class LinkInlineTool implements InlineTool {
 
   /**
    * Detects if passed string is URL
+   *
    * @param {string} str - string to validate
    * @returns {boolean}
    */
@@ -344,6 +350,7 @@ export default class LinkInlineTool implements InlineTool {
    * Process link before injection
    * - sanitize
    * - add protocol for links like 'google.com'
+   *
    * @param {string} link - raw user input
    */
   private prepareLink(link: string): string {
@@ -355,6 +362,7 @@ export default class LinkInlineTool implements InlineTool {
 
   /**
    * Add 'http' protocol to the links like 'vc.ru', 'google.com'
+   *
    * @param {string} link - string to process
    */
   private addProtocol(link: string): string {
@@ -384,6 +392,7 @@ export default class LinkInlineTool implements InlineTool {
 
   /**
    * Inserts <a> tag with "href"
+   *
    * @param {string} link - "href" value
    */
   private insertLink(link: string): void {

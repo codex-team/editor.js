@@ -3,6 +3,7 @@ import * as _ from './utils';
 
 /**
  * Flipper construction options
+ *
  * @interface FlipperOptions
  */
 export interface FlipperOptions {
@@ -99,6 +100,7 @@ export default class Flipper {
 
   /**
    * Active tab/arrows handling by flipper
+   *
    * @param items - Some modules (like, InlineToolbar, BlockSettings) might refresh buttons dynamically
    * @param cursorPosition - index of the item that should be focused once flipper is activated
    */
@@ -167,6 +169,7 @@ export default class Flipper {
 
   /**
    * Registers function that should be executed on each navigation action
+   *
    * @param cb - function to execute
    */
   public onFlip(cb: () => void): void {
@@ -175,6 +178,7 @@ export default class Flipper {
 
   /**
    * Unregisteres function that is executed on each navigation action
+   *
    * @param cb - function to stop executing
    */
   public removeOnFlip(cb: () => void): void {
@@ -183,6 +187,7 @@ export default class Flipper {
 
   /**
    * Drops flipper's iterator cursor
+   *
    * @see DomIterator#dropCursor
    */
   private dropCursor(): void {
@@ -191,6 +196,7 @@ export default class Flipper {
 
   /**
    * KeyDown event handler
+   *
    * @param event - keydown event
    */
   private onKeyDown = (event: KeyboardEvent): void => {
@@ -239,6 +245,7 @@ export default class Flipper {
   /**
    * This function is fired before handling flipper keycodes
    * The result of this function defines if it is need to be handled or not
+   *
    * @param {KeyboardEvent} event - keydown keyboard event
    * @returns {boolean}
    */
@@ -248,6 +255,7 @@ export default class Flipper {
 
   /**
    * When flipper is activated tab press will leaf the items
+   *
    * @param {KeyboardEvent} event - tab keydown event
    */
   private handleTabPress(event: KeyboardEvent): void {
@@ -267,6 +275,7 @@ export default class Flipper {
 
   /**
    * Enter press will click current item if flipper is activated
+   *
    * @param {KeyboardEvent} event - enter keydown event
    */
   private handleEnterPress(event: KeyboardEvent): void {

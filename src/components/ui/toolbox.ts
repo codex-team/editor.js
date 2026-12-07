@@ -60,11 +60,13 @@ type ToolboxTextLabelsKeys = 'filter' | 'nothingFound';
  * Toolbox
  * This UI element contains list of Block Tools available to be inserted
  * It appears after click on the Plus Button
+ *
  * @implements {EventsDispatcher} with some events, see {@link ToolboxEvent}
  */
 export default class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   /**
    * Returns True if Toolbox is Empty and nothing to show
+   *
    * @returns {boolean}
    */
   public get isEmpty(): boolean {
@@ -73,6 +75,7 @@ export default class Toolbox extends EventsDispatcher<ToolboxEventMap> {
 
   /**
    * Opening state
+   *
    * @type {boolean}
    */
   public opened = false;
@@ -123,6 +126,7 @@ export default class Toolbox extends EventsDispatcher<ToolboxEventMap> {
 
   /**
    * Toolbox constructor
+   *
    * @param options - available parameters
    * @param options.api - Editor API methods
    * @param options.tools - Tools available to check whether some of them should be displayed at the Toolbox or not
@@ -185,6 +189,7 @@ export default class Toolbox extends EventsDispatcher<ToolboxEventMap> {
 
   /**
    * Toolbox Tool's button click handler
+   *
    * @param toolName - tool type to be activated
    * @param blockDataOverrides - Block data predefined by the activated Toolbox item
    */
@@ -344,6 +349,7 @@ export default class Toolbox extends EventsDispatcher<ToolboxEventMap> {
 
   /**
    * Enable shortcut Block Tool implemented shortcut
+   *
    * @param {string} toolName - Tool name
    * @param {string} shortcut - shortcut according to the ShortcutData Module format
    */
@@ -393,6 +399,7 @@ export default class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   /**
    * Inserts new block
    * Can be called when button clicked on Toolbox or by ShortcutData
+   *
    * @param {string} toolName - Tool name
    * @param blockDataOverrides - predefined Block data
    */
