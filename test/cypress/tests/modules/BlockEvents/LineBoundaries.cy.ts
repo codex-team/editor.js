@@ -562,12 +562,12 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectHandledByEditor();
       });
 
-      it.skip('P13: Delete on last empty line merges Next block correctly', function () {
+      it('P13: Delete on last empty line merges Next block correctly', function () {
         /**
          * Bug 1: Delete from last empty line should merge Next block
-         * Expected: Next block is merged, empty + abc + Next, caret before Next
+         * Expected: Next block merged → empty line, abc, Next (no empty line between abc and Next)
          * Bug was: Caret jumps to before abc, nothing deleted
-         * SKIPPED: Fixed by findAllInputs change (PR TBD)
+         * Fixed by findAllInputs returning real inputs only
          */
         createEditor('paragraph', html);
 
@@ -579,13 +579,77 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           .find('.ce-block')
           .should('have.length', 2);
 
-        /* Verify merged block contains both abc and Next */
+        /* Verify exact structure of merged block */
         cy.get('[data-cy=editorjs]')
           .find('.ce-block')
           .eq(1)
           .find('.ce-paragraph')
-          .should('contain.text', 'abc')
-          .and('contain.text', 'Next');
+          .then(($para) => {
+            const divs = $para.find('div');
+
+            /* Should have 3 divs: empty first line, abc, Next */
+            expect(divs.length).to.equal(3);
+            /* First div: empty line with <br> */
+            expect(divs.eq(0).html()).to.equal('<br>');
+            /* Second div: abc */
+            expect(divs.eq(1).text()).to.equal('abc');
+            /* Third div: Next content (trailing empty div replaced) */
+            expect(divs.eq(2).text()).to.contain('Next');
+          });
+
+        /* Verify caret position: right after abc, before Next */
+        cy.window().then((win) => {
+          const selection = win.getSelection();
+
+          expect(selection.rangeCount).to.be.greaterThan(0);
+
+          const range = selection.getRangeAt(0);
+
+          /* Caret should be in or before the Next content */
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph div')
+            .eq(2)
+            .then(($nextDiv) => {
+              /* Caret should be in this div or at its start */
+              const nextDiv = $nextDiv[0];
+
+              expect(nextDiv.contains(range.startContainer) || range.startContainer === nextDiv).to.be.true;
+            });
+        });
+      });
+
+      it('P13: currentInput updated on click (root cause test)', function () {
+        /**
+         * Root cause test: clicking on last line of multi-line paragraph should update
+         * currentInput to lastInput, so Delete/Backspace work correctly without needing
+         * manual updateCurrentInput() calls at keydown time.
+         */
+        createEditor('paragraph', html);
+
+        /* Click on the last empty line (third div) */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph div')
+          .eq(2)
+          .click();
+
+        /* Press Delete - should trigger merge (proves currentInput === lastInput) */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .trigger('keydown', {
+            key: 'Delete',
+            code: 'Delete',
+          });
+
+        /* If currentInput was correctly updated, merge should happen → 2 blocks */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
       });
 
       it.skip('P13: Backspace from Next block merges correctly', function () {
