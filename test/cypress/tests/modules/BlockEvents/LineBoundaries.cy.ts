@@ -561,6 +561,68 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         press(inElement('div:nth-child(3)', 0), 'Delete');
         expectHandledByEditor();
       });
+
+      it('P13: Delete on last empty line merges Next block correctly', function () {
+        /**
+         * Bug 1: Delete from last empty line should merge Next block
+         * Expected: Next block is merged, empty + abc + Next, caret before Next
+         * Bug was: Caret jumps to before abc, nothing deleted
+         */
+        createEditor('paragraph', html);
+
+        /* Press Delete from last empty line (third div, offset 0) */
+        press(inElement('div:nth-child(3)', 0), 'Delete');
+
+        /* Verify merge happened: should have 2 blocks total (Previous + merged) */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+
+        /* Verify merged block contains both abc and Next */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .should('contain.text', 'abc')
+          .and('contain.text', 'Next');
+      });
+
+      it.skip('P13: Backspace from Next block merges correctly', function () {
+        /**
+         * Bug 2: Backspace from Next block should merge into P13
+         * Expected: empty, abc, Next (trailing empty div replaced), caret before Next
+         * Bug: Trailing empty div stays after merge
+         * 
+         * SKIPPED: Fix belongs in @editorjs/paragraph tool merge() method.
+         * See https://github.com/codex-team/paragraph/pull/TBD
+         * This test verifies the bug exists for the right reason.
+         */
+        createEditor('paragraph', html);
+
+        /* Press Backspace from start of Next block */
+        press(inText('Next', 0), 'Backspace', 2);
+
+        /* Should have 2 blocks after merge */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+
+        /* Verify no empty div between abc and Next */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph div')
+          .then(($divs) => {
+            /* Should be 3 divs: empty, abc, Next */
+            /* NOT 4 divs: empty, abc, empty, Next */
+            expect($divs.length).to.equal(3);
+            
+            /* Verify structure */
+            expect($divs.eq(0).html()).to.equal('<br>');
+            expect($divs.eq(1).text()).to.equal('abc');
+            expect($divs.eq(2).text()).to.contain('Next');
+          });
+      });
     });
 
     describe('P14: whitespace text node between div lines (paragraph)', function () {
