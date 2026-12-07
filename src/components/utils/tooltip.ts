@@ -7,7 +7,6 @@ import type { TooltipOptions, TooltipContent } from 'codex-tooltip/types';
 
 /**
  * Tooltips lib: CodeX Tooltips
- *
  * @see https://github.com/codex-team/codex.tooltips
  */
 let lib: null | CodeXTooltips = null;
@@ -27,7 +26,6 @@ function prepare(): void {
 
 /**
  * Shows tooltip on element with passed HTML content
- *
  * @param {HTMLElement} element - any HTML element in DOM
  * @param content - tooltip's content
  * @param options - showing settings
@@ -40,7 +38,6 @@ export function show(element: HTMLElement, content: TooltipContent, options?: To
 
 /**
  * Hides tooltip
- *
  * @param skipHidingDelay — pass true to immediately hide the tooltip
  */
 export function hide(skipHidingDelay = false): void {
@@ -51,7 +48,6 @@ export function hide(skipHidingDelay = false): void {
 
 /**
  * Binds 'mouseenter' and 'mouseleave' events that shows/hides the Tooltip
- *
  * @param {HTMLElement} element - any HTML element in DOM
  * @param content - tooltip's content
  * @param options - showing settings

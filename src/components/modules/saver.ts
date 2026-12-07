@@ -1,6 +1,5 @@
 /**
  * Editor.js Saver
- *
  * @module Saver
  * @author Codex Team
  * @version 2.0.0
@@ -23,7 +22,6 @@ declare const VERSION: string;
 export default class Saver extends Module {
   /**
    * Composes new chain of Promises to fire them alternatelly
-   *
    * @returns {OutputData}
    */
   public async save(): Promise<OutputData> {
@@ -51,7 +49,6 @@ export default class Saver extends Module {
 
   /**
    * Saves and validates
-   *
    * @param {Block} block - Editor's Tool
    * @returns {ValidatedData} - Tool's validated data
    */
@@ -67,7 +64,6 @@ export default class Saver extends Module {
 
   /**
    * Creates output object with saved data, time and version of editor
-   *
    * @param {ValidatedData} allExtractedData - data extracted from Blocks
    * @returns {OutputData}
    */

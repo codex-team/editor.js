@@ -19,8 +19,8 @@ export function getCaretNodeAndOffset(): [ Node | null, number ] {
     return [null, 0];
   }
 
-  let focusNode = selection.focusNode;
-  let focusOffset = selection.focusOffset;
+  const focusNode = selection.focusNode;
+  const focusOffset = selection.focusOffset;
 
   /**
    * Case when focusNode is a text node: return it directly with the offset
@@ -137,19 +137,18 @@ export function getCaretNodeAndOffset(): [ Node | null, number ] {
  * Visible text and line breaks are content. The &lt;br&gt; rules:
  *
  * Direction "left":
- *  - Any &lt;br&gt; to the left is content (ends a line above the caret)
- *  - Example: `abc&lt;br&gt;|def` — there is a &lt;br&gt; to the left, so the caret is not on the first line → not at start
+ * - Any &lt;br&gt; to the left is content (ends a line above the caret)
+ * - Example: `abc&lt;br&gt;|def` — there is a &lt;br&gt; to the left, so the caret is not on the first line → not at start
  *
  * Direction "right":
- *  - If no block element lies between the caret and the first &lt;br&gt;, that &lt;br&gt; just terminates
- *    the caret's line and renders nothing after it → skipped → at end
- *  - Examples where the first &lt;br&gt; is skipped (caret is at end):
- *    - `abc|&lt;br&gt;` — the &lt;br&gt; ends the line the caret is in
- *    - `|&lt;br&gt;` — placeholder &lt;br&gt;, renders no line after it
- *  - Examples where &lt;br&gt; is content (caret is not at end):
- *    - `abc|&lt;br&gt;&lt;br&gt;` — the second &lt;br&gt; renders an empty line below
- *    - `&lt;div&gt;abc|&lt;/div&gt;&lt;br&gt;` — the &lt;br&gt; comes after a block, so it is a separate line below
- *
+ * - If no block element lies between the caret and the first &lt;br&gt;, that &lt;br&gt; just terminates
+ * the caret's line and renders nothing after it → skipped → at end
+ * - Examples where the first &lt;br&gt; is skipped (caret is at end):
+ * - `abc|&lt;br&gt;` — the &lt;br&gt; ends the line the caret is in
+ * - `|&lt;br&gt;` — placeholder &lt;br&gt;, renders no line after it
+ * - Examples where &lt;br&gt; is content (caret is not at end):
+ * - `abc|&lt;br&gt;&lt;br&gt;` — the second &lt;br&gt; renders an empty line below
+ * - `&lt;div&gt;abc|&lt;/div&gt;&lt;br&gt;` — the &lt;br&gt; comes after a block, so it is a separate line below
  * @param contenteditable - The contenteditable element containing the nodes.
  * @param fromNode - The starting node to check from.
  * @param offsetInsideNode - The offset inside the starting node.
@@ -232,7 +231,6 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
  * "inputs" (one per deepest block element, since commit 63a82d34 / PR #589, 2019-01-12).
  * However, the caret moves through all of them natively, so for start/end detection we measure
  * against the whole contenteditable.
- *
  * @param input - A Block input (may be a child block element split by findAllInputs)
  * @returns The closest contenteditable ancestor, or the input itself if none
  */
@@ -244,14 +242,13 @@ function getEditableRoot(input: HTMLElement): HTMLElement {
  * Checks if caret is at the start of the passed input
  *
  * Cases:
- *  Native input:
- *   - if offset is 0, caret is at the start
- *  Contenteditable:
- *   - caret at the first text node and offset is 0 — caret is at the start
- *   - caret not at the first text node — we need to check left siblings for emptiness
- *   - caret offset > 0, but all left part is visible (nbsp) — caret is not at the start
- *   - caret offset > 0, but all left part is invisible (whitespaces) — caret is at the start
- *
+ * Native input:
+ * - if offset is 0, caret is at the start
+ * Contenteditable:
+ * - caret at the first text node and offset is 0 — caret is at the start
+ * - caret not at the first text node — we need to check left siblings for emptiness
+ * - caret offset > 0, but all left part is visible (nbsp) — caret is not at the start
+ * - caret offset > 0, but all left part is invisible (whitespaces) — caret is at the start
  * @param input - input where caret should be checked
  */
 export function isCaretAtStartOfInput(input: HTMLElement): boolean {
@@ -305,7 +302,6 @@ export function isCaretAtStartOfInput(input: HTMLElement): boolean {
  * - caret not at the last text node — we need to check right siblings for emptiness
  * - caret offset < text length, but all right part is visible (nbsp) — caret is at the end
  * - caret offset < text length, but all right part is invisible (whitespaces) — caret is at the end
- *
  * @param input - input where caret should be checked
  */
 export function isCaretAtEndOfInput(input: HTMLElement): boolean {

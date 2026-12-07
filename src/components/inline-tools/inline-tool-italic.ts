@@ -11,7 +11,6 @@ import { IconItalic } from '@codexteam/icons';
 export default class ItalicInlineTool implements InlineTool {
   /**
    * Specifies Tool as Inline Toolbar Tool
-   *
    * @returns {boolean}
    */
   public static isInline = true;
@@ -24,7 +23,6 @@ export default class ItalicInlineTool implements InlineTool {
   /**
    * Sanitizer Rule
    * Leave <i> tags
-   *
    * @returns {object}
    */
   public static get sanitize(): SanitizerConfig {

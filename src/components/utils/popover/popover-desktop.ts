@@ -15,7 +15,6 @@ import { PopoverItemHtml } from './components/popover-item/popover-item-html/pop
 /**
  * Desktop popover.
  * On desktop devices popover behaves like a floating element. Nested popover appears at right or left side.
- *
  * @todo support rtl for nested popovers and search
  */
 export class PopoverDesktop extends PopoverAbstract {
@@ -55,7 +54,6 @@ export class PopoverDesktop extends PopoverAbstract {
 
   /**
    * Construct the instance
-   *
    * @param params - popover params
    * @param itemsRenderParams – popover item render params.
    * The parameters that are not set by user via popover api but rather depend on technical implementation
@@ -173,7 +171,6 @@ export class PopoverDesktop extends PopoverAbstract {
 
   /**
    * Handles displaying nested items for the item.
-   *
    * @param item – item to show nested popover for
    */
   protected override showNestedItems(item: PopoverItem): void {
@@ -188,7 +185,6 @@ export class PopoverDesktop extends PopoverAbstract {
 
   /**
    * Handles hover events inside popover items container
-   *
    * @param event - hover event data
    */
   protected handleHover(event: Event): void {
@@ -216,7 +212,6 @@ export class PopoverDesktop extends PopoverAbstract {
   /**
    * Sets CSS variable with position of item near which nested popover should be displayed.
    * Is used for correct positioning of the nested popover
-   *
    * @param nestedPopoverEl - nested popover element
    * @param item – item near which nested popover should be displayed
    */
@@ -249,7 +244,6 @@ export class PopoverDesktop extends PopoverAbstract {
   /**
    * Creates and displays nested popover for specified item.
    * Is used only on desktop
-   *
    * @param item - item to display nested popover by
    */
   protected showNestedPopoverForItem(item: PopoverItem): PopoverDesktop {
@@ -403,7 +397,6 @@ export class PopoverDesktop extends PopoverAbstract {
 
   /**
    * Handles input inside search field
-   *
    * @param data - search input event data
    * @param data.query - search query text
    * @param data.result - search results
@@ -438,7 +431,6 @@ export class PopoverDesktop extends PopoverAbstract {
 
   /**
    * Toggles nothing found message visibility
-   *
    * @param isDisplayed - true if the message should be displayed
    */
   private toggleNothingFoundMessage(isDisplayed: boolean): void {

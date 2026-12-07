@@ -3,7 +3,6 @@
  * CodeX Sanitizer
  *
  * Clears HTML from taint tags
- *
  * @version 2.0.0
  * @example
  *
@@ -37,7 +36,6 @@ import type { SavedData } from '../../../types/data-formats';
  * Sanitize Blocks
  *
  * Enumerate blocks and clean data
- *
  * @param blocksData - blocks' data to sanitize
  * @param sanitizeConfig — sanitize config to use or function to get config for Tool
  */
@@ -60,7 +58,6 @@ export function sanitizeBlocks(
 /**
  * Cleans string from unwanted tags
  * Method allows to use default config
- *
  * @param {string} taintString - taint string
  * @param {SanitizerConfig} customConfig - allowed tags
  * @returns {string} clean HTML
@@ -80,7 +77,6 @@ export function clean(taintString: string, customConfig: SanitizerConfig = {} as
 
 /**
  * Method recursively reduces Block's data and cleans with passed rules
- *
  * @param {BlockToolData|object|*} dataToSanitize - taint string or object/array that contains taint string
  * @param {SanitizerConfig} rules - object with sanitizer rules
  */
@@ -117,7 +113,6 @@ function deepSanitize(dataToSanitize: object | string, rules: SanitizerConfig): 
 
 /**
  * Clean array
- *
  * @param {Array} array - [1, 2, {}, []]
  * @param {SanitizerConfig} ruleForItem - sanitizer config for array
  */
@@ -127,7 +122,6 @@ function cleanArray(array: Array<object | string>, ruleForItem: SanitizerConfig)
 
 /**
  * Clean object
- *
  * @param {object} object  - {level: 0, text: 'adada', items: [1,2,3]}}
  * @param {object} rules - { b: true } or true|false
  * @returns {object}
@@ -157,7 +151,6 @@ function cleanObject(object: object, rules: SanitizerConfig|{[field: string]: Sa
 
 /**
  * Clean primitive value
- *
  * @param {string} taintString - string to clean
  * @param {SanitizerConfig|boolean} rule - sanitizer rule
  * @returns {string}
@@ -174,9 +167,8 @@ function cleanOneItem(taintString: string, rule: SanitizerConfig|boolean): strin
 
 /**
  * Check if passed item is a HTML Janitor rule:
- *  { a : true }, {}, false, true, function(){} — correct rules
- *  undefined, null, 0, 1, 2 — not a rules
- *
+ * { a : true }, {}, false, true, function(){} — correct rules
+ * undefined, null, 0, 1, 2 — not a rules
  * @param {SanitizerConfig} config - config to check
  */
 function isRule(config: SanitizerConfig): boolean {
