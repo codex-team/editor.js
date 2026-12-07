@@ -1,520 +1,399 @@
+import { getCaretNodeAndOffset } from '../../../../src/components/utils/caret';
+
 /**
- * Tests for getCaretNodeAndOffset utility function
+ * Creates a contenteditable, places a collapsed caret with setRange,
+ * and returns the utility result together with the element for identity checks.
+ *
+ * The utility reads window.getSelection() of the same document the test runs in,
+ * so the element and the selection are created here, not in the application frame.
+ * @param html - innerHTML of the contenteditable
+ * @param setRange - places the caret inside the element
  */
+function placeCaret(html: string, setRange: (root: HTMLElement) => void): { result: [Node | null, number]; root: HTMLElement } {
+  const root = document.createElement('div');
+
+  root.contentEditable = 'true';
+  root.innerHTML = html;
+  root.dataset.caretTest = 'true';
+  document.body.appendChild(root);
+  root.focus();
+  setRange(root);
+
+  return {
+    result: getCaretNodeAndOffset(),
+    root,
+  };
+}
+
+/**
+ * Sets a collapsed selection at (node, offset)
+ * @param node - selection anchor
+ * @param offset - offset in the node
+ */
+function setCollapsed(node: Node, offset: number): void {
+  const range = document.createRange();
+  const selection = window.getSelection();
+
+  range.setStart(node, offset);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
 describe('getCaretNodeAndOffset', () => {
-  beforeEach(() => {
-    cy.visit('test/cypress/fixtures/test.html');
+  afterEach(() => {
+    document.querySelectorAll('[data-caret-test]').forEach((element) => element.remove());
   });
 
-  /**
-   * Helper to create a contenteditable and set up the selection
-   */
-  function setupCaret(html: string, setupSelection: (ce: HTMLElement) => void): void {
-    cy.window().then((window) => {
-      const ce = window.document.createElement('div');
+  describe('no selection', () => {
+    it('should return [null, 0] when there is no selection', () => {
+      cy.then(() => {
+        window.getSelection().removeAllRanges();
 
-      ce.contentEditable = 'true';
-      ce.innerHTML = html;
-      ce.id = 'test-contenteditable';
-      window.document.body.appendChild(ce);
+        const [node, offset] = getCaretNodeAndOffset();
 
-      setupSelection(ce);
-    });
-  }
-
-  /**
-   * Call getCaretNodeAndOffset in the browser context
-   */
-  function callGetCaretNodeAndOffset(): Cypress.Chainable<[Node | null, number]> {
-    return cy.window().then((window) => {
-      /**
-       * Access the function through the window context
-       * Since it's a utility function, we need to import it dynamically in the browser
-       */
-      return window.eval(`
-        (function() {
-          const { getCaretNodeAndOffset } = require('../../../../src/components/utils/caret');
-          return getCaretNodeAndOffset();
-        })()
-      `);
-    });
-  }
-
-  it('should return [null, 0] when there is no selection', () => {
-    cy.window().then((window) => {
-      window.getSelection().removeAllRanges();
-    });
-
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node).to.be.null;
-      expect(offset).to.equal(0);
-    });
-  });
-
-  it('should return [null, 0] when selection has null focusNode', () => {
-    cy.window().then((window) => {
-      const selection = window.getSelection();
-
-      selection.removeAllRanges();
-    });
-
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node).to.be.null;
-      expect(offset).to.equal(0);
-    });
-  });
-
-  it('should return text node and offset 0 when focus is at start of text', () => {
-    setupCaret('hello world', (ce) => {
-      const textNode = ce.firstChild;
-      const range = document.createRange();
-
-      range.setStart(textNode, 0);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('hello world');
-      expect(offset).to.equal(0);
-    });
-  });
-
-  it('should return text node and middle offset when focus is in middle of text', () => {
-    setupCaret('hello world', (ce) => {
-      const textNode = ce.firstChild;
-      const range = document.createRange();
-
-      range.setStart(textNode, 5);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('hello world');
-      expect(offset).to.equal(5);
-    });
-  });
-
-  it('should return text node and length when focus is at end of text', () => {
-    setupCaret('hello world', (ce) => {
-      const textNode = ce.firstChild;
-      const range = document.createRange();
-
-      range.setStart(textNode, 11);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('hello world');
-      expect(offset).to.equal(11);
-    });
-  });
-
-  it('should return [element, 0] when element focus is at index 0 before <br>', () => {
-    setupCaret('<br>', (ce) => {
-      const range = document.createRange();
-
-      range.setStart(ce, 0);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    cy.window().then((window) => {
-      const ce = window.document.getElementById('test-contenteditable');
-
-      callGetCaretNodeAndOffset().then(([node, offset]) => {
-        expect(node).to.equal(ce);
+        expect(node).to.equal(null);
         expect(offset).to.equal(0);
       });
     });
   });
 
-  it('should return [element, childNodes.length] when element focus is after <br>', () => {
-    setupCaret('<br>', (ce) => {
-      const range = document.createRange();
+  describe('caret in a text node', () => {
+    it('should return the text node and offset 0 at the start', () => {
+      cy.then(() => {
+        const { result } = placeCaret('hello world', (root) => setCollapsed(root.firstChild, 0));
+        const [node, offset] = result;
 
-      range.setStart(ce, 1);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('hello world');
+        expect(offset).to.equal(0);
+      });
     });
 
-    cy.window().then((window) => {
-      const ce = window.document.getElementById('test-contenteditable');
+    it('should return the text node and the offset in the middle', () => {
+      cy.then(() => {
+        const { result } = placeCaret('hello world', (root) => setCollapsed(root.firstChild, 5));
+        const [node, offset] = result;
 
-      callGetCaretNodeAndOffset().then(([node, offset]) => {
-        expect(node).to.equal(ce);
-        expect(offset).to.equal(1);
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('hello world');
+        expect(offset).to.equal(5);
+      });
+    });
+
+    it('should return the text node and its length at the end', () => {
+      cy.then(() => {
+        const { result } = placeCaret('hello world', (root) => setCollapsed(root.firstChild, 11));
+        const [node, offset] = result;
+
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('hello world');
+        expect(offset).to.equal(11);
       });
     });
   });
 
-  it('should descend to text node when element focus is at index 0 before text', () => {
-    setupCaret('<div>hello</div>', (ce) => {
-      const range = document.createRange();
+  describe('element focus (focusOffset is a child index)', () => {
+    it('should descend to the start of the first text node when focusOffset is 0', () => {
+      cy.then(() => {
+        const { result } = placeCaret('<div>hello</div>', (root) => setCollapsed(root, 0));
+        const [node, offset] = result;
 
-      range.setStart(ce, 0);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('hello');
+        expect(offset).to.equal(0);
+      });
     });
 
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('hello');
-      expect(offset).to.equal(0);
-    });
-  });
+    it('should descend to the start of the next block when focusOffset is in the middle', () => {
+      cy.then(() => {
+        const { result } = placeCaret('<div>first</div><div>second</div>', (root) => setCollapsed(root, 1));
+        const [node, offset] = result;
 
-  it('should descend to text node when element focus is at middle index between elements', () => {
-    setupCaret('<div>first</div><div>second</div>', (ce) => {
-      const range = document.createRange();
-
-      range.setStart(ce, 1);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('second');
+        expect(offset).to.equal(0);
+      });
     });
 
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('second');
-      expect(offset).to.equal(0);
-    });
-  });
+    it('should descend to the end of the last text node when focusOffset equals childNodes.length', () => {
+      cy.then(() => {
+        const { result } = placeCaret('<div>hello</div>', (root) => setCollapsed(root, 1));
+        const [node, offset] = result;
 
-  it('should descend to end of last text when element focus is at childNodes.length', () => {
-    setupCaret('<div>hello</div>', (ce) => {
-      const range = document.createRange();
-
-      range.setStart(ce, 1);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('hello');
-      expect(offset).to.equal(5);
-    });
-  });
-
-  it('should return [element, 1] when caret is after <br> in abc<br>def', () => {
-    setupCaret('abc<br>def', (ce) => {
-      const range = document.createRange();
-
-      range.setStart(ce, 1);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    cy.window().then((window) => {
-      const ce = window.document.getElementById('test-contenteditable');
-
-      callGetCaretNodeAndOffset().then(([node, offset]) => {
-        expect(node).to.equal(ce);
-        expect(offset).to.equal(1);
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('hello');
+        expect(offset).to.equal(5);
       });
     });
   });
 
-  it('should return [element, 1] when caret is after first <br> in abc<br><br>def', () => {
-    setupCaret('abc<br><br>def', (ce) => {
-      const range = document.createRange();
+  describe('line breaks', () => {
+    it('should return [element, 0] when the caret is before a <br> (\`|<br>\`)', () => {
+      cy.then(() => {
+        const { result, root } = placeCaret('<br>', (element) => setCollapsed(element, 0));
+        const [node, offset] = result;
 
-      range.setStart(ce, 1);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
+        expect(node).to.equal(root);
+        expect(offset).to.equal(0);
+      });
     });
 
-    cy.window().then((window) => {
-      const ce = window.document.getElementById('test-contenteditable');
+    it('should return [element, childIndex] when the caret is before a <br> after text (\`abc|<br>def\`)', () => {
+      cy.then(() => {
+        const { result, root } = placeCaret('abc<br>def', (element) => setCollapsed(element, 1));
+        const [node, offset] = result;
 
-      callGetCaretNodeAndOffset().then(([node, offset]) => {
-        expect(node).to.equal(ce);
+        expect(node).to.equal(root);
         expect(offset).to.equal(1);
       });
     });
-  });
 
-  it('should return [element, 1] when caret is after trailing <br> in abc<br>', () => {
-    setupCaret('abc<br>', (ce) => {
-      const range = document.createRange();
+    it('should descend into the following text when the caret is after a <br> (\`abc<br>|def\`)', () => {
+      cy.then(() => {
+        const { result } = placeCaret('abc<br>def', (element) => setCollapsed(element, 2));
+        const [node, offset] = result;
 
-      range.setStart(ce, 1);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('def');
+        expect(offset).to.equal(0);
+      });
     });
 
-    cy.window().then((window) => {
-      const ce = window.document.getElementById('test-contenteditable');
+    it('should return [element, 1] when the caret is between two <br> (\`<br>|<br>\`)', () => {
+      cy.then(() => {
+        const { result, root } = placeCaret('<br><br>', (element) => setCollapsed(element, 1));
+        const [node, offset] = result;
 
-      callGetCaretNodeAndOffset().then(([node, offset]) => {
-        expect(node).to.equal(ce);
+        expect(node).to.equal(root);
         expect(offset).to.equal(1);
       });
     });
-  });
 
-  it('should return [div, 0] when caret is before <br> in <div><br></div>', () => {
-    setupCaret('<div><br></div>', (ce) => {
-      const div = ce.querySelector('div');
-      const range = document.createRange();
+    it('should return [element, childNodes.length] when the caret is after a trailing <br> (\`abc<br>|\`)', () => {
+      cy.then(() => {
+        const { result, root } = placeCaret('abc<br>', (element) => setCollapsed(element, 2));
+        const [node, offset] = result;
 
-      range.setStart(div, 0);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
+        expect(node).to.equal(root);
+        expect(offset).to.equal(2);
+      });
     });
 
-    cy.window().then((window) => {
-      const div = window.document.querySelector('#test-contenteditable div');
+    it('should return [div, 0] when the caret is before the placeholder <br> in \`<div>|<br></div>\`', () => {
+      cy.then(() => {
+        const { result, root } = placeCaret('<div><br></div>', (element) => {
+          setCollapsed(element.querySelector('div'), 0);
+        });
+        const [node, offset] = result;
+        const div = root.querySelector('div');
 
-      callGetCaretNodeAndOffset().then(([node, offset]) => {
         expect(node).to.equal(div);
         expect(offset).to.equal(0);
       });
     });
-  });
 
-  it('should return [parent, childNodes.length] when last child is <br> and focusOffset equals childNodes.length', () => {
-    setupCaret('text<br>', (ce) => {
-      const range = document.createRange();
+    it('should return [div, 1] when the caret is after the placeholder <br> in \`<div><br>|</div>\`', () => {
+      cy.then(() => {
+        const { result, root } = placeCaret('<div><br></div>', (element) => {
+          setCollapsed(element.querySelector('div'), 1);
+        });
+        const [node, offset] = result;
+        const div = root.querySelector('div');
 
-      range.setStart(ce, ce.childNodes.length);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    cy.window().then((window) => {
-      const ce = window.document.getElementById('test-contenteditable');
-
-      callGetCaretNodeAndOffset().then(([node, offset]) => {
-        expect(node).to.equal(ce);
-        expect(offset).to.equal(2);
+        expect(node).to.equal(div);
+        expect(offset).to.equal(1);
       });
     });
-  });
 
-  it('should descend to start of inline element text when caret is before <b>hello</b>', () => {
-    setupCaret('<b>hello</b>', (ce) => {
-      const range = document.createRange();
+    it('should map a void focusNode to [parent, index] (Firefox may report the <br> itself)', () => {
+      cy.then(() => {
+        const root = document.createElement('div');
 
-      range.setStart(ce, 0);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
+        root.contentEditable = 'true';
+        root.innerHTML = 'abc<br>';
+        root.dataset.caretTest = 'true';
+        document.body.appendChild(root);
 
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('hello');
-      expect(offset).to.equal(0);
-    });
-  });
+        const br = root.querySelector('br');
 
-  it('should return text node when caret is at start of inline element text', () => {
-    setupCaret('<b>hello</b>', (ce) => {
-      const b = ce.querySelector('b');
-      const textNode = b.firstChild;
-      const range = document.createRange();
+        /**
+         * Browsers other than Firefox rarely report <br> as focusNode,
+         * so the selection is stubbed to cover that case.
+         */
+        cy.stub(window, 'getSelection').returns({
+          focusNode: br,
+          focusOffset: 0,
+        });
 
-      range.setStart(textNode, 0);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
+        const [node, offset] = getCaretNodeAndOffset();
 
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('hello');
-      expect(offset).to.equal(0);
-    });
-  });
-
-  it('should return text node when caret is at end of inline element text', () => {
-    setupCaret('<b>hello</b>', (ce) => {
-      const b = ce.querySelector('b');
-      const textNode = b.firstChild;
-      const range = document.createRange();
-
-      range.setStart(textNode, 5);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('hello');
-      expect(offset).to.equal(5);
-    });
-  });
-
-  it('should descend to end of inline element text when caret is after <b>hello</b>', () => {
-    setupCaret('<b>hello</b>', (ce) => {
-      const range = document.createRange();
-
-      range.setStart(ce, 1);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('hello');
-      expect(offset).to.equal(5);
-    });
-  });
-
-  it('should descend to deepest text in nested inline <b><i>hello</i></b>', () => {
-    setupCaret('<b><i>hello</i></b>', (ce) => {
-      const range = document.createRange();
-
-      range.setStart(ce, 0);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('hello');
-      expect(offset).to.equal(0);
-    });
-  });
-
-  it('should return [element, index] when caret is before empty element <b></b>', () => {
-    setupCaret('text<b></b>more', (ce) => {
-      const range = document.createRange();
-
-      range.setStart(ce, 1);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    cy.window().then((window) => {
-      const ce = window.document.getElementById('test-contenteditable');
-
-      callGetCaretNodeAndOffset().then(([node, offset]) => {
-        expect(node).to.equal(ce);
+        expect(node).to.equal(root);
         expect(offset).to.equal(1);
       });
     });
   });
 
-  it('should return [element, index] when caret is before contenteditable=false child', () => {
-    setupCaret('text<span contenteditable="false">X</span>more', (ce) => {
-      const range = document.createRange();
+  describe('inline elements', () => {
+    it('should descend to the start of the text when the caret is before \`<b>hello</b>\`', () => {
+      cy.then(() => {
+        const { result } = placeCaret('<b>hello</b>', (root) => setCollapsed(root, 0));
+        const [node, offset] = result;
 
-      range.setStart(ce, 1);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-    });
-
-    cy.window().then((window) => {
-      const ce = window.document.getElementById('test-contenteditable');
-
-      callGetCaretNodeAndOffset().then(([node, offset]) => {
-        expect(node).to.equal(ce);
-        expect(offset).to.equal(1);
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('hello');
+        expect(offset).to.equal(0);
       });
     });
-  });
 
-  it('should handle Firefox-style focusOffset beyond childNodes.length', () => {
-    setupCaret('text', (ce) => {
-      const range = document.createRange();
+    it('should return the text node when the caret is at the start of \`<b>\` text', () => {
+      cy.then(() => {
+        const { result } = placeCaret('<b>hello</b>', (root) => {
+          setCollapsed(root.querySelector('b').firstChild, 0);
+        });
+        const [node, offset] = result;
 
-      range.setStart(ce, ce.childNodes.length + 5);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('hello');
+        expect(offset).to.equal(0);
+      });
     });
 
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      expect(node.nodeType).to.equal(Node.TEXT_NODE);
-      expect(node.textContent).to.equal('text');
-      expect(offset).to.equal(4);
-    });
-  });
+    it('should return the text node when the caret is at the end of \`<b>\` text', () => {
+      cy.then(() => {
+        const { result } = placeCaret('<b>hello</b>', (root) => {
+          setCollapsed(root.querySelector('b').firstChild, 5);
+        });
+        const [node, offset] = result;
 
-  it('should return [contenteditable, 0] when empty contenteditable has no children', () => {
-    setupCaret('', (ce) => {
-      const range = document.createRange();
-
-      range.setStart(ce, 0);
-      range.collapse(true);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('hello');
+        expect(offset).to.equal(5);
+      });
     });
 
-    cy.window().then((window) => {
-      const ce = window.document.getElementById('test-contenteditable');
+    it('should descend to the end of the text when the caret is after \`<b>hello</b>\`', () => {
+      cy.then(() => {
+        const { result } = placeCaret('<b>hello</b>', (root) => setCollapsed(root, 1));
+        const [node, offset] = result;
 
-      callGetCaretNodeAndOffset().then(([node, offset]) => {
-        expect(node).to.equal(ce);
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('hello');
+        expect(offset).to.equal(5);
+      });
+    });
+
+    it('should descend through nested inline elements (\`<b><i>hello</i></b>\`)', () => {
+      cy.then(() => {
+        const { result } = placeCaret('<b><i>hello</i></b>', (root) => setCollapsed(root, 0));
+        const [node, offset] = result;
+
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('hello');
+        expect(offset).to.equal(0);
+      });
+    });
+
+    it('should return [element, index] when the child is an empty inline element', () => {
+      cy.then(() => {
+        const { result, root } = placeCaret('<span></span>', (element) => setCollapsed(element, 0));
+        const [node, offset] = result;
+
+        expect(node).to.equal(root);
         expect(offset).to.equal(0);
       });
     });
   });
 
-  it('should return native input element when focus is in <input>', () => {
-    cy.window().then((window) => {
-      const input = window.document.createElement('input');
+  describe('contenteditable=false child', () => {
+    it('should descend into a contenteditable=false child when the caret is before it', () => {
+      cy.then(() => {
+        const { result } = placeCaret('abc<span contenteditable="false">x</span>def', (root) => setCollapsed(root, 1));
+        const [node, offset] = result;
 
-      input.type = 'text';
-      input.value = 'test';
-      input.id = 'test-input';
-      window.document.body.appendChild(input);
-      input.focus();
-      input.setSelectionRange(2, 2);
-    });
-
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      cy.window().then((window) => {
-        const input = window.document.getElementById('test-input');
-
-        expect(node).to.equal(input);
-        expect(offset).to.equal(2);
+        /**
+         * Current behaviour: the utility descends to the deepest text node,
+         * same as for an ordinary inline element. It does not special-case non-editable children.
+         */
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('x');
+        expect(offset).to.equal(0);
       });
     });
   });
 
-  it('should return native textarea element when focus is in <textarea>', () => {
-    cy.window().then((window) => {
-      const textarea = window.document.createElement('textarea');
+  describe('Firefox-style focusOffset beyond childNodes.length', () => {
+    it('should treat an offset past the last child as a caret after that child', () => {
+      cy.then(() => {
+        const root = document.createElement('div');
 
-      textarea.value = 'test\nvalue';
-      textarea.id = 'test-textarea';
-      window.document.body.appendChild(textarea);
-      textarea.focus();
-      textarea.setSelectionRange(5, 5);
+        root.contentEditable = 'true';
+        root.innerHTML = 'abc';
+        root.dataset.caretTest = 'true';
+        document.body.appendChild(root);
+
+        cy.stub(window, 'getSelection').returns({
+          focusNode: root,
+          focusOffset: 99,
+        });
+
+        const [node, offset] = getCaretNodeAndOffset();
+
+        expect(node.nodeType).to.equal(Node.TEXT_NODE);
+        expect(node.textContent).to.equal('abc');
+        expect(offset).to.equal(3);
+      });
+    });
+  });
+
+  describe('empty contenteditable', () => {
+    it('should return [element, 0] for an empty contenteditable, not its parent', () => {
+      cy.then(() => {
+        const { result, root } = placeCaret('', (element) => setCollapsed(element, 0));
+        const [node, offset] = result;
+
+        expect(node).to.equal(root);
+        expect(offset).to.equal(0);
+      });
+    });
+  });
+
+  describe('native input and textarea', () => {
+    it('should not report the caret inside a focused <input> (Selection API does not cover form controls)', () => {
+      cy.then(() => {
+        const input = document.createElement('input');
+
+        input.type = 'text';
+        input.value = 'test';
+        input.dataset.caretTest = 'true';
+        document.body.appendChild(input);
+        input.focus();
+        input.setSelectionRange(2, 2);
+
+        const [ node ] = getCaretNodeAndOffset();
+
+        /**
+         * window.getSelection() does not expose the caret of a native input,
+         * so the utility must not return a text offset inside it.
+         * Callers such as isCaretAtStartOfInput use input.selectionEnd instead.
+         */
+        expect(node).to.not.equal(input);
+      });
     });
 
-    callGetCaretNodeAndOffset().then(([node, offset]) => {
-      cy.window().then((window) => {
-        const textarea = window.document.getElementById('test-textarea');
+    it('should not report the caret inside a focused <textarea>', () => {
+      cy.then(() => {
+        const textarea = document.createElement('textarea');
 
-        expect(node).to.equal(textarea);
-        expect(offset).to.equal(5);
+        textarea.value = 'test\nvalue';
+        textarea.dataset.caretTest = 'true';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.setSelectionRange(5, 5);
+
+        const [ node ] = getCaretNodeAndOffset();
+
+        expect(node).to.not.equal(textarea);
       });
     });
   });

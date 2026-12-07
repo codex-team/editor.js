@@ -3,12 +3,14 @@ import { isNodeInsideRange } from './range';
 
 /**
  * Returns the node and offset representing the current caret position.
- * Never returns a position inside a void element (br, img, etc.) or childless element.
- * For such cases, returns [parent, childIndex] instead.
  *
- * Returns null if there is no caret set.
+ * Never returns a position inside a void element (`<br>`, `<img>`, etc.):
+ * if the browser reports such a node as `focusNode` (Firefox may do this for `<br>`),
+ * the position is normalized to [parent, childIndex].
  *
- * @returns [node, offset] or [null, 0] if no selection
+ * An empty element that can have children, such as an empty contenteditable,
+ * is returned as [element, 0], so the position stays inside it.
+ * @returns [node, offset] or [null, 0] if there is no selection
  */
 export function getCaretNodeAndOffset(): [ Node | null, number ] {
   const selection = window.getSelection();
@@ -36,9 +38,23 @@ export function getCaretNodeAndOffset(): [ Node | null, number ] {
 
   /**
    * If the element has no children, we can't descend further.
-   * Return [element, 0] to stay inside the element.
+   *
+   * A void element (Firefox may report `<br>` as focusNode) cannot hold a caret,
+   * so use the position before it in the parent.
+   * An empty element that can have children (an empty contenteditable) stays
+   * as [element, 0], so the position does not leave the element.
    */
   if (element.childNodes.length === 0) {
+    if ($.isSingleTag(element as HTMLElement)) {
+      const parent = element.parentNode;
+
+      if (parent !== null) {
+        const index = Array.from(parent.childNodes).indexOf(element as ChildNode);
+
+        return [parent, index];
+      }
+    }
+
     return [focusNode, 0];
   }
 
