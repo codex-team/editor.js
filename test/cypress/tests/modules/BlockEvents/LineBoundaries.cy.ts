@@ -967,6 +967,369 @@ describe('Caret at the boundaries of an input with line breaks', function () {
        * same reasoning as P5 chained tests.
        */
     });
+  });
+
+  describe('Whitespace cases', function () {
+    describe('P15: leading space', function () {
+      const html = ' abc';
+
+      it('Backspace at offset 0 (before space) is handled by Editor', function () {
+        createEditor('paragraph', html);
+        press(inText(' abc', 0), 'Backspace');
+        expectHandledByEditor();
+      });
+
+      it('ArrowUp at offset 0 (before space) moves to Previous', function () {
+        createEditor('paragraph', html);
+        press(inText(' abc', 0), 'ArrowUp');
+        expectCaretInBlock(0);
+      });
+
+      it('Backspace at offset 1 (after space, before "a") removes space and stays native', function () {
+        createEditor('paragraph', html);
+        press(inText('abc', 0), 'Backspace');
+        expectNative();
+      });
+
+      it('Delete at end of "abc" is handled by Editor', function () {
+        createEditor('paragraph', html);
+        press(inText('abc', 'end'), 'Delete');
+        expectHandledByEditor();
+      });
+    });
+
+    describe('P16: trailing space', function () {
+      const html = 'abc ';
+
+      it('Backspace at start of "abc" is handled by Editor', function () {
+        createEditor('paragraph', html);
+        press(inText('abc', 0), 'Backspace');
+        expectHandledByEditor();
+      });
+
+      it('Delete at end of "abc" (before space) removes space and stays native', function () {
+        createEditor('paragraph', html);
+        press(inText('abc', 'end'), 'Delete');
+        expectNative();
+      });
+
+      it('Delete at offset 4 (after space) is handled by Editor', function () {
+        createEditor('paragraph', html);
+        const point = (el) => [el.firstChild, 4];
+
+        press(point, 'Delete');
+        expectHandledByEditor();
+      });
+    });
+
+    describe('P17: leading and trailing spaces', function () {
+      const html = ' abc ';
+
+      it('Backspace at offset 0 is handled by Editor', function () {
+        createEditor('paragraph', html);
+        const point = (el) => [el.firstChild, 0];
+
+        press(point, 'Backspace');
+        expectHandledByEditor();
+      });
+
+      it('Delete at end (offset 5) is handled by Editor', function () {
+        createEditor('paragraph', html);
+        const point = (el) => [el.firstChild, 5];
+
+        press(point, 'Delete');
+        expectHandledByEditor();
+      });
+
+      it('Backspace after leading space removes space', function () {
+        createEditor('paragraph', html);
+        const point = (el) => [el.firstChild, 1];
+
+        press(point, 'Backspace');
+        expectNative();
+      });
+
+      it('Delete before trailing space removes space', function () {
+        createEditor('paragraph', html);
+        press(inText('abc', 'end'), 'Delete');
+        expectNative();
+      });
+    });
+
+    describe('P18: space before br', function () {
+      const html = 'abc <br>def';
+
+      it('Delete at end of "abc" (before space) stays native', function () {
+        createEditor('paragraph', html);
+        press(inText('abc', 'end'), 'Delete');
+        expectNative();
+      });
+
+      it('Backspace at start of "def" stays native', function () {
+        createEditor('paragraph', html);
+        press(inText('def', 0), 'Backspace');
+        expectNative();
+      });
+
+      it('ArrowDown after space (before br) stays native', function () {
+        createEditor('paragraph', html);
+        const point = (el) => {
+          const textNode = Array.from(el.childNodes).find((n) => n.textContent === 'abc ');
+
+          return [textNode, 4];
+        };
+
+        press(point, 'ArrowDown');
+        expectNative();
+      });
+    });
+
+    describe('P19: space after br', function () {
+      const html = 'abc<br> def';
+
+      it('Delete at end of "abc" stays native', function () {
+        createEditor('paragraph', html);
+        press(inText('abc', 'end'), 'Delete');
+        expectNative();
+      });
+
+      it('Backspace before "d" (after space) stays native', function () {
+        createEditor('paragraph', html);
+        press(inText('def', 0), 'Backspace');
+        expectNative();
+      });
+
+      it('ArrowUp before space (after br) stays native', function () {
+        createEditor('paragraph', html);
+        const point = (el) => {
+          const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+          const secondText = textNodes.find((n) => n.textContent === ' def');
+
+          return [secondText, 0];
+        };
+
+        press(point, 'ArrowUp');
+        expectNative();
+      });
+    });
+
+    describe('P20: spaces around br', function () {
+      const html = 'abc <br> def';
+
+      it('Delete at end of "abc" (before space) stays native', function () {
+        createEditor('paragraph', html);
+        press(inText('abc', 'end'), 'Delete');
+        expectNative();
+      });
+
+      it('Backspace at start of "def" (after space) stays native', function () {
+        createEditor('paragraph', html);
+        press(inText('def', 0), 'Backspace');
+        expectNative();
+      });
+    });
+
+    describe('P21: only spaces', function () {
+      const html = '   ';
+
+      it('Backspace at start (offset 0) is handled by Editor', function () {
+        createEditor('paragraph', html);
+        const point = (el) => [el.firstChild, 0];
+
+        press(point, 'Backspace');
+        expectHandledByEditor();
+      });
+
+      it('Delete at end (offset 3) is handled by Editor', function () {
+        createEditor('paragraph', html);
+        const point = (el) => [el.firstChild, 3];
+
+        press(point, 'Delete');
+        expectHandledByEditor();
+      });
+
+      it('ArrowUp at start moves to Previous', function () {
+        createEditor('paragraph', html);
+        const point = (el) => [el.firstChild, 0];
+
+        press(point, 'ArrowUp');
+        expectCaretInBlock(0);
+      });
+
+      it('ArrowDown at end moves to Next', function () {
+        createEditor('paragraph', html);
+        const point = (el) => [el.firstChild, 3];
+
+        press(point, 'ArrowDown');
+        expectCaretInBlock(2);
+      });
+
+      it('Backspace in middle (offset 1) stays native', function () {
+        createEditor('paragraph', html);
+        const point = (el) => [el.firstChild, 1];
+
+        press(point, 'Backspace');
+        expectNative();
+      });
+    });
+
+    describe('P22: spaces with br only', function () {
+      const html = ' <br> ';
+
+      it('Backspace at offset 0 is handled by Editor', function () {
+        createEditor('paragraph', html);
+        const point = (el) => [el.firstChild, 0];
+
+        press(point, 'Backspace');
+        expectHandledByEditor();
+      });
+
+      it('Delete at end is handled by Editor', function () {
+        createEditor('paragraph', html);
+        const point = (el) => {
+          const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+          const secondText = textNodes[1];
+
+          return [secondText, 1];
+        };
+
+        press(point, 'Delete');
+        expectHandledByEditor();
+      });
+
+      it('ArrowDown before br stays native', function () {
+        createEditor('paragraph', html);
+        const point = (el) => [el.firstChild, 1];
+
+        press(point, 'ArrowDown');
+        expectNative();
+      });
+
+      it('ArrowUp after br stays native', function () {
+        createEditor('paragraph', html);
+        const point = (el) => {
+          const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+          const secondText = textNodes[1];
+
+          return [secondText, 0];
+        };
+
+        press(point, 'ArrowUp');
+        expectNative();
+      });
+    });
+
+    describe('L19: leading space (lineBreaks)', function () {
+      const html = ' abc';
+
+      it('Backspace at offset 0 moves to Previous', function () {
+        createEditor('lineBreaksTool', html);
+        const point = (el) => [el.firstChild, 0];
+
+        press(point, 'Backspace');
+        expectCaretInBlock(0);
+      });
+
+      it('Delete at end moves to Next', function () {
+        createEditor('lineBreaksTool', html);
+        press(inText('abc', 'end'), 'Delete');
+        expectCaretInBlock(2);
+      });
+    });
+
+    describe('L20: trailing space (lineBreaks)', function () {
+      const html = 'abc ';
+
+      it('Backspace at start moves to Previous', function () {
+        createEditor('lineBreaksTool', html);
+        press(inText('abc', 0), 'Backspace');
+        expectCaretInBlock(0);
+      });
+
+      it('Delete at end moves to Next', function () {
+        createEditor('lineBreaksTool', html);
+        const point = (el) => [el.firstChild, 4];
+
+        press(point, 'Delete');
+        expectCaretInBlock(2);
+      });
+    });
+
+    describe('L21: space before br (lineBreaks)', function () {
+      const html = 'abc <br>def';
+
+      it('Delete at end of "abc" stays native', function () {
+        createEditor('lineBreaksTool', html);
+        press(inText('abc', 'end'), 'Delete');
+        expectNative();
+      });
+
+      it('Backspace at start of "def" stays native', function () {
+        createEditor('lineBreaksTool', html);
+        press(inText('def', 0), 'Backspace');
+        expectNative();
+      });
+    });
+
+    describe('L22: space after br (lineBreaks)', function () {
+      const html = 'abc<br> def';
+
+      it('Delete at end of "abc" stays native', function () {
+        createEditor('lineBreaksTool', html);
+        press(inText('abc', 'end'), 'Delete');
+        expectNative();
+      });
+
+      it('Backspace before "d" stays native', function () {
+        createEditor('lineBreaksTool', html);
+        press(inText('def', 0), 'Backspace');
+        expectNative();
+      });
+    });
+
+    describe('L23: only spaces (lineBreaks)', function () {
+      const html = '   ';
+
+      it('Backspace at start moves to Previous', function () {
+        createEditor('lineBreaksTool', html);
+        const point = (el) => [el.firstChild, 0];
+
+        press(point, 'Backspace');
+        expectCaretInBlock(0);
+      });
+
+      it('Delete at end moves to Next', function () {
+        createEditor('lineBreaksTool', html);
+        const point = (el) => [el.firstChild, 3];
+
+        press(point, 'Delete');
+        expectCaretInBlock(2);
+      });
+    });
+
+    describe('L24: multiple spaces between words', function () {
+      const html = 'abc  def';
+
+      it('Backspace at start of "abc" moves to Previous', function () {
+        createEditor('lineBreaksTool', html);
+        press(inText('abc', 0), 'Backspace');
+        expectCaretInBlock(0);
+      });
+
+      it('Delete at end of "def" moves to Next', function () {
+        createEditor('lineBreaksTool', html);
+        press(inText('def', 'end'), 'Delete');
+        expectCaretInBlock(2);
+      });
+
+      it('Backspace between two spaces stays native', function () {
+        createEditor('lineBreaksTool', html);
+        const point = (el) => [el.firstChild, 4];
+
+        press(point, 'Backspace');
+        expectNative();
+      });
+    });
 
     /**
      * Q1 and Q2 tests are skipped because testing tools with multiple contenteditables
