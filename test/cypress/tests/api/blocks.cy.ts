@@ -20,6 +20,18 @@ describe('api.blocks', () => {
     ],
   };
 
+  const createLifecycleTool = (onRemoved: () => void, onDestroy: () => void): typeof ToolMock => {
+    return class LifecycleTool extends ToolMock {
+      public removed(): void {
+        onRemoved();
+      }
+
+      public destroy(): void {
+        onDestroy();
+      }
+    };
+  };
+
   describe('.renderFromHTML()', () => {
     it('should keep an editable Block when HTML is empty', () => {
       cy.createEditor({
@@ -246,6 +258,118 @@ describe('api.blocks', () => {
                 expect(blockText).to.be.eq(firstBlock.data.text);
               });
           });
+      });
+    });
+  });
+
+  describe('Block cleanup', () => {
+    it('should call removed and destroy once when updating a block', () => {
+      const onRemoved = cy.spy();
+      const onDestroy = cy.spy();
+
+      cy.createEditor({
+        tools: {
+          lifecycleTool: {
+            class: createLifecycleTool(onRemoved, onDestroy),
+          },
+        },
+        data: {
+          blocks: [ {
+            id: 'lifecycle-block',
+            type: 'lifecycleTool',
+            data: { text: 'Original' },
+          } ],
+        },
+      }).then(async (editor) => {
+        await editor.blocks.update('lifecycle-block', { text: 'Updated' });
+
+        expect(onRemoved).to.have.been.calledOnce;
+        expect(onDestroy).to.have.been.calledOnce;
+        expect(onRemoved).to.have.been.calledBefore(onDestroy);
+      });
+    });
+
+    it('should destroy a deleted block once', () => {
+      const onRemoved = cy.spy();
+      const onDestroy = cy.spy();
+
+      cy.createEditor({
+        tools: {
+          lifecycleTool: {
+            class: createLifecycleTool(onRemoved, onDestroy),
+          },
+        },
+        data: {
+          blocks: [ {
+            id: 'lifecycle-block',
+            type: 'lifecycleTool',
+            data: { text: 'Original' },
+          }, {
+            id: 'remaining-block',
+            type: 'paragraph',
+            data: { text: 'Keep me' },
+          } ],
+        },
+      }).then((editor) => {
+        editor.blocks.delete(0);
+
+        expect(onRemoved).to.have.been.calledOnce;
+        expect(onDestroy).to.have.been.calledOnce;
+      });
+    });
+
+    it('should destroy every block once when clearing the editor', () => {
+      const onRemoved = cy.spy();
+      const onDestroy = cy.spy();
+
+      cy.createEditor({
+        tools: {
+          lifecycleTool: {
+            class: createLifecycleTool(onRemoved, onDestroy),
+          },
+        },
+        data: {
+          blocks: [ {
+            id: 'lifecycle-block-1',
+            type: 'lifecycleTool',
+            data: { text: 'First' },
+          }, {
+            id: 'lifecycle-block-2',
+            type: 'lifecycleTool',
+            data: { text: 'Second' },
+          } ],
+        },
+      }).then(async (editor) => {
+        await editor.blocks.clear();
+
+        expect(onRemoved).to.have.been.calledTwice;
+        expect(onDestroy).to.have.been.calledTwice;
+      });
+    });
+
+    it('should call removed and destroy once when inserting over a block', () => {
+      const onRemoved = cy.spy();
+      const onDestroy = cy.spy();
+
+      cy.createEditor({
+        tools: {
+          lifecycleTool: {
+            class: createLifecycleTool(onRemoved, onDestroy),
+          },
+        },
+        data: {
+          blocks: [ {
+            id: 'lifecycle-block',
+            type: 'lifecycleTool',
+            data: { text: 'Original' },
+          } ],
+        },
+      }).then((editor) => {
+        editor.blocks.insert('lifecycleTool', { text: 'Replacement' }, undefined, 0, false, true);
+
+        expect(onRemoved).to.have.been.calledOnce;
+        expect(onDestroy).to.have.been.calledOnce;
+        expect(onRemoved).to.have.been.calledBefore(onDestroy);
       });
     });
   });
