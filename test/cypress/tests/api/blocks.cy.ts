@@ -1,5 +1,5 @@
 import type EditorJS from '../../../../types/index';
-import type { ConversionConfig, ToolboxConfig, ToolConfig } from '../../../../types';
+import type { ConversionConfig, SanitizerConfig, ToolboxConfig, ToolConfig } from '../../../../types';
 import ToolMock, { type MockToolData } from '../../fixtures/tools/ToolMock';
 import { nanoid } from 'nanoid';
 
@@ -18,6 +18,18 @@ describe('api.blocks', () => {
     blocks: [
       firstBlock,
     ],
+  };
+
+  const createLifecycleTool = (onRemoved: () => void, onDestroy: () => void) => {
+    return class LifecycleTool extends ToolMock {
+      public removed(): void {
+        onRemoved();
+      }
+
+      public destroy(): void {
+        onDestroy();
+      }
+    };
   };
 
   /**
@@ -218,6 +230,118 @@ describe('api.blocks', () => {
     });
   });
 
+  describe('Block cleanup', () => {
+    it('should call removed and destroy once when updating a block', () => {
+      const onRemoved = cy.spy();
+      const onDestroy = cy.spy();
+
+      cy.createEditor({
+        tools: {
+          lifecycleTool: {
+            class: createLifecycleTool(onRemoved, onDestroy),
+          },
+        },
+        data: {
+          blocks: [ {
+            id: 'lifecycle-block',
+            type: 'lifecycleTool',
+            data: { text: 'Original' },
+          } ],
+        },
+      }).then(async (editor) => {
+        await editor.blocks.update('lifecycle-block', { text: 'Updated' });
+
+        expect(onRemoved).to.have.been.calledOnce;
+        expect(onDestroy).to.have.been.calledOnce;
+        expect(onRemoved).to.have.been.calledBefore(onDestroy);
+      });
+    });
+
+    it('should destroy a deleted block once', () => {
+      const onRemoved = cy.spy();
+      const onDestroy = cy.spy();
+
+      cy.createEditor({
+        tools: {
+          lifecycleTool: {
+            class: createLifecycleTool(onRemoved, onDestroy),
+          },
+        },
+        data: {
+          blocks: [ {
+            id: 'lifecycle-block',
+            type: 'lifecycleTool',
+            data: { text: 'Original' },
+          }, {
+            id: 'remaining-block',
+            type: 'paragraph',
+            data: { text: 'Keep me' },
+          } ],
+        },
+      }).then((editor) => {
+        editor.blocks.delete(0);
+
+        expect(onRemoved).to.have.been.calledOnce;
+        expect(onDestroy).to.have.been.calledOnce;
+      });
+    });
+
+    it('should destroy every block once when clearing the editor', () => {
+      const onRemoved = cy.spy();
+      const onDestroy = cy.spy();
+
+      cy.createEditor({
+        tools: {
+          lifecycleTool: {
+            class: createLifecycleTool(onRemoved, onDestroy),
+          },
+        },
+        data: {
+          blocks: [ {
+            id: 'lifecycle-block-1',
+            type: 'lifecycleTool',
+            data: { text: 'First' },
+          }, {
+            id: 'lifecycle-block-2',
+            type: 'lifecycleTool',
+            data: { text: 'Second' },
+          } ],
+        },
+      }).then(async (editor) => {
+        await editor.blocks.clear();
+
+        expect(onRemoved).to.have.been.calledTwice;
+        expect(onDestroy).to.have.been.calledTwice;
+      });
+    });
+
+    it('should call removed and destroy once when inserting over a block', () => {
+      const onRemoved = cy.spy();
+      const onDestroy = cy.spy();
+
+      cy.createEditor({
+        tools: {
+          lifecycleTool: {
+            class: createLifecycleTool(onRemoved, onDestroy),
+          },
+        },
+        data: {
+          blocks: [ {
+            id: 'lifecycle-block',
+            type: 'lifecycleTool',
+            data: { text: 'Original' },
+          } ],
+        },
+      }).then((editor) => {
+        editor.blocks.insert('lifecycleTool', { text: 'Replacement' }, undefined, 0, false, true);
+
+        expect(onRemoved).to.have.been.calledOnce;
+        expect(onDestroy).to.have.been.calledOnce;
+        expect(onRemoved).to.have.been.calledBefore(onDestroy);
+      });
+    });
+  });
+
   /**
    * api.blocks.insert(type, data, config, index, needToFocus, replace, id)
    */
@@ -358,6 +482,64 @@ describe('api.blocks', () => {
             id: blocks[0].id,
           });
         });
+      });
+    });
+
+    it('should keep inline formatting allowed by the target Tool sanitize config for the imported field', function () {
+      /**
+       * Mock of Tool whose sanitize config describes its data fields
+       */
+      class ConvertableTool extends ToolMock {
+        /**
+         * Specify how to import string data to this Tool
+         */
+        public static get conversionConfig(): ConversionConfig {
+          return {
+            import: 'text',
+          };
+        }
+
+        /**
+         * Rules for the "text" field: only bold is allowed
+         */
+        public static get sanitize(): SanitizerConfig {
+          return {
+            text: {
+              b: true,
+            },
+          };
+        }
+      }
+
+      const existingBlock = {
+        id: 'test-id-123',
+        type: 'paragraph',
+        data: {
+          text: 'Some <b>bold</b> and <u>underlined</u> text',
+        },
+      };
+
+      cy.createEditor({
+        tools: {
+          convertableTool: {
+            class: ConvertableTool,
+            inlineToolbar: false,
+          },
+        },
+        data: {
+          blocks: [
+            existingBlock,
+          ],
+        },
+      }).then(async (editor) => {
+        await editor.blocks.convert(existingBlock.id, 'convertableTool');
+
+        /**
+         * Check the rendered Block: saving sanitizes the data once more and would hide the data passed to the Tool
+         */
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block__content [contenteditable]')
+          .should('have.html', 'Some <b>bold</b> and underlined text');
       });
     });
 
