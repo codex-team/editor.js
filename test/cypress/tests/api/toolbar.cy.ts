@@ -2,6 +2,55 @@
  * There will be described test cases of 'api.toolbar.*' API
  */
 import type EditorJS from '../../../../types';
+import type { BlockAPI } from '../../../../types';
+import type { TunesMenuConfig } from '../../../../types/tools';
+
+/**
+ * Tune that mimics the Image tool's Stretch tune: it toggles the Block's
+ * stretched state from the tune's onActivate handler.
+ */
+class StretchTune {
+  /**
+   * Marks the class as a Block Tune
+   */
+  public static readonly isTune = true;
+
+  /**
+   * Block API the tune is attached to
+   */
+  private readonly block: BlockAPI;
+
+  /**
+   * @param args - tune constructor arguments
+   * @param args.block - Block API the tune is attached to
+   */
+  constructor({ block }: { block: BlockAPI }) {
+    this.block = block;
+  }
+
+  /**
+   * Renders the tune in the Block Settings menu
+   */
+  public render(): TunesMenuConfig {
+    return {
+      icon: 'ICON',
+      title: 'Stretch image',
+      name: 'stretch',
+      toggle: true,
+      isActive: this.block.stretched,
+      onActivate: (): void => {
+        this.block.stretched = !this.block.stretched;
+      },
+    };
+  }
+
+  /**
+   * Save method stub
+   */
+  public save(): void {
+    /** Tune state is not persisted in this test */
+  }
+}
 
 describe('api.toolbar', () => {
   /**
@@ -24,6 +73,10 @@ describe('api.toolbar', () => {
     cy.createEditor({
       data: editorDataMock,
       readOnly: false,
+      tools: {
+        stretch: StretchTune,
+      },
+      tunes: [ 'stretch' ],
     }).as('editorInstance');
   });
 
@@ -190,6 +243,39 @@ describe('api.toolbar', () => {
         .find('.ce-toolbar')
         .should('not.have.class', 'ce-toolbar--stretched');
       cy.get('[data-cy="block-tunes"] .ce-popover__container').should('be.visible');
+      assertToolbarAlignedWithBlock();
+    });
+
+    it('should re-align the toolbar when the hovered Block is stretched from a Block Tune', function () {
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .first()
+        .trigger('mousemove');
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-toolbar')
+        .should('have.class', 'ce-toolbar--opened');
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-toolbar__settings-btn')
+        .click();
+
+      cy.get('[data-item-name=stretch]')
+        .should('be.visible')
+        .click();
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-toolbar')
+        .should('have.class', 'ce-toolbar--stretched');
+      assertToolbarAlignedWithBlock();
+
+      cy.get('[data-item-name=stretch]')
+        .should('be.visible')
+        .click();
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-toolbar')
+        .should('not.have.class', 'ce-toolbar--stretched');
       assertToolbarAlignedWithBlock();
     });
   });
