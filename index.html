@@ -2,11 +2,99 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Editor.js 🤩🧦🤨 example</title>
+  <title>Editor.js — caret / line-break cases: this branch (unified caret) vs next</title>
   <link href="https://fonts.googleapis.com/css?family=PT+Mono" rel="stylesheet">
   <link href="/assets/demo.css" rel="stylesheet">
   <script src="/assets/json-preview.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <style>
+    .ce-example__content, .thin-mode .ce-example__content {
+      max-width: none;
+      min-width: 900px;
+      padding-bottom: 70px;
+    }
+
+    .cmp-head,
+    .cmp-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(200px, 0.72fr) minmax(0, 1fr);
+      gap: 0 12px;
+      padding: 0 12px;
+    }
+    .cmp-head {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--color-bg-main, #fff);
+      border-bottom: 1px solid var(--color-border-light, #e8e8eb);
+      padding-top: 8px;
+      padding-bottom: 8px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .cmp-head b { display: block; font-size: 13px; }
+    .cmp-head span { color: #707684; }
+    .cmp-section {
+      margin: 26px 16px 6px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .cmp-row {
+      padding-top: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--color-border-light, #e8e8eb);
+      align-items: start;
+    }
+    .cmp-title {
+      grid-column: 1 / -1;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .cmp-title code { font-weight: 400; margin-left: 8px; }
+    .cmp-expect {
+      font-size: 12.5px;
+      line-height: 1.4;
+      padding: 2px 4px;
+    }
+    .cmp-expect ul { margin: 0; padding-left: 16px; }
+    .cmp-expect li { margin: 0 0 3px; }
+    .cmp-expect .cmp-save {
+      margin-top: 6px;
+      color: #8a5a00;
+      font-size: 12px;
+    }
+    .cmp-editor {
+      min-width: 0;
+      border: 1px solid var(--color-border-light, #e8e8eb);
+      border-radius: 6px;
+      padding: 6px 6px 6px 24px;
+    }
+    .cmp-editor--unified {
+      border-color: #86c5a4;
+      background: rgba(16, 128, 67, 0.03);
+    }
+
+    .cmp-editor .codex-editor__redactor { padding-bottom: 16px !important; }
+    .cmp-editor .ce-block__content,
+    .cmp-editor .ce-toolbar__content { max-width: none; }
+    .cmp-editor .ce-paragraph { padding: 0.3em 0; }
+
+    [data-cy="line-breaks-tool"] {
+      outline: 1px dashed #3b82f6;
+      border-radius: 4px;
+      padding: 4px 8px;
+    }
+    [data-cy="line-breaks-tool"]::before {
+      content: "line-breaks tool";
+      display: block;
+      font-size: 11px;
+      line-height: 1;
+      color: #3b82f6;
+      margin: 0 0 6px;
+      font-family: system-ui, sans-serif;
+    }
+  </style>
 </head>
 <body>
   <script>
@@ -26,7 +114,13 @@
       </div>
     </div>
     <div class="ce-example__content">
-      <div id="editorjs"></div>
+      <div class="cmp-head">
+        <div><b>This branch — unified caret (<span id="version-left">…</span>)</b><span>local ./src/codex.ts, feat/unified-caret-boundaries</span></div>
+        <div><b>Expected behavior</b><span>Start / End of a line, Backspace / Delete / arrows</span></div>
+        <div><b>next on CDN (<span id="version-right">…</span>)</b><span>@editorjs/editorjs@2.32.0-rc.4 — npm dist-tag “next”</span></div>
+      </div>
+      <div id="cases"></div>
+
       <div class="ce-example__button" id="saveButton">
         editor.save()
       </div>
@@ -59,6 +153,7 @@
         </div>
       </div>
     </div>
+    </div>
     <div class="ce-example__output">
       <pre class="ce-example__output-content" id="output"></pre>
 
@@ -69,336 +164,391 @@
   </div>
 
 
-  <!-- Load Tools -->
-  <!--
-    You can upload Tools to your project's directory and connect them by relative links.
 
-    Also you can load each Tool from CDN or use NPM/Yarn packages.
+  <!-- CDN build representing `next`: the npm dist-tag `next` points to 2.32.0-rc.4 (the newest published 2.32.0 build). Version is pinned. -->
+  <script src="https://cdn.jsdelivr.net/npm/@editorjs/editorjs@2.32.0-rc.4/dist/editorjs.umd.js"></script>
+  <script>
+    /**
+     * The UMD bundle sets window.EditorJS. Keep it under its own name and free the global,
+     * so the local ES module build can never be confused with it.
+     */
+    window.EditorJSNext = window.EditorJS;
+    delete window.EditorJS;
+  </script>
 
-    Read more at Tools Connection doc:
-    https://editorjs.io/getting-started#tools-connection
-  -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/header@latest"></script><!-- Header -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/image@latest"></script><!-- Image -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/delimiter@latest"></script><!-- Delimiter -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/nested-list@latest"></script><!-- List -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/checklist@latest"></script><!-- Checklist -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/quote@latest"></script><!-- Quote -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/code@latest"></script><!-- Code -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/embed@latest"></script><!-- Embed -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/table@latest"></script><!-- Table -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/link@latest"></script><!-- Link -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/warning@latest"></script><!-- Warning -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/raw@latest"></script><!-- Raw -->
-
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/marker@latest"></script><!-- Marker -->
-  <script src="https://cdn.jsdelivr.net/npm/@editorjs/inline-code@latest"></script><!-- Inline Code -->
+  <!-- Load Tools (exact versions) -->
+  <script src="https://cdn.jsdelivr.net/npm/@editorjs/quote@2.7.6/dist/quote.umd.js"></script><!-- Quote -->
 
   <!-- Initialization -->
   <script type="module">
-    import EditorJS from './src/codex.ts';
+    import EditorJSLocal from './src/codex.ts';
 
-    window.EditorJS = EditorJS;
+    window.EditorJSLocal = EditorJSLocal;
+
+    const EditorJSNext = window.EditorJSNext;
+
+    document.getElementById('version-left').textContent = EditorJSLocal.version + ' + unified caret';
+    document.getElementById('version-right').textContent = EditorJSNext.version;
 
     /**
-     * To initialize the Editor, create a new instance with configuration object
-     * @see docs/installation.md for mode details
+     * Single contenteditable that keeps native line breaks (Enter does not create a Block).
+     * Shared by both sides. Sanitize allows the markup used in the cases below.
      */
-    const editorConfig = {
-      /**
-       * Enable/Disable the read only mode
-       */
-      readOnly: false,
+    class LineBreaksTool {
+      static get enableLineBreaks() {
+        return true;
+      }
 
-      /**
-       * Wrapper of Editor
-       */
-      holder: 'editorjs',
+      static get isReadOnlySupported() {
+        return true;
+      }
 
-      /**
-       * Common Inline Toolbar settings
-       * - if true (or not specified), the order from 'tool' property will be used
-       * - if an array of tool names, this order will be used
-       */
-      // inlineToolbar: ['link', 'marker', 'bold', 'italic'],
-      // inlineToolbar: true,
+      static get toolbox() {
+        return {
+          title: 'Line breaks',
+          icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" d="M4 6h16M4 12h10M4 18h16"/></svg>',
+        };
+      }
 
-      /**
-       * Tools list
-       */
-      tools: {
-        /**
-         * Each Tool is a Plugin. Pass them via 'class' option with necessary settings {@link docs/tools.md}
-         */
-        header: {
-          class: Header,
-          inlineToolbar: ['link', 'marker'],
-          config: {
-            placeholder: 'Header'
+      static get sanitize() {
+        return {
+          text: {
+            br: true,
+            div: true,
+            b: true,
+            i: true,
+            span: {
+              contenteditable: true,
+            },
           },
-          shortcut: 'CMD+SHIFT+H'
-        },
+        };
+      }
 
-        /**
-         * Or pass class directly without any configuration
-         */
-        image: {
-          class: ImageTool,
-          config: {
-            uploader: {
-              uploadByFile(file) {
-                return Promise.resolve({
-                  success: 1,
-                  file: {
-                    url: '/assets/codex2x.png',
-                  }
-                });
-              },
-              uploadByUrl(url) {
-                return Promise.resolve({
-                  success: 1,
-                  file: {
-                    url: url,
-                  }
-                });
-              }
-            }
-          }
-        },
+      constructor({ data }) {
+        this.data = data || {};
+      }
 
-        list: {
-          class: NestedList,
-          inlineToolbar: true,
-          shortcut: 'CMD+SHIFT+L'
-        },
+      render() {
+        const element = document.createElement('div');
 
-        checklist: {
-          class: Checklist,
-          inlineToolbar: true,
-        },
+        element.contentEditable = 'true';
+        element.dataset.cy = 'line-breaks-tool';
 
-        quote: {
-          class: Quote,
-          inlineToolbar: true,
-          config: {
-            quotePlaceholder: 'Enter a quote',
-            captionPlaceholder: 'Quote\'s author',
-          },
-          shortcut: 'CMD+SHIFT+O'
-        },
+        if (this.data.text) {
+          element.innerHTML = this.data.text;
+        }
 
-        warning: Warning,
+        return element;
+      }
 
-        marker: {
-          class:  Marker,
-          shortcut: 'CMD+SHIFT+M'
-        },
-
-        code: {
-          class:  CodeTool,
-          shortcut: 'CMD+SHIFT+C'
-        },
-
-        delimiter: Delimiter,
-
-        inlineCode: {
-          class: InlineCode,
-          shortcut: 'CMD+SHIFT+C'
-        },
-
-        linkTool: LinkTool,
-
-        raw: RawTool,
-
-        embed: Embed,
-
-        table: {
-          class: Table,
-          inlineToolbar: true,
-          shortcut: 'CMD+ALT+T'
-        },
-
-      },
-
-      /**
-       * This Tool will be used as default
-       */
-      // defaultBlock: 'paragraph',
-
-      placeholder: 'Write something or press / to select a tool',
-      autofocus: true,
-
-      /**
-       * Initial Editor data
-       */
-      data: {
-        blocks: [
-          {
-            id: "zcKCF1S7X8",
-            type: "header",
-            data: {
-              text: "Editor.js",
-              level: 1
-            }
-          },
-          {
-            id: "b6ji-DvaKb",
-            type: "paragraph",
-            data: {
-              text: "Hey. Meet the new Editor. On this page you can see it in action — try to edit this text. Source code of the page contains the example of connection and configuration."
-            }
-          },
-          {
-            type: "header",
-            id: "7ItVl5biRo",
-            data: {
-              text: "Key features",
-              level: 2
-            }
-          },
-          {
-            type : 'list',
-            id: "SSBSguGvP7",
-            data : {
-              items : [
-                {
-                  content: 'It is a block-styled editor',
-                  items: []
-                },
-                {
-                  content: 'It returns clean data output in JSON',
-                  items: []
-                },
-                {
-                  content: 'Designed to be extendable and pluggable with a simple API',
-                  items: []
-                }
-              ],
-              style: 'unordered'
-            }
-          },
-          {
-            type: "header",
-            id: "QZFox1m_ul",
-            data: {
-              text: "What does it mean «block-styled editor»",
-              level: 2
-            }
-          },
-          {
-            type : 'paragraph',
-            id: "bwnFX5LoX7",
-            data : {
-              text : 'Workspace in classic editors is made of a single contenteditable element, used to create different HTML markups. Editor.js <mark class=\"cdx-marker\">workspace consists of separate Blocks: paragraphs, headings, images, lists, quotes, etc</mark>. Each of them is an independent contenteditable element (or more complex structure) provided by Plugin and united by Editor\'s Core.'
-            }
-          },
-          {
-            type : 'paragraph',
-            id: "mTrPOHAQTe",
-            data : {
-              text : `There are dozens of <a href="https://github.com/editor-js">ready-to-use Blocks</a> and the <a href="https://editorjs.io/creating-a-block-tool">simple API</a> for creation any Block you need. For example, you can implement Blocks for Tweets, Instagram posts, surveys and polls, CTA-buttons and even games.`
-            }
-          },
-          {
-            type: "header",
-            id: "1sYMhUrznu",
-            data: {
-              text: "What does it mean clean data output",
-              level: 2
-            }
-          },
-          {
-            type : 'paragraph',
-            id: "jpd7WEXrJG",
-            data : {
-              text : 'Classic WYSIWYG-editors produce raw HTML-markup with both content data and content appearance. On the contrary, Editor.js outputs JSON object with data of each Block. You can see an example below'
-            }
-          },
-          {
-            type : 'paragraph',
-            id: "0lOGNUKxqt",
-            data : {
-              text : `Given data can be used as you want: render with HTML for <code class="inline-code">Web clients</code>, render natively for <code class="inline-code">mobile apps</code>, create markup for <code class="inline-code">Facebook Instant Articles</code> or <code class="inline-code">Google AMP</code>, generate an <code class="inline-code">audio version</code> and so on.`
-            }
-          },
-          {
-            type : 'paragraph',
-            id: "WvX7kBjp0I",
-            data : {
-              text : 'Clean data is useful to sanitize, validate and process on the backend.'
-            }
-          },
-          {
-            type : 'delimiter',
-            id: "H9LWKQ3NYd",
-            data : {}
-          },
-          {
-            type : 'paragraph',
-            id: "h298akk2Ad",
-            data : {
-              text : 'We have been working on this project more than three years. Several large media projects help us to test and debug the Editor, to make its core more stable. At the same time we significantly improved the API. Now, it can be used to create any plugin for any task. Hope you enjoy. 😏'
-            }
-          },
-          {
-            type: 'image',
-            id: "9802bjaAA2",
-            data: {
-              file: {
-                url: '/assets/codex2x.png',
-              },
-              caption: '',
-              stretched: false,
-              withBorder: true,
-              withBackground: false,
-            }
-          },
-        ]
-      },
-      onReady: function(){
-        saveButton.click();
-      },
-      onChange: function(api, event) {
-        console.log('something changed', event);
-      },
+      save(block) {
+        return {
+          text: block.innerHTML,
+          case: this.data.case,
+        };
+      }
     }
-    /**
-    * To initialize the Editor, create a new instance with configuration object
-    * @see docs/installation.md for mode details
-    */
-    var editor = new EditorJS(editorConfig);
 
     /**
-    * Saving button
-    */
-    const saveButton = document.getElementById('saveButton');
+     * Cases. kind: 'paragraph' | 'lineBreaks' | 'quote'
+     * expect: lines for the middle column; save: sanitize-on-save caveat
+     */
+    const P_DIV_SAVE = 'Paragraph sanitize has no <code>div</code>: it renders now, but editor.save() unwraps it.';
+    const CASES = [
+      { section: '1. Paragraph — soft breaks' },
+      { id: 'P1', title: 'Trailing single br', kind: 'paragraph', html: 'abc<br>', expect: [
+        'Start of “abc”: Backspace / ↑ / ← leave ↑.',
+        'End of “abc” (before the br): Delete / ↓ / → leave ↓. A single trailing br renders no line, so it must not trap the caret.',
+      ] },
+      { id: 'P2', title: 'Double trailing br', kind: 'paragraph', html: 'abc<br><br>', expect: [
+        'End of “abc”: Delete / ↓ stay (a visible empty line follows).',
+        'Empty last line: ↓ / Delete leave ↓; ↑ stays.',
+        'Start of “abc”: Backspace / ↑ leave ↑.',
+      ] },
+      { id: 'P3', title: 'Leading br', kind: 'paragraph', html: '<br>abc', expect: [
+        'Start of “abc”: Backspace / ↑ / ← stay (a visible empty first line is above).',
+        'Empty first line: Backspace / ↑ / ← leave ↑.',
+        'End of “abc”: Delete / ↓ leave ↓.',
+      ] },
+      { id: 'P4', title: 'Placeholder br only', kind: 'paragraph', html: '<br>', expect: [
+        'Empty Block: ↑ leaves ↑, ↓ leaves ↓.',
+        'Backspace / Delete remove the Block.',
+      ] },
+      { id: 'P5', title: 'Two br only', kind: 'paragraph', html: '<br><br>', expect: [
+        'From Next: ↑/← → line 2 (empty); ↑/← again → line 1 (empty); ↑/← again → end of Previous.',
+        'From Previous: ↓/→ → line 1 (empty); ↓/→ again → line 2 (empty); ↓/→ again → start of Next.',
+        'Delete on line 1 / Backspace on line 2: stay (joins the two empty lines).',
+        'Backspace on line 1: handled by Editor (removes the Block).',
+        'Delete on line 2: handled by Editor (merges with Next).',
+      ] },
+      { id: 'P6', title: 'Soft break in the middle', kind: 'paragraph', html: 'abc<br>def', expect: [
+        'End of “abc” / start of “def”: Delete / ↓ and Backspace / ↑ stay.',
+        'Start of “abc”: Backspace / ↑ leave ↑. End of “def”: Delete / ↓ leave ↓.',
+      ] },
+      { id: 'P7', title: 'Formatted line after a soft break', kind: 'paragraph', html: 'abc<br><b>de</b>f', expect: [
+        'Same as P6. Joining the lines keeps the bold “de”.',
+      ] },
+      { id: 'P8', title: 'Non-editable span inside', kind: 'paragraph', html: 'abc<span contenteditable="false">X</span>def', expect: [
+        'End of “abc” (Delete) or start of “def” (Backspace): the browser removes the whole “X”; stay in the Block.',
+        'Start of “abc” / end of “def”: leave the Block.',
+      ], save: 'Paragraph sanitize has no <code>span</code>: save gives “abcXdef”.' },
+
+      { section: '2. Paragraph — div lines (render only)' },
+      { id: 'P9', title: 'Flat div lines', kind: 'paragraph', html: '<div>abc</div><div>def</div>', expect: [
+        'End of “abc” / start of “def”: Delete / ↓ and Backspace / ↑ stay.',
+        'Start of “abc”: leave ↑. End of “def”: leave ↓.',
+      ], save: P_DIV_SAVE + ' Save gives “abcdef”.' },
+      { id: 'P10', title: 'Bare first line + div (Chrome after Enter)', kind: 'paragraph', html: 'abc<div>def</div>', expect: [
+        'Same as P9.',
+      ], save: P_DIV_SAVE + ' Save gives “abcdef”.' },
+      { id: 'P11', title: 'Nested wrapper div', kind: 'paragraph', html: '<div><div>abc</div><div>def</div></div>', expect: [
+        'Start of the first inner line (“abc”): Backspace / ↑ leave ↑ (not a no-op).',
+        'End of “def”: Delete / ↓ leave ↓. End of “abc”: stay.',
+      ], save: P_DIV_SAVE + ' Save gives “abcdef”.' },
+      { id: 'P12', title: 'Empty div line in the middle', kind: 'paragraph', html: '<div>abc</div><div><br></div><div>def</div>', expect: [
+        'End of “abc”: Delete / ↓ stay. Empty line: Backspace / Delete / arrows stay. Start of “def”: Backspace / ↑ stay.',
+      ], save: P_DIV_SAVE + ' Save gives “abc&lt;br&gt;def”.' },
+      { id: 'P13', title: 'Empty div line at the start and at the end', kind: 'paragraph', html: '<div><br></div><div>abc</div><div><br></div>', expect: [
+        'First empty line: Backspace / ↑ leave ↑ (merge with Previous). Last empty line: Delete / ↓ leave ↓ (merge with Next → empty, abc, |Next block).',
+        'Backspace at |Next block → merge → empty, abc, |Next block.',
+        'Start of “abc”: Backspace / ↑ stay. End of “abc”: Delete / ↓ stay.',
+      ], save: P_DIV_SAVE + ' Save gives “&lt;br&gt;abc&lt;br&gt;”.' },
+      { id: 'P14', title: 'Whitespace text node between div lines', kind: 'paragraph', html: '<div>abc</div>\n<div>def</div>', expect: [
+        'Same as P9: the newline between the divs is not a visible line.',
+      ], save: P_DIV_SAVE + ' Save gives “abcdef”.' },
+
+      { section: '3. Tool with enableLineBreaks' },
+      { id: 'L1', title: 'Trailing single br', kind: 'lineBreaks', html: 'abc<br>', expect: ['Same as P1.'] },
+      { id: 'L2', title: 'Double trailing br', kind: 'lineBreaks', html: 'abc<br><br>', expect: ['Same as P2.'] },
+      { id: 'L3', title: 'Leading br', kind: 'lineBreaks', html: '<br>abc', expect: ['Same as P3.'] },
+      { id: 'L4', title: 'Placeholder br only', kind: 'lineBreaks', html: '<br>', expect: ['Same as P4.'] },
+      { id: 'L5', title: 'Two br only', kind: 'lineBreaks', html: '<br><br>', expect: [
+        'Same as P5: multi-step navigation through two empty lines.',
+      ] },
+      { id: 'L6', title: 'Soft break in the middle', kind: 'lineBreaks', html: 'abc<br>def', expect: ['Same as P6.'] },
+      { id: 'L7', title: 'Formatted line after a soft break', kind: 'lineBreaks', html: 'abc<br><b>de</b>f', expect: ['Same as P7.'] },
+      { id: 'L8', title: 'Non-editable span inside', kind: 'lineBreaks', html: 'abc<span contenteditable="false">X</span>def', expect: [
+        'Same as P8. The span survives save in this Tool.',
+      ] },
+      { id: 'L9', title: 'Flat div lines', kind: 'lineBreaks', html: '<div>abc</div><div>def</div>', expect: [
+        'End of “abc”: Delete / ↓ stay. Start of “def”: Backspace / ↑ stay.',
+        'Start of “abc”: Backspace / ↑ leave ↑. End of “def”: Delete / ↓ leave ↓.',
+      ] },
+      { id: 'L10', title: 'Bare first line + div (Chrome after Enter)', kind: 'lineBreaks', html: 'abc<div>def</div>', expect: ['Same as L9.'] },
+      { id: 'L11', title: 'Nested wrapper div', kind: 'lineBreaks', html: '<div><div>abc</div><div>def</div></div>', expect: [
+        'Start of the first inner line: Backspace / ↑ leave ↑. End of “def”: Delete / ↓ leave ↓. End of “abc”: stay.',
+      ], save: 'The core sanitizer unwraps nested blocks on save: <code>&lt;div&gt;abcdef&lt;/div&gt;</code>.' },
+      { id: 'L12', title: 'Empty div line in the middle', kind: 'lineBreaks', html: '<div>abc</div><div><br></div><div>def</div>', expect: [
+        'End of “abc”: Delete / ↓ stay. Empty line and start of “def”: Backspace / ↑ stay.',
+      ] },
+      { id: 'L13', title: 'Empty div line at the start', kind: 'lineBreaks', html: '<div><br></div><div>abc</div>', expect: [
+        'Empty first line: Backspace / ↑ leave ↑. Start of “abc”: Backspace / ↑ stay.',
+      ] },
+      { id: 'L14', title: 'Empty div line at the end', kind: 'lineBreaks', html: '<div>abc</div><div><br></div>', expect: [
+        'End of “abc”: Delete / ↓ stay. Empty last line: Delete / ↓ leave ↓.',
+      ] },
+      { id: 'L15', title: 'Whitespace text node between div lines', kind: 'lineBreaks', html: '<div>abc</div>\n<div>def</div>', expect: [
+        'Same as L9. Backspace at the start of “def” joins the lines.',
+      ] },
+      { id: 'L16', title: 'Firefox after Enter: div + trailing br', kind: 'lineBreaks', html: '<div>abc</div><br>', expect: [
+        'End of “abc”: ↓ stays (the trailing br is a visible empty line).',
+        'On the trailing br: ↓ leaves ↓ (a second press may be needed); Backspace stays.',
+      ] },
+      { id: 'L17', title: 'Firefox after typing: div + bare last line', kind: 'lineBreaks', html: '<div>abc</div>def', expect: [
+        'End of “abc”: stay. End of “def”: Delete / ↓ leave ↓.',
+      ] },
+      { id: 'L18', title: 'Trailing br inside each div line', kind: 'lineBreaks', html: '<div>abc<br></div><div>def<br></div>', expect: [
+        'The trailing br of a line is not a new line. End of “abc”: stay. End of “def”: leave ↓.',
+      ] },
+
+      { section: '4. Whitespace cases' },
+      { id: 'P15', title: 'Leading space', kind: 'paragraph', html: ' abc', expect: [
+        'Before the space (offset 0): Backspace / ↑ / ← leave ↑ (at the start of the Block).',
+        'After the space, before "a": Backspace removes the space (stays in Block). ↑ / ← leave ↑.',
+        'End of "abc": Delete / ↓ / → leave ↓.',
+      ] },
+      { id: 'P16', title: 'Trailing space', kind: 'paragraph', html: 'abc ', expect: [
+        'Start of "abc": Backspace / ↑ / ← leave ↑.',
+        'End of "abc", before the space: Delete removes the space (stays in Block). ↓ / → leave ↓.',
+        'After the space (at the end): Delete / ↓ / → leave ↓.',
+      ] },
+      { id: 'P17', title: 'Leading and trailing spaces', kind: 'paragraph', html: ' abc ', expect: [
+        'Before leading space: leave ↑. After trailing space: leave ↓.',
+        'Between space and text: Backspace/Delete remove spaces, stay in Block.',
+      ] },
+      { id: 'P18', title: 'Space before br', kind: 'paragraph', html: 'abc <br>def', expect: [
+        'Before the space: Delete removes space, stays. After space / before br: Delete / ↓ stay (moves to "def").',
+        'Start of "def": Backspace / ↑ stay (moves to end of "abc ").',
+      ] },
+      { id: 'P19', title: 'Space after br', kind: 'paragraph', html: 'abc<br> def', expect: [
+        'End of "abc": Delete / ↓ stay (moves to the space before "def").',
+        'Before the space (after br): Backspace / ↑ stay. After space / before "d": Backspace removes space.',
+      ] },
+      { id: 'P20', title: 'Spaces around br', kind: 'paragraph', html: 'abc <br> def', expect: [
+        'Space before br and space after br: Delete / Backspace stay when crossing the br. Remove spaces when adjacent.',
+      ] },
+      { id: 'P21', title: 'Only spaces', kind: 'paragraph', html: '   ', expect: [
+        'Three spaces. At start (offset 0): Backspace / ↑ leave ↑. At end (offset 3): Delete / ↓ leave ↓.',
+        'Middle: Backspace/Delete remove one space, stay in Block.',
+      ] },
+      { id: 'P22', title: 'Spaces with br only', kind: 'paragraph', html: ' <br> ', expect: [
+        'Before leading space: leave ↑. After trailing space: leave ↓.',
+        'Between spaces and br: arrows stay (visible empty line logic, but with spaces).',
+      ] },
+
+      { id: 'L19', title: 'Leading space (lineBreaks)', kind: 'lineBreaks', html: ' abc', expect: ['Same as P15.'] },
+      { id: 'L20', title: 'Trailing space (lineBreaks)', kind: 'lineBreaks', html: 'abc ', expect: ['Same as P16.'] },
+      { id: 'L21', title: 'Space before br (lineBreaks)', kind: 'lineBreaks', html: 'abc <br>def', expect: ['Same as P18.'] },
+      { id: 'L22', title: 'Space after br (lineBreaks)', kind: 'lineBreaks', html: 'abc<br> def', expect: ['Same as P19.'] },
+      { id: 'L23', title: 'Only spaces (lineBreaks)', kind: 'lineBreaks', html: '   ', expect: ['Same as P21.'] },
+      { id: 'L24', title: 'Multiple spaces between words', kind: 'lineBreaks', html: 'abc  def', expect: [
+        'Between the two spaces: Backspace/Delete remove one space at a time, stay in Block.',
+        'Start of "abc": leave ↑. End of "def": leave ↓.',
+      ] },
+
+      { section: '5. Multi-input Block (Quote)' },
+      { id: 'Q1', title: 'Quote text + caption', kind: 'quote', text: 'Quote text', expect: [
+        'End of the text: Delete / ↓ go to the caption. Start of the caption: Backspace / ↑ go to the end of the text.',
+        'Start of the text: leave ↑. End of the caption: leave ↓.',
+      ] },
+      { id: 'Q2', title: 'Quote text with a soft break', kind: 'quote', text: 'First line<br>Second line', expect: [
+        'End of “First line”: ↓ moves to “Second line”, not to the caption.',
+        'End of “Second line”: ↓ goes to the caption.',
+      ] },
+    ];
+
+    const PREV = { type: 'paragraph', data: { text: 'Previous block' } };
+    const NEXT = { type: 'paragraph', data: { text: 'Next block' } };
+
+    const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '\\n');
+
+    const caseBlock = (c) => {
+      if (c.kind === 'quote') {
+        return { type: 'quote', data: { text: c.text, caption: 'Caption', alignment: 'left' } };
+      }
+
+      return { type: c.kind, data: c.kind === 'lineBreaks' ? { text: c.html, case: c.id } : { text: c.html } };
+    };
+
+    const sourceOf = (c) => (c.kind === 'quote' ? c.text : c.html);
 
     /**
-    * Toggle read-only button
-    */
-    const toggleReadOnlyButton = document.getElementById('toggleReadOnlyButton');
-    const readOnlyIndicator = document.getElementById('readonly-state');
+     * Build the grid: one row per case, this branch / expected / CDN next
+     */
+    const casesHolder = document.getElementById('cases');
+    const rows = [];
 
-    /**
-    * Saving example
-    */
-    saveButton.addEventListener('click', function () {
-      editor.save()
-        .then((savedData) => {
-          cPreview.show(savedData, document.getElementById("output"));
-        })
-        .catch((error) => {
-          console.error('Saving error', error);
-        });
+    CASES.forEach((c) => {
+      if (c.section) {
+        const h = document.createElement('div');
+
+        h.className = 'cmp-section';
+        h.textContent = c.section;
+        casesHolder.appendChild(h);
+
+        return;
+      }
+
+      const row = document.createElement('div');
+
+      row.className = 'cmp-row';
+      row.dataset.case = c.id;
+      row.innerHTML =
+        '<div class="cmp-title">' + c.id + '. ' + c.title + '<code>' + escapeHtml(sourceOf(c)) + '</code></div>' +
+        '<div class="cmp-editor cmp-editor--unified" id="ed-left-' + c.id + '"></div>' +
+        '<div class="cmp-expect"><ul>' + c.expect.map((e) => '<li>' + e + '</li>').join('') + '</ul>' +
+          (c.save ? '<div class="cmp-save">Save: ' + c.save + '</div>' : '') + '</div>' +
+        '<div class="cmp-editor" id="ed-right-' + c.id + '"></div>';
+      casesHolder.appendChild(row);
+      rows.push(c);
     });
 
     /**
-    * Toggle read-only example
-    */
-    toggleReadOnlyButton.addEventListener('click', async () => {
-      const readOnlyState = await editor.readOnly.toggle();
+     * Tools shared by both editors
+     */
+    const tools = {
+      lineBreaks: LineBreaksTool,
+      quote: {
+        class: Quote,
+        inlineToolbar: true,
+        config: {
+          quotePlaceholder: 'Enter a quote',
+          captionPlaceholder: 'Quote\'s author',
+        },
+      },
+    };
 
-      readOnlyIndicator.textContent = readOnlyState ? 'On' : 'Off';
+    const clone = (o) => JSON.parse(JSON.stringify(o));
+
+    let editors = [];
+
+    const createEditors = () => {
+      editors = [];
+
+      rows.forEach((c) => {
+        [['left', EditorJSLocal], ['right', EditorJSNext]].forEach(([side, Ctor]) => {
+          const holder = 'ed-' + side + '-' + c.id;
+
+          document.getElementById(holder).innerHTML = '';
+
+          const instance = new Ctor({
+            holder,
+            tools,
+            readOnly: readOnlyOn,
+            autofocus: false,
+            placeholder: '',
+            data: { blocks: clone([PREV, caseBlock(c), NEXT]) },
+          });
+
+          editors.push({ id: c.id, side, instance });
+        });
+      });
+
+      return Promise.all(editors.map((e) => e.instance.isReady));
+    };
+
+    let readOnlyOn = false;
+
+    window.cases = { get editors() { return editors; }, CASES };
+
+    createEditors().then(() => {
+      document.body.dataset.ready = 'true';
+    });
+
+    /**
+     * Saving: saves every editor and shows both columns per case
+     */
+    const saveButton = document.getElementById('saveButton');
+
+    saveButton.addEventListener('click', async () => {
+      const result = {};
+
+      for (const e of editors) {
+        const saved = await e.instance.save();
+        const block = saved.blocks[1];
+
+        result[e.id] = result[e.id] || {};
+        const labels = { left: 'this-branch', right: 'next-cdn' };
+
+        result[e.id][labels[e.side]] = block ? block.data : null;
+      }
+
+      cPreview.show(result, document.getElementById('output'));
+    });
+
+    /**
+     * Toggle read-only example (all editors)
+     */
+    const toggleReadOnlyButton = document.getElementById('toggleReadOnlyButton');
+    const readOnlyIndicator = document.getElementById('readonly-state');
+
+    toggleReadOnlyButton.addEventListener('click', async () => {
+      for (const e of editors) {
+        await e.instance.readOnly.toggle();
+      }
+
+      readOnlyOn = !readOnlyOn;
+      readOnlyIndicator.textContent = readOnlyOn ? 'On' : 'Off';
     });
 
     /**
@@ -411,16 +561,15 @@
     })
 
     /**
-    * Button for enabling the 'Thin' mode
+    * Button for enabling the 'Thin' mode (re-creates all editors)
     */
     const enableThinModeButton = document.getElementById("enableThinModeButton");
 
     enableThinModeButton.addEventListener('click', () => {
-      document.body.classList.toggle("thin-mode")
+      document.body.classList.toggle("thin-mode");
 
-      editor.destroy();
-
-      editor = new EditorJS(editorConfig);
+      editors.forEach((e) => e.instance.destroy());
+      createEditors();
     })
 
     /**
@@ -433,8 +582,6 @@
 
       localStorage.setItem('theme', document.body.classList.contains("dark-mode") ? 'dark' : 'default');
     })
-
-    window.editor = editor;
   </script>
 </body>
 </html>
