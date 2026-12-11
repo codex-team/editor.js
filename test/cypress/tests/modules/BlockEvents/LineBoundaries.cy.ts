@@ -643,10 +643,10 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           .find('.ce-paragraph')
           .then(($para) => {
             /* Strip data-empty attributes for comparison */
-            const html = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
 
             /* Should be exactly: <div><br></div><div>abc</div>Next */
-            expect(html).to.equal('<div><br></div><div>abc</div>Next');
+            expect(mergedHtml).to.equal('<div><br></div><div>abc</div>Next');
           });
 
         /* Verify caret is in the merged paragraph */
@@ -661,7 +661,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
               /* Caret should be somewhere in the merged paragraph */
               expect($para[0].contains(range.startContainer)).to.be.true;
-              
+
               /* Merged paragraph should contain both abc and Next */
               expect($para[0].textContent).to.include('abc');
               expect($para[0].textContent).to.include('Next');
