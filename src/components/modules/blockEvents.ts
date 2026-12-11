@@ -519,16 +519,21 @@ export default class BlockEvents extends Module {
     }
 
     /**
-     * Place caret at the end of the target before merge so the junction is correct
-     * after content is appended. Use Caret.setToBlock (getDeepestNode + Selection.setCursor)
-     * instead of inserting empty text nodes — that would change lastChild and break
-     * paragraph merge's trailing empty-line removal.
+     * Remember the glue offset as the target input's text length before merge.
+     * After the tool appends HTML (and may normalize/replace text nodes), restore
+     * the caret at that offset — the boundary between previous content and merged text.
+     * Avoids setToBlock(END) before merge, which leaves the caret after the appended text.
      */
-    Caret.setToBlock(targetBlock, Caret.positions.END);
+    const glueOffset = targetBlock.lastInput.textContent?.length ?? 0;
 
     BlockManager
       .mergeBlocks(targetBlock, blockToMerge)
       .then(() => {
+        /**
+         * DEFAULT + offset uses getNodeByOffset on currentInput
+         */
+        targetBlock.currentInput = targetBlock.lastInput;
+        Caret.setToBlock(targetBlock, Caret.positions.DEFAULT, glueOffset);
         Toolbar.close();
       });
   }

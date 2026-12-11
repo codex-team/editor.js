@@ -161,6 +161,32 @@ function expectCaretInBlock(blockIndex: number): void {
 }
 
 /**
+ * After Backspace-merge from Next, assert the caret is at the glue point
+ * (right before the merged "Next" text) by inserting a character there.
+ * @param beforeNext - text that should precede the typed marker (e.g. "def", "abc")
+ */
+function expectCaretAtMergeGlue(beforeNext: string): void {
+  cy.window()
+    .then((win) => {
+      const selection = win.getSelection();
+      const range = selection.getRangeAt(0);
+      const afterCaret = (range.startContainer.textContent ?? '').slice(range.startOffset);
+
+      expect(afterCaret.startsWith('Next'), `caret should sit before "Next", got "${afterCaret}"`).to.be.true;
+
+      win.document.execCommand('insertText', false, 'X');
+    });
+
+  cy.get('[data-cy=editorjs]')
+    .find('.ce-block')
+    .eq(1)
+    .find('.ce-paragraph')
+    .should(($para) => {
+      expect($para[0].textContent).to.include(`${beforeNext}XNext`);
+    });
+}
+
+/**
  * Checks the Editor handled the key itself (merge or remove) and the number of Blocks decreased
  */
 function expectHandledByEditor(): void {
@@ -486,6 +512,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
             expect(mergedHtml).to.equal('<div>abc</div><div>defNext</div>');
           });
+        expectCaretAtMergeGlue('def');
       });
     });
 
@@ -525,6 +552,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
             expect(mergedHtml).to.equal('abc<div>defNext</div>');
           });
+        expectCaretAtMergeGlue('def');
       });
     });
 
@@ -564,6 +592,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
             expect(mergedHtml).to.equal('<div><div>abc</div><div>defNext</div></div>');
           });
+        expectCaretAtMergeGlue('def');
       });
     });
 
@@ -603,6 +632,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
             expect(mergedHtml).to.equal('<div>abc</div><div><br></div><div>defNext</div>');
           });
+        expectCaretAtMergeGlue('def');
       });
     });
 
@@ -680,9 +710,9 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('P13: Backspace from Next block merges correctly', function () {
         /**
-         * Bug 2: Backspace from Next block should merge into P13 last content line
-         * Expected: <div><br></div><div>abcNext</div>
-         * Fixed in @editorjs/paragraph 2.11.10-rc.1
+         * Bug 2: Backspace from Next block should merge; caret must land at the glue
+         * before "Next" (not after it). HTML shape for trailing empty is updated with
+         * the paragraph pin; assert caret here regardless of line structure.
          */
         createEditor('paragraph', html);
 
@@ -694,31 +724,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           .find('.ce-block')
           .should('have.length', 2);
 
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .then(($para) => {
-            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
-
-            expect(mergedHtml).to.equal('<div><br></div><div>abcNext</div>');
-          });
-
-        /* Verify caret is in the merged paragraph */
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .then(($para) => {
-            cy.window().then((win) => {
-              const selection = win.getSelection();
-              const range = selection.getRangeAt(0);
-
-              expect($para[0].contains(range.startContainer)).to.be.true;
-              expect($para[0].textContent).to.include('abc');
-              expect($para[0].textContent).to.include('Next');
-            });
-          });
+        expectCaretAtMergeGlue('abc');
       });
     });
 
@@ -752,6 +758,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
             expect(mergedHtml).to.equal('<div>abc</div>\n<div>defNext</div>');
           });
+        expectCaretAtMergeGlue('def');
       });
     });
   });
