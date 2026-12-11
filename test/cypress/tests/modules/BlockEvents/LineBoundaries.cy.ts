@@ -467,6 +467,26 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         press(inText('def', 'end'), 'Delete');
         expectHandledByEditor();
       });
+
+      it('Backspace from Next merges into last line', function () {
+        /**
+         * @editorjs/paragraph 2.11.10-rc.1 appends into the deepest last line div
+         */
+        createEditor('paragraph', html);
+        press(inText('Next', 0), 'Backspace', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .then(($para) => {
+            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+
+            expect(mergedHtml).to.equal('<div>abc</div><div>defNext</div>');
+          });
+      });
     });
 
     describe('P10: bare first line + div (paragraph)', function () {
@@ -488,6 +508,23 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         createEditor('paragraph', html);
         press(inText('def', 'end'), 'Delete');
         expectHandledByEditor();
+      });
+
+      it('Backspace from Next merges into last line', function () {
+        createEditor('paragraph', html);
+        press(inText('Next', 0), 'Backspace', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .then(($para) => {
+            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+
+            expect(mergedHtml).to.equal('abc<div>defNext</div>');
+          });
       });
     });
 
@@ -511,6 +548,23 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         press(inText('def', 'end'), 'Delete');
         expectHandledByEditor();
       });
+
+      it('Backspace from Next merges into deepest last line', function () {
+        createEditor('paragraph', html);
+        press(inText('Next', 0), 'Backspace', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .then(($para) => {
+            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+
+            expect(mergedHtml).to.equal('<div><div>abc</div><div>defNext</div></div>');
+          });
+      });
     });
 
     describe('P12: empty div line in the middle (paragraph)', function () {
@@ -532,6 +586,23 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         createEditor('paragraph', html);
         press(inText('def', 0), 'Backspace');
         expectNative();
+      });
+
+      it('Backspace from Next merges into last line', function () {
+        createEditor('paragraph', html);
+        press(inText('Next', 0), 'Backspace', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .then(($para) => {
+            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+
+            expect(mergedHtml).to.equal('<div>abc</div><div><br></div><div>defNext</div>');
+          });
       });
     });
 
@@ -565,9 +636,9 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       it('P13: Delete on last empty line merges Next block correctly', function () {
         /**
          * Bug 1: Delete from last empty line should merge Next block
-         * Expected: Next block merged → empty line, abc, Next (no empty line between abc and Next)
+         * Expected: trailing empty div removed; Next lands inside last content line
          * Bug was: Caret jumps to before abc, nothing deleted
-         * Fixed by findAllInputs returning real inputs only
+         * Fixed by findAllInputs returning real inputs only + paragraph 2.11.10-rc.1
          */
         createEditor('paragraph', html);
 
@@ -579,28 +650,15 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           .find('.ce-block')
           .should('have.length', 2);
 
-        /* Verify merged block contains both abc and Next */
         cy.get('[data-cy=editorjs]')
           .find('.ce-block')
           .eq(1)
           .find('.ce-paragraph')
-          .should('contain.text', 'abc')
-          .and('contain.text', 'Next');
+          .then(($para) => {
+            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
 
-        /* Verify caret is in merged block near Next content */
-        cy.window().then((win) => {
-          const selection = win.getSelection();
-          const range = selection.getRangeAt(0);
-
-          /* Caret should be in the merged paragraph block */
-          cy.get('[data-cy=editorjs]')
-            .find('.ce-block')
-            .eq(1)
-            .find('.ce-paragraph')
-            .then(($para) => {
-              expect($para[0].contains(range.startContainer)).to.be.true;
-            });
-        });
+            expect(mergedHtml).to.equal('<div><br></div><div>abcNext</div>');
+          });
       });
 
       it('P13: currentInput updated on click (root cause test)', function () {
@@ -622,9 +680,9 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('P13: Backspace from Next block merges correctly', function () {
         /**
-         * Bug 2: Backspace from Next block should merge into P13
-         * Expected: empty, abc, Next (trailing empty div replaced by text node)
-         * Fixed in @editorjs/paragraph 2.11.9
+         * Bug 2: Backspace from Next block should merge into P13 last content line
+         * Expected: <div><br></div><div>abcNext</div>
+         * Fixed in @editorjs/paragraph 2.11.10-rc.1
          */
         createEditor('paragraph', html);
 
@@ -636,17 +694,14 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           .find('.ce-block')
           .should('have.length', 2);
 
-        /* Verify exact merged structure: 2 divs + trailing text */
         cy.get('[data-cy=editorjs]')
           .find('.ce-block')
           .eq(1)
           .find('.ce-paragraph')
           .then(($para) => {
-            /* Strip data-empty attributes for comparison */
             const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
 
-            /* Should be exactly: <div><br></div><div>abc</div>Next */
-            expect(mergedHtml).to.equal('<div><br></div><div>abc</div>Next');
+            expect(mergedHtml).to.equal('<div><br></div><div>abcNext</div>');
           });
 
         /* Verify caret is in the merged paragraph */
@@ -659,10 +714,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
               const selection = win.getSelection();
               const range = selection.getRangeAt(0);
 
-              /* Caret should be somewhere in the merged paragraph */
               expect($para[0].contains(range.startContainer)).to.be.true;
-
-              /* Merged paragraph should contain both abc and Next */
               expect($para[0].textContent).to.include('abc');
               expect($para[0].textContent).to.include('Next');
             });
@@ -683,6 +735,23 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         createEditor('paragraph', html);
         press(inText('def', 0), 'Backspace');
         expectNative();
+      });
+
+      it('Backspace from Next merges into last line', function () {
+        createEditor('paragraph', html);
+        press(inText('Next', 0), 'Backspace', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .then(($para) => {
+            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+
+            expect(mergedHtml).to.equal('<div>abc</div>\n<div>defNext</div>');
+          });
       });
     });
   });
