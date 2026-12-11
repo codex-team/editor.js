@@ -512,13 +512,19 @@ export default class BlockEvents extends Module {
    * @param blockToMerge - what Block we want to merge
    */
   private mergeBlocks(targetBlock: Block, blockToMerge: Block): void {
-    const { BlockManager, Toolbar } = this.Editor;
+    const { BlockManager, Toolbar, Caret } = this.Editor;
 
     if (targetBlock.lastInput === undefined) {
       return;
     }
 
-    caretUtils.focusElement(targetBlock.lastInput, false);
+    /**
+     * Place caret at the end of the target before merge so the junction is correct
+     * after content is appended. Use Caret.setToBlock (getDeepestNode + Selection.setCursor)
+     * instead of inserting empty text nodes — that would change lastChild and break
+     * paragraph merge's trailing empty-line removal.
+     */
+    Caret.setToBlock(targetBlock, Caret.positions.END);
 
     BlockManager
       .mergeBlocks(targetBlock, blockToMerge)
