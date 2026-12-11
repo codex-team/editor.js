@@ -69,7 +69,7 @@ selection | Selection | current Selection |
 
 type | description | 
 -- | -- |
-`Boolean` | `true` if Tool is active, otherwise `false`. Note: if your Tool implements `renderActions()`, returning `true` is required to keep the actions element open when the selection changes. |
+`Boolean` | `true` if Tool is active, otherwise `false`. Note: if your Tool implements `renderActions()`, `checkState()` must return boolean `true` (strict `=== true`) for the actions element to open automatically when the Inline Toolbar is built or rebuilt (e.g. on `selectionchange`). |
 
 ---
 
@@ -89,19 +89,13 @@ type | description |
 -- | -- |
 `HTMLElement` | element that will be added to the Inline Toolbar |
 
-> **Note:** To keep the element returned by `renderActions()` visible when your Tool is active (including after selection updates), make sure `checkState()` returns `true` when the Tool is active and `false` otherwise.
+> **Note:** On every `selectionchange`, the Inline Toolbar is rebuilt. When it is rebuilt, the element returned by `renderActions()` is opened automatically only if `checkState()` returns boolean `true` (strict `=== true`; truthy values like a DOM node won't work).
 
 ```js
-checkState() {
-  const mark = this.api.selection.findParentTag(this.tag);
+checkState(selection) {
+  const mark = this.api.selection.findParentTag('MARK');
 
-  if (mark) {
-    this.showActions(mark);
-  } else {
-    this.hideActions();
-  }
-
-  return !!mark;
+  return Boolean(mark);
 }
 ```
 
