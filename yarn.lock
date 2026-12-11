@@ -552,10 +552,9 @@
   resolved "https://registry.yarnpkg.com/@editorjs/helpers/-/helpers-1.0.0.tgz#4b0e0868e51e2772a73212f4aac5aff553725894"
   integrity sha512-ih4yCm+x+7X9XCn1zxfNous2LQX8ZYMyTHMLdgbyjBf0Opf8GdLxVjdzSjkA+0mUp1tUe3JgWW3FTisYcSnbQA==
 
-"@editorjs/paragraph@2.11.10-rc.1":
-  version "2.11.10-rc.1"
-  resolved "https://registry.yarnpkg.com/@editorjs/paragraph/-/paragraph-2.11.10-rc.1.tgz#fbaf5ff9753e70f386d08ffe4e04875720a18d82"
-  integrity sha512-5RDx6ydTqoVR9/cEBSalqK1LyGUQ8pH8TSs3685/fHMdf1T/oY/cLHQMJkZEOA0Mq2Fw6k3MUJjTAk2HrkHdCw==
+"@editorjs/paragraph@github:editor-js/paragraph#2236d8dbbcd4467542a9a7d5a9c5ff85b46ba7a3":
+  version "2.11.10-rc.2"
+  resolved "https://codeload.github.com/editor-js/paragraph/tar.gz/2236d8dbbcd4467542a9a7d5a9c5ff85b46ba7a3"
   dependencies:
     "@codexteam/icons" "^0.0.4"
 
