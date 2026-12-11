@@ -665,10 +665,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('P13: Delete on last empty line merges Next block correctly', function () {
         /**
-         * Bug 1: Delete from last empty line should merge Next block
-         * Expected: trailing empty div removed; Next lands inside last content line
-         * Bug was: Caret jumps to before abc, nothing deleted
-         * Fixed by findAllInputs returning real inputs only + paragraph 2.11.10-rc.1
+         * Bug 1: Delete from last empty line should merge Next block.
+         * @editorjs/paragraph 2.11.10-rc.2 puts merged text INTO the trailing empty line.
          */
         createEditor('paragraph', html);
 
@@ -687,7 +685,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           .then(($para) => {
             const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
 
-            expect(mergedHtml).to.equal('<div><br></div><div>abcNext</div>');
+            expect(mergedHtml).to.equal('<div><br></div><div>abc</div><div>Next</div>');
           });
       });
 
@@ -710,9 +708,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('P13: Backspace from Next block merges correctly', function () {
         /**
-         * Bug 2: Backspace from Next block should merge; caret must land at the glue
-         * before "Next" (not after it). HTML shape for trailing empty is updated with
-         * the paragraph pin; assert caret here regardless of line structure.
+         * Bug 2: Backspace from Next block should merge into the trailing empty line
+         * (@editorjs/paragraph 2.11.10-rc.2). Caret must land at the glue before "Next".
          */
         createEditor('paragraph', html);
 
@@ -723,6 +720,16 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         cy.get('[data-cy=editorjs]')
           .find('.ce-block')
           .should('have.length', 2);
+
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .then(($para) => {
+            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+
+            expect(mergedHtml).to.equal('<div><br></div><div>abc</div><div>Next</div>');
+          });
 
         expectCaretAtMergeGlue('abc');
       });
