@@ -520,22 +520,42 @@ export default class BlockEvents extends Module {
     }
 
     /**
-     * Remember the glue offset via Dom.getContentLength before merge (handles
-     * contenteditable text and native input/textarea value). After the tool
-     * appends HTML (and may normalize/replace text nodes), restore the caret at
-     * that offset — the boundary between previous content and merged text.
-     * Avoids setToBlock(END) before merge, which leaves the caret after the appended text.
+     * Remember a line-aware glue offset before merge: visible text length plus one
+     * per visual line break before the last line. After the tool joins nextFirst into
+     * prevLast, the same offset resolves to the caret inside the glued line (after
+     * prevLast, before nextFirst) — whether that boundary is a soft `<br>`, a div-line
+     * edge, or adjacent text in one line. Plain getContentLength cannot disambiguate
+     * those cases (P2 vs Delete-into-leading-br both have textOffset 3).
      */
-    const glueOffset = $.getContentLength(targetBlock.lastInput);
+    const glueOffset = $.getMergeGlueOffset(targetBlock.lastInput);
 
     BlockManager
       .mergeBlocks(targetBlock, blockToMerge)
       .then(() => {
-        /**
-         * DEFAULT + offset uses getNodeByOffset on currentInput
-         */
         targetBlock.currentInput = targetBlock.lastInput;
-        Caret.setToBlock(targetBlock, Caret.positions.DEFAULT, glueOffset);
+
+        const input = targetBlock.lastInput;
+
+        if (input === undefined) {
+          Toolbar.close();
+
+          return;
+        }
+
+        const { node, offset } = $.getNodeByLineAwareOffset(input, glueOffset);
+
+        if (node !== null) {
+          Caret.set(node as HTMLElement, offset);
+        } else {
+          Caret.setToBlock(targetBlock, Caret.positions.END);
+        }
+
+        /**
+         * Keep BlockManager current block in sync (same as setToBlock)
+         */
+        BlockManager.setCurrentBlockByChildNode(targetBlock.holder);
+        targetBlock.currentInput = input;
+
         Toolbar.close();
       });
   }
