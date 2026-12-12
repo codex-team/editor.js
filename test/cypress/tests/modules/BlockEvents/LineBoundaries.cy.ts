@@ -1073,6 +1073,36 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           after: 'abc',
           sameLine: true,
         },
+        {
+          title: 'soft break inside one div — a merges, b stays',
+          first: 'xyz',
+          second: '<div>a<br>b</div>',
+          expectedFirst: 'xyza',
+          expectedSecond: '<div>b</div>',
+          before: 'xyz',
+          after: 'a',
+          sameLine: true,
+        },
+        {
+          title: 'soft break inside first div then another div',
+          first: 'xyz',
+          second: '<div>a<br>b</div><div>c</div>',
+          expectedFirst: 'xyza',
+          expectedSecond: '<div>b</div><div>c</div>',
+          before: 'xyz',
+          after: 'a',
+          sameLine: true,
+        },
+        {
+          title: 'terminator br nested in inline tag',
+          first: 'xyz',
+          second: '<b>ab<br>c</b>d',
+          expectedFirst: 'xyzab',
+          expectedSecond: '<b>c</b>d',
+          before: 'xyz',
+          after: 'ab',
+          sameLine: true,
+        },
       ];
 
       cases.forEach(({ title, first, second, expectedFirst, expectedSecond, before, after, sameLine }) => {

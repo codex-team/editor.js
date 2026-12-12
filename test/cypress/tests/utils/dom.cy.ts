@@ -141,4 +141,46 @@ describe('Dom line-aware offsets', function () {
     expect(wrap.innerHTML).to.equal('abc');
     expect(root.innerHTML).to.equal('<b>de</b>f');
   });
+
+  it('extractVisualLinesPrefix cuts before terminator br inside a shared div', function () {
+    const root = document.createElement('div');
+
+    root.innerHTML = '<div>a<br>b</div>';
+
+    const fragment = extractVisualLinesPrefix(root, 1);
+    const wrap = document.createElement('div');
+
+    wrap.appendChild(fragment);
+
+    expect(wrap.innerHTML).to.equal('<div>a</div>');
+    expect(root.innerHTML).to.equal('<div>b</div>');
+  });
+
+  it('extractVisualLinesPrefix cuts first soft-break line before a following div', function () {
+    const root = document.createElement('div');
+
+    root.innerHTML = '<div>a<br>b</div><div>c</div>';
+
+    const fragment = extractVisualLinesPrefix(root, 1);
+    const wrap = document.createElement('div');
+
+    wrap.appendChild(fragment);
+
+    expect(wrap.innerHTML).to.equal('<div>a</div>');
+    expect(root.innerHTML).to.equal('<div>b</div><div>c</div>');
+  });
+
+  it('extractVisualLinesPrefix drops terminator br nested in an inline tag', function () {
+    const root = document.createElement('div');
+
+    root.innerHTML = '<b>ab<br>c</b>d';
+
+    const fragment = extractVisualLinesPrefix(root, 1);
+    const wrap = document.createElement('div');
+
+    wrap.appendChild(fragment);
+
+    expect(wrap.innerHTML).to.equal('<b>ab</b>');
+    expect(root.innerHTML).to.equal('<b>c</b>d');
+  });
 });
