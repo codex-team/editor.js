@@ -2095,5 +2095,90 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           });
       });
     });
+
+    describe('Quote-like Backspace/Delete asymmetry via conversionConfig', function () {
+      /**
+       * For now we allow Delete in the previous block to merge a non-mergeable next block
+       * (no merge()) through conversionConfig, because that is the more expected behaviour
+       * for the user and the conversion config makes it technically possible. Alternatively,
+       * Delete could skip the merge when the next block has no merge() and just move the
+       * caret, mirroring Backspace.
+       */
+      it('Backspace at start of paragraph after quote-like only moves the caret', function () {
+        cy.createEditor({
+          tools: {
+            severalInputs: ToolWithSeveralInputs,
+          },
+          data: {
+            blocks: [
+              {
+                type: 'severalInputs',
+                data: { text: 'Quote text',
+                  caption: 'Caption' },
+              },
+              {
+                type: 'paragraph',
+                data: { text: 'After' },
+              },
+            ],
+          },
+        });
+
+        press(inText('After', 0), 'Backspace', 1);
+
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('[data-cy=several-inputs-caption]')
+          .should(($el) => {
+            expect(cleanHtml($el)).to.equal('Caption');
+          });
+        cy.window()
+          .then((win) => {
+            const selection = win.getSelection();
+            const range = selection.getRangeAt(0);
+            const text = range.startContainer.textContent ?? '';
+            const beforeCaret = text.slice(0, range.startOffset);
+
+            expect(beforeCaret.endsWith('Caption')).to.be.true;
+          });
+      });
+
+      it('Delete at end of paragraph before quote-like merges via conversionConfig', function () {
+        cy.createEditor({
+          tools: {
+            severalInputs: ToolWithSeveralInputs,
+          },
+          data: {
+            blocks: [
+              {
+                type: 'paragraph',
+                data: { text: 'Before' },
+              },
+              {
+                type: 'severalInputs',
+                data: { text: 'Quote text',
+                  caption: 'Caption' },
+              },
+            ],
+          },
+        });
+
+        press(inText('Before', 'end'), 'Delete', 0);
+
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 1);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-paragraph')
+          .should(($para) => {
+            const html = cleanHtml($para);
+
+            expect(html).to.include('Before');
+            expect(html).to.include('Quote text');
+          });
+      });
+    });
   });
 });
