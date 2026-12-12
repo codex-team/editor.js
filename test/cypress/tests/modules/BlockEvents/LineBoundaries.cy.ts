@@ -483,6 +483,26 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectHandledByEditor();
       });
 
+      it('Backspace from Next keeps one empty line (<br>Next)', function () {
+        /**
+         * Multi-line empty previous must merge (not delete-as-empty). Paragraph
+         * merge strips one terminator <br> and keeps the other → <br>Next.
+         */
+        createEditor('paragraph', html);
+        press(inText('Next', 0), 'Backspace', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .should(($para) => {
+            expect(cleanHtml($para)).to.equal('<br>Next');
+          });
+        expectCaretAtMergeGlue('', 'Next');
+      });
+
       /**
        * Chained navigation tests verify the user repro scenario where navigating
        * from a neighboring block into P5 and continuing to navigate stays within
