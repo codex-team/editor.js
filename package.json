@@ -74,7 +74,6 @@
     "codex-tooltip": "^1.0.5"
   },
   "resolutions": {
-    "eslint-plugin-jsdoc": "50.6.2",
-    "@editorjs/paragraph": "github:editor-js/paragraph#48db2f6c1c86cba9d6a346a0f314b22d57e53070"
+    "eslint-plugin-jsdoc": "50.6.2"
   }
 }
