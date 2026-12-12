@@ -594,30 +594,7 @@ export default class Dom {
 
       lastTextNode = node;
 
-      /**
-       * Strictly inside this text node
-       */
-      if (currentOffset + nodeLength > totalOffset) {
-        break;
-      }
-
-      /**
-       * Exactly at the boundary after this node.
-       * If the next text lives under a different parent (e.g. merged into another
-       * line element), prefer its start so typing inserts into the merged fragment.
-       * Same-parent adjacent text nodes keep the end-of-previous position — that
-       * matches existing glue-caret expectations and inserts between them equally.
-       */
-      if (currentOffset + nodeLength === totalOffset) {
-        const next = walker.nextNode();
-
-        if (next !== null && next.parentNode !== lastTextNode.parentNode) {
-          return {
-            node: next,
-            offset: 0,
-          };
-        }
-
+      if (currentOffset + nodeLength >= totalOffset) {
         break;
       }
 
