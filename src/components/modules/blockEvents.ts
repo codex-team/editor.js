@@ -390,9 +390,11 @@ export default class BlockEvents extends Module {
     }
 
     /**
-     * If prev Block is empty, it should be removed just like a character
+     * If prev Block is empty, it should be removed just like a character.
+     * Exception: more than one visual line (e.g. `<br><br>` / P5) — merge instead so
+     * the tool can keep one empty line (`<br>Next`), matching paragraph merge glue.
      */
-    if (previousBlock.isEmpty) {
+    if (previousBlock.isEmpty && !this.blockHasMultipleVisualLines(previousBlock)) {
       BlockManager.removeBlock(previousBlock);
 
       return;
@@ -474,9 +476,10 @@ export default class BlockEvents extends Module {
     }
 
     /**
-     * If next Block is empty, it should be removed just like a character
+     * If next Block is empty, it should be removed just like a character.
+     * Multi-line empty (P5) falls through to first-line-only merge instead.
      */
-    if (nextBlock.isEmpty) {
+    if (nextBlock.isEmpty && !this.blockHasMultipleVisualLines(nextBlock)) {
       BlockManager.removeBlock(nextBlock);
 
       return;
@@ -510,6 +513,22 @@ export default class BlockEvents extends Module {
     } else {
       Caret.setToBlock(nextBlock, Caret.positions.START);
     }
+  }
+
+  /**
+   * True when the block's contenteditable has more than one visual line.
+   * Used so `<br><br>` (P5) is not deleted as a single empty placeholder.
+   *
+   * @param block - block to inspect
+   */
+  private blockHasMultipleVisualLines(block: Block): boolean {
+    const input = block.lastInput ?? block.firstInput;
+
+    if (input === undefined || $.isNativeInput(input)) {
+      return false;
+    }
+
+    return $.getVisualLines(input as HTMLElement).length > 1;
   }
 
   /**
