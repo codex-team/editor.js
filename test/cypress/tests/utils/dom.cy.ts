@@ -66,4 +66,46 @@ describe('Dom line-aware offsets', function () {
     expect(result.node).to.equal(first);
     expect(result.offset).to.equal(3);
   });
+
+  it('extractVisualLinesPrefix pulls the first div line and leaves the rest', function () {
+    const root = document.createElement('div');
+
+    root.innerHTML = '<div>abc</div><div>def</div>';
+
+    const fragment = $.extractVisualLinesPrefix(root, 1);
+    const wrap = document.createElement('div');
+
+    wrap.appendChild(fragment);
+
+    expect(wrap.innerHTML).to.equal('<div>abc</div>');
+    expect(root.innerHTML).to.equal('<div>def</div>');
+  });
+
+  it('extractVisualLinesPrefix cuts before a bare following div line', function () {
+    const root = document.createElement('div');
+
+    root.innerHTML = 'abc<div>def</div>';
+
+    const fragment = $.extractVisualLinesPrefix(root, 1);
+    const wrap = document.createElement('div');
+
+    wrap.appendChild(fragment);
+
+    expect(wrap.innerHTML).to.equal('abc');
+    expect(root.innerHTML).to.equal('<div>def</div>');
+  });
+
+  it('extractVisualLinesPrefix removes a leading empty br line only', function () {
+    const root = document.createElement('div');
+
+    root.innerHTML = '<br>abc';
+
+    const fragment = $.extractVisualLinesPrefix(root, 1);
+    const wrap = document.createElement('div');
+
+    wrap.appendChild(fragment);
+
+    expect(wrap.innerHTML).to.equal('<br>');
+    expect(root.innerHTML).to.equal('abc');
+  });
 });
