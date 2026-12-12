@@ -613,6 +613,71 @@ export default class Dom {
   }
 
   /**
+   * Node to cut before when extracting every visual line that precedes `line`
+   * (innermost block line-box, else the line's first text / caret target).
+   * @param root - contenteditable root
+   * @param line - the first line that must stay in `root`
+   */
+  public static getVisualLineCutNode(root: HTMLElement, line: DomVisualLine): Node | null {
+    const anchor = line.textNodes.length > 0 ? line.textNodes[0].node : line.caretTarget;
+
+    if (anchor === null || !root.contains(anchor)) {
+      return null;
+    }
+
+    /**
+     * Prefer the innermost block wrapper (Chrome Enter `<div>` line) so extractContents
+     * does not pull an empty shell of that line into the fragment.
+     */
+    let node: Node | null = anchor.nodeType === Node.TEXT_NODE ? anchor.parentNode : anchor;
+
+    while (node !== null && node !== root) {
+      if (node.nodeType === Node.ELEMENT_NODE && Dom.isBlockElement(node as HTMLElement)) {
+        return node;
+      }
+
+      node = node.parentNode;
+    }
+
+    return anchor;
+  }
+
+  /**
+   * Extract the first `count` visual lines from a contenteditable into a fragment
+   * (same Range.extractContents idea as Enter-split). Remaining lines stay in `root`.
+   * @param root - contenteditable
+   * @param count - how many leading visual lines to remove (usually 1)
+   */
+  public static extractVisualLinesPrefix(root: HTMLElement, count: number): DocumentFragment {
+    const lines = Dom.getVisualLines(root);
+
+    if (count <= 0 || lines.length === 0) {
+      return document.createDocumentFragment();
+    }
+
+    if (count >= lines.length) {
+      const range = document.createRange();
+
+      range.selectNodeContents(root);
+
+      return range.extractContents();
+    }
+
+    const cutNode = Dom.getVisualLineCutNode(root, lines[count]);
+
+    if (cutNode === null) {
+      return document.createDocumentFragment();
+    }
+
+    const range = document.createRange();
+
+    range.selectNodeContents(root);
+    range.setEndBefore(cutNode);
+
+    return range.extractContents();
+  }
+
+  /**
    * Return array of names of block html elements
    * @returns {string[]}
    */

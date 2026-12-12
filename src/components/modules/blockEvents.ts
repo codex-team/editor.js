@@ -500,7 +500,13 @@ export default class BlockEvents extends Module {
      * Otherwise, just navigate to the next block
      */
     if (bothBlocksMergeable) {
-      this.mergeBlocks(currentBlock, nextBlock);
+      /**
+       * Delete merges only the first visual line of the next block when it has more
+       * than one line; the rest stays in the next block. Backspace still merges whole.
+       */
+      this.mergeBlocks(currentBlock, nextBlock, {
+        firstLineOnly: true,
+      });
     } else {
       Caret.setToBlock(nextBlock, Caret.positions.START);
     }
@@ -511,8 +517,9 @@ export default class BlockEvents extends Module {
    *
    * @param targetBlock - to which Block we want to merge
    * @param blockToMerge - what Block we want to merge
+   * @param options - firstLineOnly: Delete path pulls only the next block's first visual line
    */
-  private mergeBlocks(targetBlock: Block, blockToMerge: Block): void {
+  private mergeBlocks(targetBlock: Block, blockToMerge: Block, options: { firstLineOnly?: boolean } = {}): void {
     const { BlockManager, Toolbar, Caret } = this.Editor;
 
     if (targetBlock.lastInput === undefined) {
@@ -529,8 +536,11 @@ export default class BlockEvents extends Module {
      */
     const glueOffset = $.getMergeGlueOffset(targetBlock.lastInput);
 
-    BlockManager
-      .mergeBlocks(targetBlock, blockToMerge)
+    const mergePromise = options.firstLineOnly === true
+      ? BlockManager.mergeFirstVisualLine(targetBlock, blockToMerge)
+      : BlockManager.mergeBlocks(targetBlock, blockToMerge);
+
+    mergePromise
       .then(() => {
         targetBlock.currentInput = targetBlock.lastInput;
 
