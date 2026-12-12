@@ -567,7 +567,8 @@ export default class BlockManager extends Module {
     /**
      * Must go through Tool save() (same as whole-block merge via block.data), not raw
      * innerHTML: paragraph sanitize allows only `br`, so un-normalized `<div>` lines
-     * would collapse (P9/S1 → abcded). Empty fragments stay `{ text: '' }`.
+     * would collapse (e.g. `<div>abc</div><div>def</div>` → `abcdef`). Empty fragments
+     * stay `{ text: '' }`.
      */
     const fragmentData: BlockToolData = $.isEmpty(wrapper)
       ? { text: '' }

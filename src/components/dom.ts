@@ -183,8 +183,8 @@ export default class Dom {
    * moved in PR #1123) because that caused stale currentInput: inputIndex tracked lines,
    * but nothing updated it on caret moves inside one contenteditable (focus listeners
    * attached to non-focusable inner divs, mousedown before selection moves, selectionchange
-   * doesn't touch currentInput, arrows update after 20ms delay). This broke P13: Delete on
-   * the last empty line jumped to |abc instead of merging the Next block.
+   * doesn't touch currentInput, arrows update after 20ms delay). Broke Delete on a last
+   * empty line of e.g. `<div>abc</div><div><br></div>` (jumped to |abc instead of merging).
    *
    * @param holder - element where to find inputs
    */

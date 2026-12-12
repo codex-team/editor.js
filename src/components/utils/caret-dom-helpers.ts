@@ -143,7 +143,7 @@ export function getNodeByLineAwareOffset(root: Node, totalOffset: number): { nod
  * Line breaks come from:
  * - `<br>` that starts a new visible line (a lone trailing `<br>` terminator is ignored)
  * - boundaries between block-level line elements (and bare inline runs next to them)
- * Collapsed whitespace-only text between blocks (e.g. `"\n"` in P14) is not a line.
+ * Collapsed whitespace-only text between blocks (e.g. `"\n"` between div lines) is not a line.
  * @param root - contenteditable element
  */
 export function getVisualLines(root: HTMLElement): Array<DomVisualLine> {
