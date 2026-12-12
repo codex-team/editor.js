@@ -1098,11 +1098,11 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         });
       });
 
-        it('Delete at end of text should move to Next (lineBreaksTool merges differently)', function () {
-          createEditor('lineBreaksTool', html);
-          press(inText('abc', 'end'), 'Delete');
-          expectCaretInBlock(2);
-        });
+      it('Delete at end of text should move to Next (lineBreaksTool merges differently)', function () {
+        createEditor('lineBreaksTool', html);
+        press(inText('abc', 'end'), 'Delete');
+        expectCaretInBlock(2);
+      });
     });
 
     describe('L2: double trailing br (lineBreaksTool)', function () {
@@ -1521,7 +1521,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Delete at offset 4 (after space) is handled by Editor', function () {
         createEditor('paragraph', html);
-        const point = (el) => [el.firstChild, 4];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
 
         press(point, 'Delete');
         expectHandledByEditor();
@@ -1533,7 +1533,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Backspace at offset 0 is handled by Editor', function () {
         createEditor('paragraph', html);
-        const point = (el) => [el.firstChild, 0];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
 
         press(point, 'Backspace');
         expectHandledByEditor();
@@ -1541,7 +1541,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Delete at end (offset 5) is handled by Editor', function () {
         createEditor('paragraph', html);
-        const point = (el) => [el.firstChild, 5];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 5];
 
         press(point, 'Delete');
         expectHandledByEditor();
@@ -1549,7 +1549,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Backspace after leading space removes space', function () {
         createEditor('paragraph', html);
-        const point = (el) => [el.firstChild, 1];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
 
         press(point, 'Backspace');
         expectNative();
@@ -1579,7 +1579,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('ArrowDown after space (before br) stays native', function () {
         createEditor('paragraph', html);
-        const point = (el) => {
+        const point = (el: HTMLElement): [Node, number] => {
           const textNode = Array.from(el.childNodes).find((n) => n.textContent === 'abc ');
 
           return [textNode, 4];
@@ -1607,7 +1607,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('ArrowUp before space (after br) stays native', function () {
         createEditor('paragraph', html);
-        const point = (el) => {
+        const point = (el: HTMLElement): [Node, number] => {
           const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
           const secondText = textNodes.find((n) => n.textContent === ' def');
 
@@ -1640,7 +1640,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Backspace at start (offset 0) is handled by Editor', function () {
         createEditor('paragraph', html);
-        const point = (el) => [el.firstChild, 0];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
 
         press(point, 'Backspace');
         expectHandledByEditor();
@@ -1648,7 +1648,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Delete at end (offset 3) is handled by Editor', function () {
         createEditor('paragraph', html);
-        const point = (el) => [el.firstChild, 3];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
 
         press(point, 'Delete');
         expectHandledByEditor();
@@ -1656,7 +1656,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('ArrowUp at start moves to Previous', function () {
         createEditor('paragraph', html);
-        const point = (el) => [el.firstChild, 0];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
 
         press(point, 'ArrowUp');
         expectCaretInBlock(0);
@@ -1664,7 +1664,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('ArrowDown at end moves to Next', function () {
         createEditor('paragraph', html);
-        const point = (el) => [el.firstChild, 3];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
 
         press(point, 'ArrowDown');
         expectCaretInBlock(2);
@@ -1672,7 +1672,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Backspace in middle (offset 1) stays native', function () {
         createEditor('paragraph', html);
-        const point = (el) => [el.firstChild, 1];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
 
         press(point, 'Backspace');
         expectNative();
@@ -1684,7 +1684,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Backspace at offset 0 is handled by Editor', function () {
         createEditor('paragraph', html);
-        const point = (el) => [el.firstChild, 0];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
 
         press(point, 'Backspace');
         expectHandledByEditor();
@@ -1692,7 +1692,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Delete at end is handled by Editor', function () {
         createEditor('paragraph', html);
-        const point = (el) => {
+        const point = (el: HTMLElement): [Node, number] => {
           const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
           const secondText = textNodes[1];
 
@@ -1705,7 +1705,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('ArrowDown before br stays native', function () {
         createEditor('paragraph', html);
-        const point = (el) => [el.firstChild, 1];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
 
         press(point, 'ArrowDown');
         expectNative();
@@ -1713,7 +1713,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('ArrowUp after br stays native', function () {
         createEditor('paragraph', html);
-        const point = (el) => {
+        const point = (el: HTMLElement): [Node, number] => {
           const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
           const secondText = textNodes[1];
 
@@ -1730,7 +1730,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Backspace at offset 0 moves to Previous', function () {
         createEditor('lineBreaksTool', html);
-        const point = (el) => [el.firstChild, 0];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
 
         press(point, 'Backspace');
         expectCaretInBlock(0);
@@ -1754,7 +1754,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Delete at end moves to Next', function () {
         createEditor('lineBreaksTool', html);
-        const point = (el) => [el.firstChild, 4];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
 
         press(point, 'Delete');
         expectCaretInBlock(2);
@@ -1798,7 +1798,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Backspace at start moves to Previous', function () {
         createEditor('lineBreaksTool', html);
-        const point = (el) => [el.firstChild, 0];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
 
         press(point, 'Backspace');
         expectCaretInBlock(0);
@@ -1806,7 +1806,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Delete at end moves to Next', function () {
         createEditor('lineBreaksTool', html);
-        const point = (el) => [el.firstChild, 3];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
 
         press(point, 'Delete');
         expectCaretInBlock(2);
@@ -1830,7 +1830,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Backspace between two spaces stays native', function () {
         createEditor('lineBreaksTool', html);
-        const point = (el) => [el.firstChild, 4];
+        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
 
         press(point, 'Backspace');
         expectNative();
