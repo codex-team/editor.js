@@ -161,28 +161,82 @@ function expectCaretInBlock(blockIndex: number): void {
 }
 
 /**
- * After Backspace-merge from Next, assert the caret is at the glue point
- * (right before the merged "Next" text) by inserting a character there.
- * @param beforeNext - text that should precede the typed marker (e.g. "def", "abc")
+ * After a merge, assert the caret is at the glue point by inserting a character.
+ * @param beforeMerged - text that should precede the typed marker (e.g. "def", "xyz")
+ * @param mergedText - fragment expected after the glue (default "Next")
+ * @param blockIndex - block that holds the merge result
  */
-function expectCaretAtMergeGlue(beforeNext: string): void {
+function expectCaretAtMergeGlue(beforeMerged: string, mergedText = 'Next', blockIndex = 1): void {
   cy.window()
     .then((win) => {
       const selection = win.getSelection();
       const range = selection.getRangeAt(0);
       const afterCaret = (range.startContainer.textContent ?? '').slice(range.startOffset);
 
-      expect(afterCaret.startsWith('Next'), `caret should sit before "Next", got "${afterCaret}"`).to.be.true;
+      expect(
+        afterCaret.startsWith(mergedText),
+        `caret should sit before "${mergedText}", got "${afterCaret}"`
+      ).to.be.true;
 
       win.document.execCommand('insertText', false, 'X');
     });
 
   cy.get('[data-cy=editorjs]')
     .find('.ce-block')
+    .eq(blockIndex)
+    .find('[contenteditable=true]')
+    .should(($el) => {
+      /**
+       * Ignore whitespace-only text nodes between line wrappers (e.g. "\n" in P14)
+       */
+      const compact = ($el[0].textContent ?? '').replace(/\n/g, '');
+
+      expect(compact).to.include(`${beforeMerged}X${mergedText}`);
+    });
+}
+
+/**
+ * Strip data-empty noise from a block's contenteditable HTML
+ * @param $el - jQuery-wrapped contenteditable
+ */
+function cleanHtml($el: JQuery<HTMLElement>): string {
+  return $el[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+}
+
+/**
+ * Two-block editor for Delete-at-end / Backspace-from-start merge mirrors
+ * @param firstHtml - first paragraph HTML
+ * @param secondHtml - second paragraph HTML
+ */
+function createTwoBlockEditor(firstHtml: string, secondHtml: string): void {
+  cy.createEditor({
+    data: {
+      blocks: [
+        {
+          type: 'paragraph',
+          data: { text: firstHtml },
+        },
+        {
+          type: 'paragraph',
+          data: { text: secondHtml },
+        },
+      ],
+    },
+  });
+
+  cy.get('[data-cy=editorjs]')
+    .find('.ce-block')
+    .eq(0)
+    .find('[contenteditable=true]')
+    .should(($el) => {
+      expect(cleanHtml($el)).to.eq(firstHtml);
+    });
+  cy.get('[data-cy=editorjs]')
+    .find('.ce-block')
     .eq(1)
-    .find('.ce-paragraph')
-    .should(($para) => {
-      expect($para[0].textContent).to.include(`${beforeNext}XNext`);
+    .find('[contenteditable=true]')
+    .should(($el) => {
+      expect(cleanHtml($el)).to.eq(secondHtml);
     });
 }
 
@@ -213,6 +267,22 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         press(inText('abc', 'end'), 'Delete');
         expectHandledByEditor();
       });
+
+      it('Backspace from Next removes trailing br and glues caret after abc', function () {
+        createEditor('paragraph', html);
+        press(inText('Next', 0), 'Backspace', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .should(($para) => {
+            expect(cleanHtml($para)).to.equal('abcNext');
+          });
+        expectCaretAtMergeGlue('abc');
+      });
     });
 
     describe('two <br> at the end (a visible empty line)', function () {
@@ -240,6 +310,22 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         createEditor('paragraph', html);
         press(inElement('', 2), 'ArrowUp');
         expectNative();
+      });
+
+      it('Backspace from Next fills the empty line with caret before Next', function () {
+        createEditor('paragraph', html);
+        press(inText('Next', 0), 'Backspace', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('.ce-paragraph')
+          .should(($para) => {
+            expect(cleanHtml($para)).to.equal('abc<br>Next');
+          });
+        expectCaretAtMergeGlue('abc');
       });
     });
 
@@ -766,6 +852,236 @@ describe('Caret at the boundaries of an input with line breaks', function () {
             expect(mergedHtml).to.equal('<div>abc</div>\n<div>defNext</div>');
           });
         expectCaretAtMergeGlue('def');
+      });
+    });
+
+    describe('Trailing empty line: Backspace from Next fills deepest empty line', function () {
+      /**
+       * Paragraph 55c19f7d clears the deepest last visually-empty line and appends into it.
+       */
+      const cases: Array<{ title: string; html: string; expected: string }> = [
+        {
+          title: 'flat trailing empty',
+          html: '<div>abc</div><div><br></div>',
+          expected: '<div>abc</div><div>Next</div>',
+        },
+        {
+          title: 'bare first line + trailing empty',
+          html: 'abc<div><br></div>',
+          expected: 'abc<div>Next</div>',
+        },
+        {
+          title: 'nested wrapper + trailing empty',
+          html: '<div><div>abc</div><div><br></div></div>',
+          expected: '<div><div>abc</div><div>Next</div></div>',
+        },
+        {
+          title: 'whitespace text node before trailing empty',
+          html: '<div>abc</div>\n<div><br></div>',
+          expected: '<div>abc</div>\n<div>Next</div>',
+        },
+        {
+          title: 'two trailing empty lines — only the last is filled',
+          html: '<div>abc</div><div><br></div><div><br></div>',
+          expected: '<div>abc</div><div><br></div><div>Next</div>',
+        },
+      ];
+
+      cases.forEach(({ title, html, expected }) => {
+        it(`Backspace from Next: ${title}`, function () {
+          createEditor('paragraph', html);
+          press(inText('Next', 0), 'Backspace', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .should(($para) => {
+              expect(cleanHtml($para)).to.equal(expected);
+            });
+          expectCaretAtMergeGlue('abc');
+        });
+      });
+    });
+
+    describe('Merge: Delete at end of first block (line-glue mirrors)', function () {
+      /**
+       * Mirror of Backspace-from-Next: Delete at END of the first block when the next
+       * block starts with an empty line / multi-line content. Caret must sit after
+       * prevLast inside the glued line.
+       *
+       * Note: BlockManager sanitizes blockToMerge with paragraph.sanitize ({ br: true })
+       * before merge, so next-block <div> lines are unwrapped to text/<br> in this path.
+       * Paragraph.merge() alone (unit) would keep divs; these expects are the Editor path.
+       *
+       * sameLine: nextFirst joins the same visual line → caret before nextFirst text.
+       * newLine: nextFirst stays on a following line → caret at end of prevLast text.
+       */
+      const cases: Array<{
+        title: string;
+        first: string;
+        second: string;
+        expected: string;
+        before: string;
+        after: string;
+        sameLine: boolean;
+      }> = [
+        {
+          title: 'leading br',
+          first: 'xyz',
+          second: '<br>abc',
+          expected: 'xyz<br>abc',
+          before: 'xyz',
+          after: 'abc',
+          sameLine: false,
+        },
+        {
+          title: 'double leading br',
+          first: 'xyz',
+          second: '<br><br>abc',
+          expected: 'xyz<br><br>abc',
+          before: 'xyz',
+          after: 'abc',
+          sameLine: false,
+        },
+        {
+          title: 'empty div line then abc (sanitized to br+abc)',
+          first: 'xyz',
+          second: '<div><br></div><div>abc</div>',
+          expected: 'xyz<br>abc',
+          before: 'xyz',
+          after: 'abc',
+          sameLine: false,
+        },
+        {
+          title: 'flat div lines (sanitized to plain text)',
+          first: 'xyz',
+          second: '<div>abc</div><div>def</div>',
+          expected: 'xyzabcdef',
+          before: 'xyz',
+          after: 'abc',
+          sameLine: true,
+        },
+        {
+          title: 'div first + flat div lines (next sanitized)',
+          first: '<div>xyz</div>',
+          second: '<div>abc</div><div>def</div>',
+          expected: '<div>xyzabcdef</div>',
+          before: 'xyz',
+          after: 'abc',
+          sameLine: true,
+        },
+        {
+          title: 'whitespace node between next div lines (sanitized)',
+          first: 'xyz',
+          second: '<div>abc</div>\n<div>def</div>',
+          expected: 'xyzabcdef',
+          before: 'xyz',
+          after: 'abc',
+          sameLine: true,
+        },
+        {
+          title: 'nested wrapper next (sanitized)',
+          first: 'xyz',
+          second: '<div><div>abc</div><div>def</div></div>',
+          expected: 'xyzabcdef',
+          before: 'xyz',
+          after: 'abc',
+          sameLine: true,
+        },
+      ];
+
+      cases.forEach(({ title, first, second, expected, before, after, sameLine }) => {
+        it(`Delete at end: ${title}`, function () {
+          createTwoBlockEditor(first, second);
+          press(inText(before, 'end'), 'Delete', 0);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 1);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(0)
+            .find('.ce-paragraph')
+            .should(($para) => {
+              expect(cleanHtml($para)).to.equal(expected);
+            });
+
+          if (sameLine) {
+            expectCaretAtMergeGlue(before, after, 0);
+          } else {
+            cy.window()
+              .then((win) => {
+                const selection = win.getSelection();
+                const range = selection.getRangeAt(0);
+                const text = range.startContainer.textContent ?? '';
+                const beforeCaret = text.slice(0, range.startOffset);
+                const afterCaret = text.slice(range.startOffset);
+
+                expect(beforeCaret.endsWith(before), `caret should sit after "${before}"`).to.be.true;
+                expect(afterCaret.startsWith(after), `caret must not sit before "${after}" on the next line`).to.be.false;
+
+                win.document.execCommand('insertText', false, 'X');
+              });
+
+            cy.get('[data-cy=editorjs]')
+              .find('.ce-block')
+              .eq(0)
+              .find('[contenteditable=true]')
+              .should(($el) => {
+                const html = cleanHtml($el);
+
+                expect(html).to.include(`${before}X`);
+                expect(html).to.include(after);
+                /**
+                 * X must stay on prevLast's line — not joined as contiguous text before after
+                 */
+                expect(html).to.not.include(`${before}X${after}`);
+              });
+          }
+        });
+      });
+
+      it('Delete at end: trailing empty first + leading empty next (sanitized next)', function () {
+        /**
+         * End of the block is the trailing empty line (not end of "xyz").
+         * Next's divs sanitize to <br>abc; paragraph fills the empty last line with that.
+         * Glue offset lands at the start of that filled line (before the leading <br>),
+         * not before "abc" — document the insertText result.
+         */
+        createTwoBlockEditor(
+          '<div>xyz</div><div><br></div>',
+          '<div><br></div><div>abc</div>'
+        );
+        press(inElement('div:nth-child(2)', 0), 'Delete', 0);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 1);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(0)
+          .find('.ce-paragraph')
+          .should(($para) => {
+            expect(cleanHtml($para)).to.equal('<div>xyz</div><div><br>abc</div>');
+          });
+
+        cy.window()
+          .then((win) => {
+            win.document.execCommand('insertText', false, 'X');
+          });
+
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-paragraph')
+          .should(($para) => {
+            const html = cleanHtml($para);
+
+            expect(
+              html === '<div>xyz</div><div>X<br>abc</div>' ||
+              html === '<div>xyz</div><div><br>Xabc</div>',
+              `unexpected HTML after glue insert: ${html}`
+            ).to.be.true;
+          });
       });
     });
   });
