@@ -613,121 +613,6 @@ export default class Dom {
   }
 
   /**
-   * Walk a container's child nodes into visual lines (block children recurse; inlines split on `<br>`).
-   * @param container - element whose children form lines
-   */
-  private static collectVisualLinesFromContainer(container: HTMLElement): Array<DomVisualLine> {
-    const hasBlockChild = Array.from(container.childNodes).some((child) => Dom.isBlockElement(child));
-
-    if (!hasBlockChild) {
-      return Dom.splitInlineNodesByBr(Array.from(container.childNodes), container);
-    }
-
-    const lines: Array<DomVisualLine> = [];
-    let inlineRun: Node[] = [];
-
-    const flushInlineRun = (): void => {
-      if (inlineRun.length === 0) {
-        return;
-      }
-
-      const onlyCollapsedWhitespace = inlineRun.every((node) => {
-        return node.nodeType === Node.TEXT_NODE && isCollapsedWhitespaces(node.textContent ?? '');
-      });
-
-      if (onlyCollapsedWhitespace) {
-        inlineRun = [];
-
-        return;
-      }
-
-      lines.push(...Dom.splitInlineNodesByBr(inlineRun, container));
-      inlineRun = [];
-    };
-
-    Array.from(container.childNodes).forEach((child) => {
-      if (Dom.isBlockElement(child)) {
-        flushInlineRun();
-        lines.push(...Dom.collectVisualLinesFromContainer(child));
-      } else {
-        inlineRun.push(child);
-      }
-    });
-
-    flushInlineRun();
-
-    return lines;
-  }
-
-  /**
-   * Split a sequence of inline nodes by `<br>`, discarding a trailing terminator empty line
-   * (so `abc<br>` is one line, `abc<br><br>` is two).
-   * @param nodes - sibling inline nodes (text, `<br>`, `<b>`, …)
-   * @param fallbackAnchor - element used as caret target for empty lines without a `<br>`
-   */
-  private static splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVisualLine> {
-    const lines: Array<DomVisualLine> = [];
-    let current: DomVisualLine = { textNodes: [],
-      caretTarget: null };
-    let lastBr: Node | null = null;
-
-    const visit = (node: Node): void => {
-      if (node.nodeType === Node.TEXT_NODE) {
-        const length = node.textContent === null ? 0 : node.textContent.length;
-
-        if (length > 0) {
-          current.textNodes.push({
-            node: node as Text,
-            length,
-          });
-        }
-
-        return;
-      }
-
-      if (node.nodeType === Node.ELEMENT_NODE && Dom.isLineBreakTag(node as HTMLElement)) {
-        if (current.textNodes.length === 0 && current.caretTarget === null) {
-          current.caretTarget = node;
-        }
-
-        lines.push(current);
-        lastBr = node;
-        current = { textNodes: [],
-          caretTarget: null };
-
-        return;
-      }
-
-      if (node.nodeType === Node.ELEMENT_NODE) {
-        Array.from(node.childNodes).forEach(visit);
-      }
-    };
-
-    nodes.forEach(visit);
-
-    /**
-     * Trailing `<br>` leaves an empty `current`. Keep it only when it is the sole line
-     * (placeholder `<br>`), otherwise drop it as a line terminator.
-     */
-    if (current.textNodes.length > 0 || lines.length === 0) {
-      if (current.caretTarget === null) {
-        current.caretTarget = lastBr ?? fallbackAnchor;
-      }
-
-      lines.push(current);
-    }
-
-    lines.forEach((line) => {
-      if (line.caretTarget === null) {
-        line.caretTarget = fallbackAnchor;
-      }
-    });
-
-    return lines.length > 0 ? lines : [{ textNodes: [],
-      caretTarget: fallbackAnchor }];
-  }
-
-  /**
    * Return array of names of block html elements
    * @returns {string[]}
    */
@@ -921,6 +806,121 @@ export default class Dom {
       node: lastTextNode,
       offset: nodeOffset,
     };
+  }
+
+  /**
+   * Walk a container's child nodes into visual lines (block children recurse; inlines split on `<br>`).
+   * @param container - element whose children form lines
+   */
+  private static collectVisualLinesFromContainer(container: HTMLElement): Array<DomVisualLine> {
+    const hasBlockChild = Array.from(container.childNodes).some((child) => Dom.isBlockElement(child));
+
+    if (!hasBlockChild) {
+      return Dom.splitInlineNodesByBr(Array.from(container.childNodes), container);
+    }
+
+    const lines: Array<DomVisualLine> = [];
+    let inlineRun: Node[] = [];
+
+    const flushInlineRun = (): void => {
+      if (inlineRun.length === 0) {
+        return;
+      }
+
+      const onlyCollapsedWhitespace = inlineRun.every((node) => {
+        return node.nodeType === Node.TEXT_NODE && isCollapsedWhitespaces(node.textContent ?? '');
+      });
+
+      if (onlyCollapsedWhitespace) {
+        inlineRun = [];
+
+        return;
+      }
+
+      lines.push(...Dom.splitInlineNodesByBr(inlineRun, container));
+      inlineRun = [];
+    };
+
+    Array.from(container.childNodes).forEach((child) => {
+      if (Dom.isBlockElement(child)) {
+        flushInlineRun();
+        lines.push(...Dom.collectVisualLinesFromContainer(child));
+      } else {
+        inlineRun.push(child);
+      }
+    });
+
+    flushInlineRun();
+
+    return lines;
+  }
+
+  /**
+   * Split a sequence of inline nodes by `<br>`, discarding a trailing terminator empty line
+   * (so `abc<br>` is one line, `abc<br><br>` is two).
+   * @param nodes - sibling inline nodes (text, `<br>`, `<b>`, …)
+   * @param fallbackAnchor - element used as caret target for empty lines without a `<br>`
+   */
+  private static splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVisualLine> {
+    const lines: Array<DomVisualLine> = [];
+    let current: DomVisualLine = { textNodes: [],
+      caretTarget: null };
+    let lastBr: Node | null = null;
+
+    const visit = (node: Node): void => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const length = node.textContent === null ? 0 : node.textContent.length;
+
+        if (length > 0) {
+          current.textNodes.push({
+            node: node as Text,
+            length,
+          });
+        }
+
+        return;
+      }
+
+      if (node.nodeType === Node.ELEMENT_NODE && Dom.isLineBreakTag(node as HTMLElement)) {
+        if (current.textNodes.length === 0 && current.caretTarget === null) {
+          current.caretTarget = node;
+        }
+
+        lines.push(current);
+        lastBr = node;
+        current = { textNodes: [],
+          caretTarget: null };
+
+        return;
+      }
+
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        Array.from(node.childNodes).forEach(visit);
+      }
+    };
+
+    nodes.forEach(visit);
+
+    /**
+     * Trailing `<br>` leaves an empty `current`. Keep it only when it is the sole line
+     * (placeholder `<br>`), otherwise drop it as a line terminator.
+     */
+    if (current.textNodes.length > 0 || lines.length === 0) {
+      if (current.caretTarget === null) {
+        current.caretTarget = lastBr ?? fallbackAnchor;
+      }
+
+      lines.push(current);
+    }
+
+    lines.forEach((line) => {
+      if (line.caretTarget === null) {
+        line.caretTarget = fallbackAnchor;
+      }
+    });
+
+    return lines.length > 0 ? lines : [{ textNodes: [],
+      caretTarget: fallbackAnchor }];
   }
 }
 
