@@ -429,6 +429,12 @@
       { id: 'Q2', title: 'Quote text with a soft break', kind: 'quote', text: 'First line<br>Second line', expect: [
         'End of “First line”: ↓ moves to “Second line”, not to the caption.',
         'End of “Second line”: ↓ goes to the caption.',
+        'Backspace at start of Caption must land at the end of “Second line”, not “First line”.',
+      ] },
+      { id: 'Q3', title: 'Multi-field empty: several empty lines in quote text', kind: 'quote', text: '<br><br>', caption: '', expect: [
+        'Quote text is two empty lines; caption is empty — the block looks empty but is not a single placeholder.',
+        'Delete at end of Previous must not delete the whole Quote (checking only the caption would wrongly treat it as one empty line).',
+        'One empty line should be consumed from the quote text; the Quote should remain with a single empty line.',
       ] },
 
       /**
@@ -455,7 +461,14 @@
 
     const caseBlock = (c) => {
       if (c.kind === 'quote') {
-        return { type: 'quote', data: { text: c.text, caption: 'Caption', alignment: 'left' } };
+        return {
+          type: 'quote',
+          data: {
+            text: c.text,
+            caption: Object.prototype.hasOwnProperty.call(c, 'caption') ? c.caption : 'Caption',
+            alignment: 'left',
+          },
+        };
       }
 
       return { type: c.kind, data: c.kind === 'lineBreaks' ? { text: c.html, case: c.id } : { text: c.html } };
