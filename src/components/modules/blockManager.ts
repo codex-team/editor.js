@@ -528,6 +528,68 @@ export default class BlockManager extends Module {
   }
 
   /**
+   * Delete-at-end merge: pull only the first visual line of `blockToMerge` into
+   * `targetBlock`, leave the remaining lines in place. Falls back to a whole-block
+   * merge when the next input has a single visual line (or is a native input).
+   *
+   * Uses generic DOM line helpers + the same `{ text: html }` fragment convention as
+   * {@link BlockManager.split} — core does not interpret a tool's internal schema.
+   *
+   * @param targetBlock - block that receives the first line
+   * @param blockToMerge - block whose first visual line is extracted
+   */
+  public async mergeFirstVisualLine(targetBlock: Block, blockToMerge: Block): Promise<void> {
+    const nextInput = blockToMerge.firstInput;
+
+    if (nextInput === undefined || $.isNativeInput(nextInput) || !targetBlock.mergeable) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    const lines = $.getVisualLines(nextInput as HTMLElement);
+
+    if (lines.length <= 1) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    /**
+     * Different tools need conversion of the whole block — keep the existing path.
+     */
+    if (targetBlock.name !== blockToMerge.name) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    const fragment = $.extractVisualLinesPrefix(nextInput as HTMLElement, 1);
+    const wrapper = $.make('div');
+
+    wrapper.appendChild(fragment);
+
+    /**
+     * Must go through Tool save() (same as whole-block merge via block.data), not raw
+     * innerHTML: paragraph sanitize allows only `br`, so un-normalized `<div>` lines
+     * would collapse (P9/S1 → abcded). Empty fragments stay `{ text: '' }`.
+     */
+    const fragmentData: BlockToolData = $.isEmpty(wrapper)
+      ? { text: '' }
+      : await blockToMerge.composeToolDataFromElement(wrapper);
+
+    const [ { data: cleanData } ] = sanitizeBlocks([ {
+      tool: targetBlock.name,
+      data: fragmentData,
+    } ], targetBlock.tool.sanitizeConfig);
+
+    await targetBlock.mergeWith(cleanData);
+
+    /**
+     * First line was empty / sanitized to nothing and next may now be empty — drop it.
+     */
+    if (blockToMerge.isEmpty) {
+      this.removeBlock(blockToMerge);
+    }
+
+    this.currentBlockIndex = this._blocks.indexOf(targetBlock);
+  }
+
+  /**
    * Remove passed Block
    *
    * @param block - Block to remove
