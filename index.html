@@ -415,6 +415,18 @@
         'End of “First line”: ↓ moves to “Second line”, not to the caption.',
         'End of “Second line”: ↓ goes to the caption.',
       ] },
+
+      /**
+       * Two-block merge repros (html = first block, nextHtml = second).
+       * No default Previous/Next sandwich — put the caret and press as described.
+       */
+      { section: '6. Merge — next-block div-lines vs sanitize' },
+      { id: 'S1', title: 'Backspace merge: next has div-lines (sanitize strips them)', kind: 'paragraph', html: 'xyz', nextHtml: '<div>abc</div><div>def</div>', expect: [
+        'Steps: click the start of “abc” in the second block (caret before “abc”); press Backspace.',
+        'Expected (line structure kept): first block <code>xyzabc&lt;div&gt;def&lt;/div&gt;</code> (or equivalent glue of first line only / preserved second line); second block gone.',
+        'Actual today: core <code>sanitizeBlocks</code> runs paragraph sanitize (<code>{ br: true }</code>) on the next block before <code>merge()</code>, so <code>&lt;div&gt;</code> wrappers are stripped and both lines collapse → first block <code>xyzabcdef</code>.',
+        'This case documents the bug only — no sanitize workaround yet.',
+      ], save: 'Same collapse on save path: paragraph sanitize has no <code>div</code>.' },
     ];
 
     const PREV = { type: 'paragraph', data: { text: 'Previous block' } };
@@ -430,8 +442,32 @@
       return { type: c.kind, data: c.kind === 'lineBreaks' ? { text: c.html, case: c.id } : { text: c.html } };
     };
 
-    const sourceOf = (c) => (c.kind === 'quote' ? c.text : c.html);
+    const sourceOf = (c) => {
+      if (c.kind === 'quote') {
+        return c.text;
+      }
 
+      if (c.nextHtml) {
+        return c.html + ' + next ' + c.nextHtml;
+      }
+
+      return c.html;
+    };
+
+    /**
+     * Default sandwich PREV | case | NEXT, or a two-block merge pair when nextHtml is set.
+     * @param c - case descriptor
+     */
+    const blocksForCase = (c) => {
+      if (c.nextHtml) {
+        return [
+          { type: 'paragraph', data: { text: c.html } },
+          { type: 'paragraph', data: { text: c.nextHtml } },
+        ];
+      }
+
+      return [PREV, caseBlock(c), NEXT];
+    };
     /**
      * Build the grid: one row per case, this branch / expected / CDN next
      */
@@ -497,7 +533,7 @@
             readOnly: readOnlyOn,
             autofocus: false,
             placeholder: '',
-            data: { blocks: clone([PREV, caseBlock(c), NEXT]) },
+            data: { blocks: clone(blocksForCase(c)) },
           });
 
           editors.push({ id: c.id, side, instance });
