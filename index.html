@@ -182,41 +182,13 @@
   <!-- Initialization -->
   <script type="module">
     import EditorJSLocal from './src/codex.ts';
-    import Paragraph from '@editorjs/paragraph';
 
     window.EditorJSLocal = EditorJSLocal;
 
     const EditorJSNext = window.EditorJSNext;
 
-    /**
-     * npm @editorjs/paragraph@2.11.10-rc.2 and github #8a427c8d share the same version
-     * string, but only the github build's save() runs normalizeDivLines. Without it,
-     * merge sanitize collapses P9/P10/P11/P14/S1 to “abcdef” while P12/P13 still look
-     * fine (empty lines already contribute &lt;br&gt;). Probe the live module.
-     */
-    const paraProbe = document.createElement('div');
-
-    paraProbe.innerHTML = '<div>abc</div><div>def</div>';
-
-    const paraInstance = new Paragraph({
-      data: {},
-      config: {},
-      api: {
-        styles: { block: 'ce-block' },
-        i18n: { t: (s) => s },
-      },
-      readOnly: true,
-    });
-    const paraSaved = paraInstance.save(paraProbe);
-    const paraNormalizeOk = paraSaved && paraSaved.text === 'abc<br>def';
-
-    document.getElementById('version-left').textContent = EditorJSLocal.version + ' + unified caret'
-      + (paraNormalizeOk ? ' · paragraph normalize OK' : ' · PARAGRAPH BAD: save() missing normalizeDivLines (got ' + JSON.stringify(paraSaved) + ')');
+    document.getElementById('version-left').textContent = EditorJSLocal.version + ' + unified caret';
     document.getElementById('version-right').textContent = EditorJSNext.version;
-
-    if (!paraNormalizeOk) {
-      console.error('[playground] @editorjs/paragraph save() did not normalize div-lines. Expected abc<br>def, got', paraSaved, '— yarn.lock must resolve github #8a427c8d, not npm 2.11.10-rc.2');
-    }
 
     /**
      * Single contenteditable that keeps native line breaks (Enter does not create a Block).
