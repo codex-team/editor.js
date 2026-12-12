@@ -2,7 +2,8 @@ import Selection from '../selection';
 import Module from '../__module';
 import type Block from '../block';
 import * as caretUtils from '../utils/caret';
-import $  from '../dom';
+import $ from '../dom';
+import { getNodeByLineAwareOffset } from '../utils/caret-dom-helpers';
 
 /**
  * Caret
@@ -114,6 +115,47 @@ export default class Caret extends Module {
     BlockManager.setCurrentBlockByChildNode(block.holder);
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     BlockManager.currentBlock!.currentInput = element;
+  }
+
+  /**
+   * Place the caret in a block at a line-aware offset (see getMergeGlueOffset /
+   * getNodeByLineAwareOffset). Uses the block's last input — the merge target.
+   * Unlike {@link Caret.setToBlock} with DEFAULT, offsets count visual line breaks.
+   *
+   * @param block - block that owns the input
+   * @param offset - line-aware offset inside the last input
+   */
+  public setToBlockAtLineOffset(block: Block, offset: number): void {
+    const { BlockManager, BlockSelection } = this.Editor;
+
+    BlockSelection.clearSelection();
+
+    if (!block.focusable) {
+      window.getSelection()?.removeAllRanges();
+      BlockSelection.selectBlock(block);
+      BlockManager.currentBlock = block;
+
+      return;
+    }
+
+    const element = block.lastInput;
+
+    if (element === undefined) {
+      return;
+    }
+
+    const { node, offset: nodeOffset } = getNodeByLineAwareOffset(element, offset);
+
+    if (node !== null) {
+      this.set(node as HTMLElement, nodeOffset);
+    } else {
+      const deepest = $.getDeepestNode(element, true) as Node;
+
+      this.set(deepest as HTMLElement, $.getContentLength(deepest));
+    }
+
+    BlockManager.setCurrentBlockByChildNode(block.holder);
+    block.currentInput = element;
   }
 
   /**

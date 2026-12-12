@@ -9,7 +9,7 @@ import Flipper from '../flipper';
 import type Block from '../block';
 import { areBlocksMergeable } from '../utils/blocks';
 import * as caretUtils from '../utils/caret';
-import { getMergeGlueOffset, getNodeByLineAwareOffset, getVisualLines } from '../utils/caret-dom-helpers';
+import { getMergeGlueOffset, getVisualLines } from '../utils/caret-dom-helpers';
 
 /**
  *
@@ -562,30 +562,7 @@ export default class BlockEvents extends Module {
 
     mergePromise
       .then(() => {
-        targetBlock.currentInput = targetBlock.lastInput;
-
-        const input = targetBlock.lastInput;
-
-        if (input === undefined) {
-          Toolbar.close();
-
-          return;
-        }
-
-        const { node, offset } = getNodeByLineAwareOffset(input, glueOffset);
-
-        if (node !== null) {
-          Caret.set(node as HTMLElement, offset);
-        } else {
-          Caret.setToBlock(targetBlock, Caret.positions.END);
-        }
-
-        /**
-         * Keep BlockManager current block in sync (same as setToBlock)
-         */
-        BlockManager.setCurrentBlockByChildNode(targetBlock.holder);
-        targetBlock.currentInput = input;
-
+        Caret.setToBlockAtLineOffset(targetBlock, glueOffset);
         Toolbar.close();
       });
   }
