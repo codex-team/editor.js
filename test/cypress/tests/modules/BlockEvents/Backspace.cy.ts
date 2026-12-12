@@ -885,6 +885,23 @@ describe('Backspace keydown', function () {
       });
   });
 
+  describe('leading line break', function () {
+    it('should delete it with Backspace', function () {
+      createEditorWithTextBlocks([
+        '<br>Text after line break',
+      ]);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-paragraph')
+        .click()
+        .type('{home}{backspace}');
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-paragraph')
+        .should('have.html', 'Text after line break');
+    });
+  });
+
   describe('at the start of the first Block', function () {
     it('should do nothing if Block is not empty', function () {
       createEditorWithTextBlocks(['The only block. Not empty']);
