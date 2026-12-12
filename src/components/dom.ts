@@ -1,6 +1,15 @@
 import * as _ from './utils';
 
 /**
+ * One visual line inside a contenteditable for line-aware caret offsets.
+ * Empty lines (placeholder `<br>` / empty div) use caretTarget for Selection.
+ */
+type DomVisualLine = {
+  textNodes: Array<{ node: Text; length: number }>;
+  caretTarget: Node | null;
+};
+
+/**
  * DOM manipulations helper
  * @todo get rid of class and make separate utility functions
  */
@@ -176,39 +185,39 @@ export default class Dom {
   }
 
   /**
-   * Returns native inputs, textareas, and contenteditable elements, but a contenteditable
-   * that contains block elements is replaced by its deepest block elements. So the result
-   * may contain plain non-editable `<div>` lines nested inside a contenteditable, not the
-   * contenteditable itself.
+   * Returns native inputs, textareas, and contenteditable roots only.
+   * Contenteditables nested inside another contenteditable are excluded.
    *
-   * Example: `<div contenteditable><div>a</div><div>b</div></div>` → `[div(a), div(b)]`.
+   * Changed from splitting contenteditables into line divs (PR #589 / commit 63a82d34, 2019,
+   * moved in PR #1123) because that caused stale currentInput: inputIndex tracked lines,
+   * but nothing updated it on caret moves inside one contenteditable (focus listeners
+   * attached to non-focusable inner divs, mousedown before selection moves, selectionchange
+   * doesn't touch currentInput, arrows update after 20ms delay). This broke P13: Delete on
+   * the last empty line jumped to |abc instead of merging the Next block.
    *
-   * The name "inputs" is misleading: these elements aren't input boundaries — the caret
-   * moves through the whole contenteditable natively. Callers that need real input boundaries
-   * climb back to the contenteditable (see `getEditableRoot` in `utils/caret.ts`).
-   *
-   * History: added in https://github.com/codex-team/editor.js/pull/589 (commit 63a82d34, 2019),
-   * moved here in https://github.com/codex-team/editor.js/pull/1123.
-   *
-   * TODO: should probably return only real inputs (native inputs and contenteditable roots):
-   * - Block.inputs / nextInput / previousInput would match real editable fields
-   * - getEditableRoot in caret utils would become unnecessary
-   * - Tab (Caret.navigateNext/Previous with force=true) would stop jumping between lines
-   * inside one contenteditable, even from the middle of a line
-   * - less surprising API for tools with line breaks
-   * Known consequence: Tab behaviour changes for every tool with block children in a contenteditable,
-   * so it needs a separate PR.
    * @param holder - element where to find inputs
    */
   public static findAllInputs(holder: Element): HTMLElement[] {
-    return _.array(holder.querySelectorAll(Dom.allInputsSelector))
-      .reduce((result, input) => {
-        if (Dom.isNativeInput(input) || Dom.containsOnlyInlineElements(input)) {
-          return [...result, input];
-        }
+    const allMatches = _.array(holder.querySelectorAll(Dom.allInputsSelector));
 
-        return [...result, ...Dom.getDeepestBlockElements(input)];
-      }, []);
+    return allMatches.filter((input) => {
+      /* Keep all native inputs */
+      if (Dom.isNativeInput(input)) {
+        return true;
+      }
+
+      /* For contenteditables, exclude those nested inside another contenteditable */
+      let parent = input.parentElement;
+
+      while (parent && parent !== holder) {
+        if (parent.matches('[contenteditable=true]')) {
+          return false; /* Nested contenteditable, exclude */
+        }
+        parent = parent.parentElement;
+      }
+
+      return true; /* Root contenteditable */
+    });
   }
 
   /**
@@ -448,6 +457,162 @@ export default class Dom {
   }
 
   /**
+   * True when the node is a block-level HTML element (see {@link Dom.blockElements}).
+   * Used to detect visual line boxes (e.g. Chrome Enter `<div>` lines).
+   * @param node - node to check
+   */
+  public static isBlockElement(node: Node): node is HTMLElement {
+    return node.nodeType === Node.ELEMENT_NODE &&
+      Dom.blockElements.includes((node as HTMLElement).tagName.toLowerCase());
+  }
+
+  /**
+   * Line-aware offset at the end of the last visual line's text:
+   * visible text length of every line + one per visual line break before the last line.
+   *
+   * Used as the merge "glue" cursor: after the tool appends the next block into the last
+   * line, the same offset resolves to the boundary between prevLast and nextFirst.
+   * @param root - contenteditable (or native input) whose end is the glue
+   */
+  public static getMergeGlueOffset(root: Node): number {
+    if (Dom.isNativeInput(root)) {
+      return Dom.getContentLength(root);
+    }
+
+    const lines = Dom.getVisualLines(root as HTMLElement);
+    let textLength = 0;
+
+    lines.forEach((line) => {
+      line.textNodes.forEach(({ length }) => {
+        textLength += length;
+      });
+    });
+
+    return textLength + Math.max(0, lines.length - 1);
+  }
+
+  /**
+   * Resolve a line-aware offset (see {@link Dom.getMergeGlueOffset}) to a DOM node + offset.
+   * Each visual line break counts as 1. At the end of a line's text the previous text node
+   * is preferred; after consuming a break, the next line's first text (or empty-line anchor)
+   * is returned.
+   * @param root - contenteditable root
+   * @param totalOffset - line-aware offset
+   */
+  public static getNodeByLineAwareOffset(root: Node, totalOffset: number): { node: Node | null; offset: number } {
+    if (Dom.isNativeInput(root)) {
+      return {
+        node: root,
+        offset: Math.min(totalOffset, Dom.getContentLength(root)),
+      };
+    }
+
+    const lines = Dom.getVisualLines(root as HTMLElement);
+    let remaining = totalOffset;
+
+    for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+      const line = lines[lineIndex];
+
+      if (lineIndex > 0) {
+        if (remaining === 0) {
+          const first = line.textNodes[0];
+
+          if (first !== undefined) {
+            return {
+              node: first.node,
+              offset: 0,
+            };
+          }
+
+          return {
+            node: line.caretTarget,
+            offset: 0,
+          };
+        }
+
+        remaining -= 1;
+      }
+
+      for (let i = 0; i < line.textNodes.length; i++) {
+        const { node, length } = line.textNodes[i];
+
+        if (remaining < length) {
+          return {
+            node,
+            offset: remaining,
+          };
+        }
+
+        if (remaining === length) {
+          return {
+            node,
+            offset: length,
+          };
+        }
+
+        remaining -= length;
+      }
+
+      /**
+       * End of an empty line (no text): glueOffset for a trailing empty last line lands here
+       */
+      if (line.textNodes.length === 0 && remaining === 0) {
+        return {
+          node: line.caretTarget,
+          offset: 0,
+        };
+      }
+    }
+
+    /**
+     * Past the end — last text node end, matching getNodeByOffset overflow behaviour
+     */
+    for (let lineIndex = lines.length - 1; lineIndex >= 0; lineIndex--) {
+      const { textNodes, caretTarget } = lines[lineIndex];
+
+      if (textNodes.length > 0) {
+        const last = textNodes[textNodes.length - 1];
+
+        return {
+          node: last.node,
+          offset: last.length,
+        };
+      }
+
+      if (caretTarget !== null) {
+        return {
+          node: caretTarget,
+          offset: 0,
+        };
+      }
+    }
+
+    return {
+      node: null,
+      offset: 0,
+    };
+  }
+
+  /**
+   * Split a contenteditable into visual lines.
+   * Line breaks come from:
+   * - `<br>` that starts a new visible line (a lone trailing `<br>` terminator is ignored)
+   * - boundaries between block-level line elements (and bare inline runs next to them)
+   * Collapsed whitespace-only text between blocks (e.g. `"\n"` in P14) is not a line.
+   * @param root - contenteditable element
+   */
+  public static getVisualLines(root: HTMLElement): Array<DomVisualLine> {
+    const lines = Dom.collectVisualLinesFromContainer(root);
+
+    if (lines.length === 0) {
+      return [{ textNodes: [],
+        caretTarget: root }];
+    }
+
+    return lines;
+  }
+
+  /**
    * Return array of names of block html elements
    * @returns {string[]}
    */
@@ -516,21 +681,6 @@ export default class Dom {
     };
 
     return Array.from(wrapper.children).every(check);
-  }
-
-  /**
-   * Find and return all block elements in the passed parent (including subtree)
-   * @param {HTMLElement} parent - root element
-   * @returns {HTMLElement[]}
-   */
-  public static getDeepestBlockElements(parent: HTMLElement): HTMLElement[] {
-    if (Dom.containsOnlyInlineElements(parent)) {
-      return [ parent ];
-    }
-
-    return Array.from(parent.children).reduce((result, element) => {
-      return [...result, ...Dom.getDeepestBlockElements(element as HTMLElement)];
-    }, []);
   }
 
   /**
@@ -656,6 +806,121 @@ export default class Dom {
       node: lastTextNode,
       offset: nodeOffset,
     };
+  }
+
+  /**
+   * Walk a container's child nodes into visual lines (block children recurse; inlines split on `<br>`).
+   * @param container - element whose children form lines
+   */
+  private static collectVisualLinesFromContainer(container: HTMLElement): Array<DomVisualLine> {
+    const hasBlockChild = Array.from(container.childNodes).some((child) => Dom.isBlockElement(child));
+
+    if (!hasBlockChild) {
+      return Dom.splitInlineNodesByBr(Array.from(container.childNodes), container);
+    }
+
+    const lines: Array<DomVisualLine> = [];
+    let inlineRun: Node[] = [];
+
+    const flushInlineRun = (): void => {
+      if (inlineRun.length === 0) {
+        return;
+      }
+
+      const onlyCollapsedWhitespace = inlineRun.every((node) => {
+        return node.nodeType === Node.TEXT_NODE && isCollapsedWhitespaces(node.textContent ?? '');
+      });
+
+      if (onlyCollapsedWhitespace) {
+        inlineRun = [];
+
+        return;
+      }
+
+      lines.push(...Dom.splitInlineNodesByBr(inlineRun, container));
+      inlineRun = [];
+    };
+
+    Array.from(container.childNodes).forEach((child) => {
+      if (Dom.isBlockElement(child)) {
+        flushInlineRun();
+        lines.push(...Dom.collectVisualLinesFromContainer(child));
+      } else {
+        inlineRun.push(child);
+      }
+    });
+
+    flushInlineRun();
+
+    return lines;
+  }
+
+  /**
+   * Split a sequence of inline nodes by `<br>`, discarding a trailing terminator empty line
+   * (so `abc<br>` is one line, `abc<br><br>` is two).
+   * @param nodes - sibling inline nodes (text, `<br>`, `<b>`, …)
+   * @param fallbackAnchor - element used as caret target for empty lines without a `<br>`
+   */
+  private static splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVisualLine> {
+    const lines: Array<DomVisualLine> = [];
+    let current: DomVisualLine = { textNodes: [],
+      caretTarget: null };
+    let lastBr: Node | null = null;
+
+    const visit = (node: Node): void => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const length = node.textContent === null ? 0 : node.textContent.length;
+
+        if (length > 0) {
+          current.textNodes.push({
+            node: node as Text,
+            length,
+          });
+        }
+
+        return;
+      }
+
+      if (node.nodeType === Node.ELEMENT_NODE && Dom.isLineBreakTag(node as HTMLElement)) {
+        if (current.textNodes.length === 0 && current.caretTarget === null) {
+          current.caretTarget = node;
+        }
+
+        lines.push(current);
+        lastBr = node;
+        current = { textNodes: [],
+          caretTarget: null };
+
+        return;
+      }
+
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        Array.from(node.childNodes).forEach(visit);
+      }
+    };
+
+    nodes.forEach(visit);
+
+    /**
+     * Trailing `<br>` leaves an empty `current`. Keep it only when it is the sole line
+     * (placeholder `<br>`), otherwise drop it as a line terminator.
+     */
+    if (current.textNodes.length > 0 || lines.length === 0) {
+      if (current.caretTarget === null) {
+        current.caretTarget = lastBr ?? fallbackAnchor;
+      }
+
+      lines.push(current);
+    }
+
+    lines.forEach((line) => {
+      if (line.caretTarget === null) {
+        line.caretTarget = fallbackAnchor;
+      }
+    });
+
+    return lines.length > 0 ? lines : [{ textNodes: [],
+      caretTarget: fallbackAnchor }];
   }
 }
 

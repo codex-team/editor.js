@@ -3,12 +3,12 @@
  */
 import Module from '../__module';
 import * as _ from '../utils';
+import $ from '../dom';
 import SelectionUtils from '../selection';
 import Flipper from '../flipper';
 import type Block from '../block';
 import { areBlocksMergeable } from '../utils/blocks';
 import * as caretUtils from '../utils/caret';
-import { focus } from '@editorjs/caret';
 
 /**
  *
@@ -513,17 +513,49 @@ export default class BlockEvents extends Module {
    * @param blockToMerge - what Block we want to merge
    */
   private mergeBlocks(targetBlock: Block, blockToMerge: Block): void {
-    const { BlockManager, Toolbar } = this.Editor;
+    const { BlockManager, Toolbar, Caret } = this.Editor;
 
     if (targetBlock.lastInput === undefined) {
       return;
     }
 
-    focus(targetBlock.lastInput, false);
+    /**
+     * Remember a line-aware glue offset before merge: visible text length plus one
+     * per visual line break before the last line. After the tool joins nextFirst into
+     * prevLast, the same offset resolves to the caret inside the glued line (after
+     * prevLast, before nextFirst) — whether that boundary is a soft `<br>`, a div-line
+     * edge, or adjacent text in one line. Plain getContentLength cannot disambiguate
+     * those cases (P2 vs Delete-into-leading-br both have textOffset 3).
+     */
+    const glueOffset = $.getMergeGlueOffset(targetBlock.lastInput);
 
     BlockManager
       .mergeBlocks(targetBlock, blockToMerge)
       .then(() => {
+        targetBlock.currentInput = targetBlock.lastInput;
+
+        const input = targetBlock.lastInput;
+
+        if (input === undefined) {
+          Toolbar.close();
+
+          return;
+        }
+
+        const { node, offset } = $.getNodeByLineAwareOffset(input, glueOffset);
+
+        if (node !== null) {
+          Caret.set(node as HTMLElement, offset);
+        } else {
+          Caret.setToBlock(targetBlock, Caret.positions.END);
+        }
+
+        /**
+         * Keep BlockManager current block in sync (same as setToBlock)
+         */
+        BlockManager.setCurrentBlockByChildNode(targetBlock.holder);
+        targetBlock.currentInput = input;
+
         Toolbar.close();
       });
   }

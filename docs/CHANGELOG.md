@@ -16,6 +16,8 @@
 - `Fix` - Data of a Block merged into a Block of the same Tool is sanitized with the Tool's sanitize config
 - `Fix` - Destroy Tools when their Blocks are replaced or removed, and call the `removed()` hook before destruction
 - `Fix` - `isCaretAtStartOfInput` / `isCaretAtEndOfInput` measure from the caret to the enclosing contenteditable boundary and treat line breaks as content, so Backspace, Delete and arrow keys leave intra-block lines to the browser
+- `Fix` - `findAllInputs` returns real inputs only (no line-split), fixes stale current input on Delete/Backspace
+- `Fix` - Pin `@editorjs/paragraph` to `2.11.10-rc.1` so Backspace/Delete merge appends into the deepest last line `<div>`
 - `Improvement` - Block appearance animation removed
 
 ### 2.31.7
