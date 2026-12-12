@@ -645,6 +645,11 @@ export default class Dom {
   /**
    * Extract the first `count` visual lines from a contenteditable into a fragment
    * (same Range.extractContents idea as Enter-split). Remaining lines stay in `root`.
+   *
+   * Soft-break terminators (`<br>` after a non-empty line) are consumed with the line but
+   * stripped from the fragment so merge does not glue a trailing `<br>` into the previous
+   * block (P6/P7). A fragment that is only an empty line (`<br>`) keeps its placeholder.
+   *
    * @param root - contenteditable
    * @param count - how many leading visual lines to remove (usually 1)
    */
@@ -674,7 +679,11 @@ export default class Dom {
     range.selectNodeContents(root);
     range.setEndBefore(cutNode);
 
-    return range.extractContents();
+    const fragment = range.extractContents();
+
+    Dom.trimExtractedVisualLineFragment(fragment);
+
+    return fragment;
   }
 
   /**
@@ -871,6 +880,49 @@ export default class Dom {
       node: lastTextNode,
       offset: nodeOffset,
     };
+  }
+
+  /**
+   * After Range.extractContents up to the next line, drop soft-break terminators and empty
+   * inline shells so the fragment is only the line's content (for merge/save).
+   * @param fragment - extracted prefix
+   */
+  private static trimExtractedVisualLineFragment(fragment: DocumentFragment): void {
+    /**
+     * Partial selects at inline boundaries (e.g. cut before text inside `<b>`) leave empty
+     * wrappers like `<b></b>` at the end of the fragment — remove those first.
+     */
+    while (fragment.lastChild !== null &&
+      fragment.lastChild.nodeType === Node.ELEMENT_NODE &&
+      !Dom.isLineBreakTag(fragment.lastChild as HTMLElement) &&
+      !Dom.isBlockElement(fragment.lastChild as HTMLElement) &&
+      Dom.isEmpty(fragment.lastChild)) {
+      fragment.removeChild(fragment.lastChild);
+    }
+
+    const hasNonBrContent = Array.from(fragment.childNodes).some((node) => {
+      if (node.nodeType === Node.ELEMENT_NODE && Dom.isLineBreakTag(node as HTMLElement)) {
+        return false;
+      }
+
+      if (node.nodeType === Node.TEXT_NODE) {
+        return (node.textContent || '').length > 0;
+      }
+
+      return true;
+    });
+
+    /**
+     * Non-empty line: consume trailing `<br>` separators (do not merge them into the target).
+     * Empty-line fragment that is only `<br>` keeps the placeholder.
+     */
+    if (hasNonBrContent) {
+      while (fragment.lastChild !== null &&
+        fragment.lastChild.nodeType === Node.ELEMENT_NODE &&
+        Dom.isLineBreakTag(fragment.lastChild as HTMLElement)) {
+        fragment.removeChild(fragment.lastChild);
+      }
+    }
   }
 
   /**
