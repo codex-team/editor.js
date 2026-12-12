@@ -395,7 +395,7 @@ export default class BlockEvents extends Module {
      * Exception: more than one visual line (e.g. `<br><br>`) — merge instead so
      * the tool can keep one empty line (`<br>Next`), matching paragraph merge glue.
      */
-    if (previousBlock.isEmpty && !this.blockHasMultipleVisualLines(previousBlock)) {
+    if (previousBlock.isEmpty && !this.blockHasMultipleVisualLines(previousBlock.lastInput)) {
       BlockManager.removeBlock(previousBlock);
 
       return;
@@ -480,7 +480,7 @@ export default class BlockEvents extends Module {
      * If next Block is empty, it should be removed just like a character.
      * Multi-line empty (e.g. `<br><br>`) falls through to first-line-only merge instead.
      */
-    if (nextBlock.isEmpty && !this.blockHasMultipleVisualLines(nextBlock)) {
+    if (nextBlock.isEmpty && !this.blockHasMultipleVisualLines(nextBlock.firstInput)) {
       BlockManager.removeBlock(nextBlock);
 
       return;
@@ -517,14 +517,13 @@ export default class BlockEvents extends Module {
   }
 
   /**
-   * True when the block's contenteditable has more than one visual line.
+   * True when the given contenteditable has more than one visual line.
    * Used so `<br><br>` is not deleted as a single empty placeholder.
+   * Callers pass the merge-relevant input (Delete: next firstInput; Backspace: previous lastInput).
    *
-   * @param block - block to inspect
+   * @param input - contenteditable to inspect
    */
-  private blockHasMultipleVisualLines(block: Block): boolean {
-    const input = block.lastInput ?? block.firstInput;
-
+  private blockHasMultipleVisualLines(input: HTMLElement | undefined): boolean {
     if (input === undefined || $.isNativeInput(input)) {
       return false;
     }
