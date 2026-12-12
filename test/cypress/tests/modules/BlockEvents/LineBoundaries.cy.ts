@@ -1,4 +1,5 @@
 import ToolWithLineBreaks from '../../../fixtures/tools/ToolWithLineBreaks';
+import MergeableToolWithSeveralInputs from '../../../fixtures/tools/MergeableToolWithSeveralInputs';
 
 /**
  * Keys used in the cases
@@ -1974,17 +1975,63 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
     });
 
-    /**
-     * Q1 and Q2 tests are skipped because testing tools with multiple contenteditables
-     * requires a more sophisticated testing approach than synthetic keydown events can provide.
-     * The Q cases from index.html represent tools like Quote with separate text and caption fields,
-     * but properly testing navigation between multiple inputs requires either:
-     * - Real user interactions (not feasible in automated tests)
-     * - Or a Quote-specific test suite with the actual @editorjs/quote package
-     * 
-     * These tests would need to verify:
-     * Q1: Navigation between text and caption contenteditables
-     * Q2: Multi-line text field with line breaks + caption navigation
-     */
+    describe('Q3: multi-field empty — Delete checks next firstInput', function () {
+      it('Delete at end does not drop a multi-input block whose first field is <br><br>', function () {
+        cy.createEditor({
+          tools: {
+            severalInputs: MergeableToolWithSeveralInputs,
+          },
+          data: {
+            blocks: [
+              {
+                type: 'severalInputs',
+                data: { text: 'xyz',
+                  caption: '' },
+              },
+              {
+                type: 'severalInputs',
+                data: { text: '<br><br>',
+                  caption: '' },
+              },
+            ],
+          },
+        });
+
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(0)
+          .find('[data-cy=several-inputs-caption]')
+          .click()
+          .then(($el) => {
+            const el = $el[0];
+            const doc = el.ownerDocument;
+            const range = doc.createRange();
+
+            range.selectNodeContents(el);
+            range.collapse(false);
+            doc.getSelection()?.removeAllRanges();
+            doc.getSelection()?.addRange(range);
+          })
+          .trigger('keydown', {
+            keyCode: KEYS.Delete,
+            key: 'Delete',
+            code: 'Delete',
+            which: KEYS.Delete,
+            bubbles: true,
+            cancelable: true,
+          });
+
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .should('have.length', 2);
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .eq(1)
+          .find('[data-cy=several-inputs-text]')
+          .should(($el) => {
+            expect(cleanHtml($el)).to.equal('<br>');
+          });
+      });
+    });
   });
 });
