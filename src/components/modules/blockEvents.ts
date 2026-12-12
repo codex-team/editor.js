@@ -392,7 +392,7 @@ export default class BlockEvents extends Module {
 
     /**
      * If prev Block is empty, it should be removed just like a character.
-     * Exception: more than one visual line (e.g. `<br><br>` / P5) — merge instead so
+     * Exception: more than one visual line (e.g. `<br><br>`) — merge instead so
      * the tool can keep one empty line (`<br>Next`), matching paragraph merge glue.
      */
     if (previousBlock.isEmpty && !this.blockHasMultipleVisualLines(previousBlock)) {
@@ -478,7 +478,7 @@ export default class BlockEvents extends Module {
 
     /**
      * If next Block is empty, it should be removed just like a character.
-     * Multi-line empty (P5) falls through to first-line-only merge instead.
+     * Multi-line empty (e.g. `<br><br>`) falls through to first-line-only merge instead.
      */
     if (nextBlock.isEmpty && !this.blockHasMultipleVisualLines(nextBlock)) {
       BlockManager.removeBlock(nextBlock);
@@ -518,7 +518,7 @@ export default class BlockEvents extends Module {
 
   /**
    * True when the block's contenteditable has more than one visual line.
-   * Used so `<br><br>` (P5) is not deleted as a single empty placeholder.
+   * Used so `<br><br>` is not deleted as a single empty placeholder.
    *
    * @param block - block to inspect
    */
@@ -552,7 +552,7 @@ export default class BlockEvents extends Module {
      * prevLast, the same offset resolves to the caret inside the glued line (after
      * prevLast, before nextFirst) — whether that boundary is a soft `<br>`, a div-line
      * edge, or adjacent text in one line. Plain getContentLength cannot disambiguate
-     * those cases (P2 vs Delete-into-leading-br both have textOffset 3).
+     * those cases (`xyz` + leading `<br>` next both have textOffset 3).
      */
     const glueOffset = getMergeGlueOffset(targetBlock.lastInput);
 
