@@ -352,6 +352,13 @@
         'Same as P9: the newline between the divs is not a visible line.',
         'Delete at end of Previous: first-line only (same as P9).',
       ], save: P_DIV_SAVE + ' Save normalizes to “abc&lt;br&gt;def”.' },
+      { id: 'P23', title: 'Soft break inside one div line', kind: 'paragraph', html: '<div>a<br>b</div>', expect: [
+        'End of “a” / start of “b”: Delete / ↓ and Backspace / ↑ stay (same div).',
+        'Delete at end of Previous: first-line only → <code>Previous blocka</code> | <code>&lt;div&gt;b&lt;/div&gt;</code> | Next. Must not no-op.',
+      ], save: P_DIV_SAVE },
+      { id: 'P24', title: 'Soft break inside first div, then another div', kind: 'paragraph', html: '<div>a<br>b</div><div>c</div>', expect: [
+        'Delete at end of Previous: first visual line only → <code>Previous blocka</code> | <code>&lt;div&gt;b&lt;/div&gt;&lt;div&gt;c&lt;/div&gt;</code> | Next.',
+      ], save: P_DIV_SAVE },
 
       { section: '3. Tool with enableLineBreaks' },
       { id: 'L1', title: 'Trailing single br', kind: 'lineBreaks', html: 'abc<br>', expect: ['Same as P1.'] },
