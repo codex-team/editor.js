@@ -1,8 +1,9 @@
 import Header from '@editorjs/header';
 import Image from '@editorjs/simple-image';
 import * as _ from '../../../src/components/utils';
-import type { BlockTool, BlockToolData, OutputData } from '../../../types';
+import type { BlockTool, BlockToolData, OutputData, PasteEvent, PatternPasteEvent } from '../../../types';
 import $ from '../../../src/components/dom';
+import Paste from '../../../src/components/modules/paste';
 import type EditorJS from '../../../types/index';
 
 
@@ -264,6 +265,110 @@ describe('Copy pasting from Editor', function () {
         // In Edge test are performed slower, so we need to increase timeout to wait until image is loaded on the page
         .get('img', { timeout: 10000 })
         .should('have.attr', 'src', 'https://codex.so/public/app/img/external/codex2x.png');
+    });
+
+    context('pattern length limit', function () {
+      const urlPrefix = 'https://example.com/map?filters=';
+
+      /**
+       * Returns a URL of the passed length matching the LinkPreviewTool pattern
+       * @param length - length of the URL to compose
+       */
+      const composeUrl = (length: number): string => urlPrefix + 'a'.repeat(length - urlPrefix.length);
+
+      /**
+       * Tool that substitutes pasted example.com URLs
+       */
+      class LinkPreviewTool implements BlockTool {
+        public static pasteConfig = {
+          patterns: {
+            link: /https:\/\/example\.com\/\S+/,
+          },
+        };
+
+        private element: HTMLElement | null = null;
+
+        /**
+         * Receive the pasted URL
+         * @param event - paste event with the pasted string
+         */
+        public onPaste(event: PasteEvent): void {
+          if (this.element) {
+            this.element.textContent = (event as PatternPasteEvent).detail.data;
+          }
+        }
+
+        /**
+         * Render block
+         */
+        public render(): HTMLElement {
+          this.element = $.make('div', 'ce-link-preview');
+
+          return this.element;
+        }
+
+        /**
+         * Save block content
+         * @param blockContent - block element
+         */
+        public save(blockContent: HTMLElement): BlockToolData {
+          return { url: blockContent.textContent ?? '' };
+        }
+      }
+
+      it('should parse pattern if pasted string is shorter than the limit', function () {
+        const url = composeUrl(Paste.PATTERN_PROCESSING_MAX_LENGTH - 1);
+
+        cy.createEditor({
+          tools: {
+            linkPreview: LinkPreviewTool,
+          },
+        }).as('editorInstance');
+
+        cy.get('[data-cy=editorjs]')
+          .get('div.ce-block')
+          .click()
+          .paste({
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            'text/plain': url,
+          });
+
+        cy.get<EditorJS>('@editorInstance')
+          .then(async (editor) => {
+            const { blocks } = await editor.save();
+
+            expect(blocks).to.have.length(1);
+            expect(blocks[0].type).to.eq('linkPreview');
+            expect(blocks[0].data.url).to.eq(url);
+          });
+      });
+
+      it('should insert pasted string as text if it is not shorter than the limit', function () {
+        const url = composeUrl(Paste.PATTERN_PROCESSING_MAX_LENGTH);
+
+        cy.createEditor({
+          tools: {
+            linkPreview: LinkPreviewTool,
+          },
+        }).as('editorInstance');
+
+        cy.get('[data-cy=editorjs]')
+          .get('div.ce-block')
+          .click()
+          .paste({
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            'text/plain': url,
+          });
+
+        cy.get<EditorJS>('@editorInstance')
+          .then(async (editor) => {
+            const { blocks } = await editor.save();
+
+            expect(blocks).to.have.length(1);
+            expect(blocks[0].type).to.eq('paragraph');
+            expect(blocks[0].data.text).to.eq(url);
+          });
+      });
     });
 
     it('should not prevent default behaviour if block\'s paste config equals false', function () {
