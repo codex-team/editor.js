@@ -310,7 +310,7 @@
         'Delete on line 1 / Backspace on line 2: stay (joins the two empty lines).',
         'Backspace on line 1: handled by Editor (removes the Block).',
         'Delete on line 2: handled by Editor (merges with Next).',
-        'BUG (paragraph merge): Backspace from “Next block” should leave one empty line → <code>&lt;br&gt;Next block</code>. Actual: both empty lines gone → <code>Next block</code>. Needs a paragraph fix, not a core workaround.',
+        'Merge: Backspace from “Next block” keeps one empty line → <code>&lt;br&gt;Next block</code>, caret before “Next”. (Single-line empty &lt;br&gt; previous is still deleted as a character.)',
       ] },
       { id: 'P6', title: 'Soft break in the middle', kind: 'paragraph', html: 'abc<br>def', expect: [
         'End of “abc” / start of “def”: Delete / ↓ and Backspace / ↑ stay.',
