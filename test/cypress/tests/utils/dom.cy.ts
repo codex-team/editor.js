@@ -108,4 +108,32 @@ describe('Dom line-aware offsets', function () {
     expect(wrap.innerHTML).to.equal('<br>');
     expect(root.innerHTML).to.equal('abc');
   });
+
+  it('extractVisualLinesPrefix consumes soft-break terminator without leaving it in the fragment', function () {
+    const root = document.createElement('div');
+
+    root.innerHTML = 'abc<br>def';
+
+    const fragment = $.extractVisualLinesPrefix(root, 1);
+    const wrap = document.createElement('div');
+
+    wrap.appendChild(fragment);
+
+    expect(wrap.innerHTML).to.equal('abc');
+    expect(root.innerHTML).to.equal('def');
+  });
+
+  it('extractVisualLinesPrefix strips empty inline shell after cut inside <b>', function () {
+    const root = document.createElement('div');
+
+    root.innerHTML = 'abc<br><b>de</b>f';
+
+    const fragment = $.extractVisualLinesPrefix(root, 1);
+    const wrap = document.createElement('div');
+
+    wrap.appendChild(fragment);
+
+    expect(wrap.innerHTML).to.equal('abc');
+    expect(root.innerHTML).to.equal('<b>de</b>f');
+  });
 });

@@ -315,9 +315,11 @@
       { id: 'P6', title: 'Soft break in the middle', kind: 'paragraph', html: 'abc<br>def', expect: [
         'End of “abc” / start of “def”: Delete / ↓ and Backspace / ↑ stay.',
         'Start of “abc”: Backspace / ↑ leave ↑. End of “def”: Delete / ↓ leave ↓.',
+        'Delete at end of Previous: first-line only → <code>Previous blockabc</code> | <code>def</code> | Next (terminating <code>&lt;br&gt;</code> consumed, no empty line left).',
       ] },
       { id: 'P7', title: 'Formatted line after a soft break', kind: 'paragraph', html: 'abc<br><b>de</b>f', expect: [
         'Same as P6. Joining the lines keeps the bold “de”.',
+        'Delete at end of Previous: <code>Previous blockabc</code> | <code>&lt;b&gt;de&lt;/b&gt;f</code> | Next — no leading empty line in the remainder.',
       ] },
       { id: 'P8', title: 'Non-editable span inside', kind: 'paragraph', html: 'abc<span contenteditable="false">X</span>def', expect: [
         'End of “abc” (Delete) or start of “def” (Backspace): the browser removes the whole “X”; stay in the Block.',
