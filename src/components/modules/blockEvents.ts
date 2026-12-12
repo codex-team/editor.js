@@ -9,6 +9,7 @@ import Flipper from '../flipper';
 import type Block from '../block';
 import { areBlocksMergeable } from '../utils/blocks';
 import * as caretUtils from '../utils/caret';
+import { getMergeGlueOffset, getNodeByLineAwareOffset, getVisualLines } from '../utils/caret-dom-helpers';
 
 /**
  *
@@ -528,7 +529,7 @@ export default class BlockEvents extends Module {
       return false;
     }
 
-    return $.getVisualLines(input as HTMLElement).length > 1;
+    return getVisualLines(input as HTMLElement).length > 1;
   }
 
   /**
@@ -553,7 +554,7 @@ export default class BlockEvents extends Module {
      * edge, or adjacent text in one line. Plain getContentLength cannot disambiguate
      * those cases (P2 vs Delete-into-leading-br both have textOffset 3).
      */
-    const glueOffset = $.getMergeGlueOffset(targetBlock.lastInput);
+    const glueOffset = getMergeGlueOffset(targetBlock.lastInput);
 
     const mergePromise = options.firstLineOnly === true
       ? BlockManager.mergeFirstVisualLine(targetBlock, blockToMerge)
@@ -571,7 +572,7 @@ export default class BlockEvents extends Module {
           return;
         }
 
-        const { node, offset } = $.getNodeByLineAwareOffset(input, glueOffset);
+        const { node, offset } = getNodeByLineAwareOffset(input, glueOffset);
 
         if (node !== null) {
           Caret.set(node as HTMLElement, offset);

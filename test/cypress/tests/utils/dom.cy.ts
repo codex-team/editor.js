@@ -1,4 +1,9 @@
 import $ from '../../../../src/components/dom';
+import {
+  extractVisualLinesPrefix,
+  getMergeGlueOffset,
+  getNodeByLineAwareOffset,
+} from '../../../../src/components/utils/caret-dom-helpers';
 
 /**
  * Dom line-aware merge glue + classic getNodeByOffset end-of-previous behaviour
@@ -8,16 +13,16 @@ describe('Dom line-aware offsets', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<br><br>';
-    expect($.getMergeGlueOffset(root)).to.equal(4);
+    expect(getMergeGlueOffset(root)).to.equal(4);
 
     root.innerHTML = 'abc<br>';
-    expect($.getMergeGlueOffset(root)).to.equal(3);
+    expect(getMergeGlueOffset(root)).to.equal(3);
 
     root.innerHTML = '<div><br></div><div>abc</div><div><br></div>';
-    expect($.getMergeGlueOffset(root)).to.equal(5);
+    expect(getMergeGlueOffset(root)).to.equal(5);
 
     root.innerHTML = 'xyz';
-    expect($.getMergeGlueOffset(root)).to.equal(3);
+    expect(getMergeGlueOffset(root)).to.equal(3);
   });
 
   it('getNodeByLineAwareOffset prefers end of previous line at offset 3 in xyz<br>abc', function () {
@@ -25,7 +30,7 @@ describe('Dom line-aware offsets', function () {
 
     root.innerHTML = 'xyz<br>abc';
 
-    const result = $.getNodeByLineAwareOffset(root, 3);
+    const result = getNodeByLineAwareOffset(root, 3);
 
     expect(result.node?.textContent).to.equal('xyz');
     expect(result.offset).to.equal(3);
@@ -36,7 +41,7 @@ describe('Dom line-aware offsets', function () {
 
     root.innerHTML = 'abc<br>Next';
 
-    const result = $.getNodeByLineAwareOffset(root, 4);
+    const result = getNodeByLineAwareOffset(root, 4);
 
     expect(result.node?.textContent).to.equal('Next');
     expect(result.offset).to.equal(0);
@@ -72,7 +77,7 @@ describe('Dom line-aware offsets', function () {
 
     root.innerHTML = '<div>abc</div><div>def</div>';
 
-    const fragment = $.extractVisualLinesPrefix(root, 1);
+    const fragment = extractVisualLinesPrefix(root, 1);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
@@ -86,7 +91,7 @@ describe('Dom line-aware offsets', function () {
 
     root.innerHTML = 'abc<div>def</div>';
 
-    const fragment = $.extractVisualLinesPrefix(root, 1);
+    const fragment = extractVisualLinesPrefix(root, 1);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
@@ -100,7 +105,7 @@ describe('Dom line-aware offsets', function () {
 
     root.innerHTML = '<br>abc';
 
-    const fragment = $.extractVisualLinesPrefix(root, 1);
+    const fragment = extractVisualLinesPrefix(root, 1);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
@@ -114,7 +119,7 @@ describe('Dom line-aware offsets', function () {
 
     root.innerHTML = 'abc<br>def';
 
-    const fragment = $.extractVisualLinesPrefix(root, 1);
+    const fragment = extractVisualLinesPrefix(root, 1);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
@@ -128,7 +133,7 @@ describe('Dom line-aware offsets', function () {
 
     root.innerHTML = 'abc<br><b>de</b>f';
 
-    const fragment = $.extractVisualLinesPrefix(root, 1);
+    const fragment = extractVisualLinesPrefix(root, 1);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
