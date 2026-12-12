@@ -12,6 +12,234 @@ export type DomVisualLine = {
 };
 
 /**
+ * Split a sequence of inline nodes by `<br>`, discarding a trailing terminator empty line
+ * (so `abc<br>` is one line, `abc<br><br>` is two).
+ * @param nodes - sibling inline nodes (text, `<br>`, `<b>`, …)
+ * @param fallbackAnchor - element used as caret target for empty lines without a `<br>`
+ */
+function splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVisualLine> {
+  const lines: Array<DomVisualLine> = [];
+  let current: DomVisualLine = {
+    textNodes: [],
+    caretTarget: null,
+    terminatorBr: null,
+  };
+  let lastBr: Node | null = null;
+
+  const visit = (node: Node): void => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const length = node.textContent === null ? 0 : node.textContent.length;
+
+      if (length > 0) {
+        current.textNodes.push({
+          node: node as Text,
+          length,
+        });
+      }
+
+      return;
+    }
+
+    if (node.nodeType === Node.ELEMENT_NODE && Dom.isLineBreakTag(node as HTMLElement)) {
+      /**
+       * Non-empty line: this `<br>` terminates the line (not part of fragment content).
+       * Empty line: the `<br>` is the placeholder caret target, not a terminator.
+       */
+      if (current.textNodes.length > 0) {
+        current.terminatorBr = node;
+      } else if (current.caretTarget === null) {
+        current.caretTarget = node;
+      }
+
+      lines.push(current);
+      lastBr = node;
+      current = {
+        textNodes: [],
+        caretTarget: null,
+        terminatorBr: null,
+      };
+
+      return;
+    }
+
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      Array.from(node.childNodes).forEach(visit);
+    }
+  };
+
+  nodes.forEach(visit);
+
+  /**
+   * Trailing `<br>` leaves an empty `current`. Keep it only when it is the sole line
+   * (placeholder `<br>`), otherwise drop it as a line terminator.
+   */
+  if (current.textNodes.length > 0 || lines.length === 0) {
+    if (current.caretTarget === null) {
+      current.caretTarget = lastBr ?? fallbackAnchor;
+    }
+
+    lines.push(current);
+  }
+
+  lines.forEach((line) => {
+    if (line.caretTarget === null) {
+      line.caretTarget = fallbackAnchor;
+    }
+  });
+
+  return lines.length > 0 ? lines : [ {
+    textNodes: [],
+    caretTarget: fallbackAnchor,
+    terminatorBr: null,
+  } ];
+}
+
+/**
+ * Walk a container's child nodes into visual lines (block children recurse; inlines split on `<br>`).
+ * @param container - element whose children form lines
+ */
+function collectVisualLinesFromContainer(container: HTMLElement): Array<DomVisualLine> {
+  const hasBlockChild = Array.from(container.childNodes).some((child) => Dom.isBlockElement(child));
+
+  if (!hasBlockChild) {
+    return splitInlineNodesByBr(Array.from(container.childNodes), container);
+  }
+
+  const lines: Array<DomVisualLine> = [];
+  let inlineRun: Node[] = [];
+
+  const flushInlineRun = (): void => {
+    if (inlineRun.length === 0) {
+      return;
+    }
+
+    const onlyCollapsedWhitespace = inlineRun.every((node) => {
+      return node.nodeType === Node.TEXT_NODE && isCollapsedWhitespaces(node.textContent ?? '');
+    });
+
+    if (onlyCollapsedWhitespace) {
+      inlineRun = [];
+
+      return;
+    }
+
+    lines.push(...splitInlineNodesByBr(inlineRun, container));
+    inlineRun = [];
+  };
+
+  Array.from(container.childNodes).forEach((child) => {
+    if (Dom.isBlockElement(child)) {
+      flushInlineRun();
+      lines.push(...collectVisualLinesFromContainer(child));
+    } else {
+      inlineRun.push(child);
+    }
+  });
+
+  flushInlineRun();
+
+  return lines;
+}
+
+/**
+ * Drop empty inline shells left by partial Range.extractContents at tag boundaries.
+ * Soft-break terminators are handled in extractVisualLinesPrefix, not here.
+ * @param fragment - extracted prefix
+ */
+function trimExtractedVisualLineFragment(fragment: DocumentFragment): void {
+  while (fragment.lastChild !== null &&
+    fragment.lastChild.nodeType === Node.ELEMENT_NODE &&
+    !Dom.isLineBreakTag(fragment.lastChild as HTMLElement) &&
+    !Dom.isBlockElement(fragment.lastChild as HTMLElement) &&
+    Dom.isEmpty(fragment.lastChild)) {
+    fragment.removeChild(fragment.lastChild);
+  }
+}
+
+/**
+ * True when `anchor` is at the start of `block` (no earlier meaningful sibling content).
+ * Used so we cut at a block wrapper only when the next visual line starts that wrapper —
+ * not when the line continues after a soft break inside the same div.
+ * @param block - candidate block wrapper
+ * @param anchor - first text / caret target of the line
+ */
+function lineStartsAtBlock(block: Node, anchor: Node): boolean {
+  let node: Node | null = anchor;
+
+  while (node !== null && node !== block) {
+    let sibling = node.previousSibling;
+
+    while (sibling !== null) {
+      if (sibling.nodeType === Node.TEXT_NODE) {
+        if ((sibling.textContent || '').length > 0 && !isCollapsedWhitespaces(sibling.textContent || '')) {
+          return false;
+        }
+      } else if (sibling.nodeType === Node.ELEMENT_NODE) {
+        if (Dom.isLineBreakTag(sibling as HTMLElement) || !Dom.isEmpty(sibling)) {
+          return false;
+        }
+      }
+
+      sibling = sibling.previousSibling;
+    }
+
+    node = node.parentNode;
+  }
+
+  return node === block;
+}
+
+/**
+ * Node to cut before when extracting every visual line that precedes `line`.
+ * Uses the innermost block wrapper only when that wrapper is where `line` starts;
+ * otherwise the line's first text / caret target (soft break inside a shared div).
+ * @param root - contenteditable root
+ * @param line - the first line that must stay in `root`
+ */
+function getVisualLineCutNode(root: HTMLElement, line: DomVisualLine): Node | null {
+  const anchor = line.textNodes.length > 0 ? line.textNodes[0].node : line.caretTarget;
+
+  if (anchor === null || !root.contains(anchor)) {
+    return null;
+  }
+
+  let node: Node | null = anchor.nodeType === Node.TEXT_NODE ? anchor.parentNode : anchor;
+  let blockCut: Node | null = null;
+
+  while (node !== null && node !== root) {
+    if (node.nodeType === Node.ELEMENT_NODE && Dom.isBlockElement(node as HTMLElement) && lineStartsAtBlock(node, anchor)) {
+      blockCut = node;
+    }
+
+    node = node.parentNode;
+  }
+
+  return blockCut ?? anchor;
+}
+
+/**
+ * Split a contenteditable into visual lines.
+ * Line breaks come from:
+ * - `<br>` that starts a new visible line (a lone trailing `<br>` terminator is ignored)
+ * - boundaries between block-level line elements (and bare inline runs next to them)
+ * Collapsed whitespace-only text between blocks (e.g. `"\n"` between div lines) is not a line.
+ * @param root - contenteditable element
+ */
+export function getVisualLines(root: HTMLElement): Array<DomVisualLine> {
+  const lines = collectVisualLinesFromContainer(root);
+
+  if (lines.length === 0) {
+    return [ {
+      textNodes: [],
+      caretTarget: root,
+      terminatorBr: null,
+    } ];
+  }
+
+  return lines;
+}
+
+/**
  * Line-aware offset at the end of the last visual line's text:
  * visible text length of every line + one per visual line break before the last line.
  *
@@ -139,87 +367,6 @@ export function getNodeByLineAwareOffset(root: Node, totalOffset: number): { nod
 }
 
 /**
- * Split a contenteditable into visual lines.
- * Line breaks come from:
- * - `<br>` that starts a new visible line (a lone trailing `<br>` terminator is ignored)
- * - boundaries between block-level line elements (and bare inline runs next to them)
- * Collapsed whitespace-only text between blocks (e.g. `"\n"` between div lines) is not a line.
- * @param root - contenteditable element
- */
-export function getVisualLines(root: HTMLElement): Array<DomVisualLine> {
-  const lines = collectVisualLinesFromContainer(root);
-
-  if (lines.length === 0) {
-    return [{ textNodes: [],
-      caretTarget: root,
-      terminatorBr: null }];
-  }
-
-  return lines;
-}
-
-/**
- * True when `anchor` is at the start of `block` (no earlier meaningful sibling content).
- * Used so we cut at a block wrapper only when the next visual line starts that wrapper —
- * not when the line continues after a soft break inside the same div.
- * @param block - candidate block wrapper
- * @param anchor - first text / caret target of the line
- */
-function lineStartsAtBlock(block: Node, anchor: Node): boolean {
-  let node: Node | null = anchor;
-
-  while (node !== null && node !== block) {
-    let sibling = node.previousSibling;
-
-    while (sibling !== null) {
-      if (sibling.nodeType === Node.TEXT_NODE) {
-        if ((sibling.textContent || '').length > 0 && !isCollapsedWhitespaces(sibling.textContent || '')) {
-          return false;
-        }
-      } else if (sibling.nodeType === Node.ELEMENT_NODE) {
-        if (Dom.isLineBreakTag(sibling as HTMLElement) || !Dom.isEmpty(sibling)) {
-          return false;
-        }
-      }
-
-      sibling = sibling.previousSibling;
-    }
-
-    node = node.parentNode;
-  }
-
-  return node === block;
-}
-
-/**
- * Node to cut before when extracting every visual line that precedes `line`.
- * Uses the innermost block wrapper only when that wrapper is where `line` starts;
- * otherwise the line's first text / caret target (soft break inside a shared div).
- * @param root - contenteditable root
- * @param line - the first line that must stay in `root`
- */
-function getVisualLineCutNode(root: HTMLElement, line: DomVisualLine): Node | null {
-  const anchor = line.textNodes.length > 0 ? line.textNodes[0].node : line.caretTarget;
-
-  if (anchor === null || !root.contains(anchor)) {
-    return null;
-  }
-
-  let node: Node | null = anchor.nodeType === Node.TEXT_NODE ? anchor.parentNode : anchor;
-  let blockCut: Node | null = null;
-
-  while (node !== null && node !== root) {
-    if (node.nodeType === Node.ELEMENT_NODE && Dom.isBlockElement(node as HTMLElement) && lineStartsAtBlock(node, anchor)) {
-      blockCut = node;
-    }
-
-    node = node.parentNode;
-  }
-
-  return blockCut ?? anchor;
-}
-
-/**
  * Extract the first `count` visual lines from a contenteditable into a fragment
  * (same Range.extractContents idea as Enter-split). Remaining lines stay in `root`.
  *
@@ -282,143 +429,4 @@ export function extractVisualLinesPrefix(root: HTMLElement, count: number): Docu
   trimExtractedVisualLineFragment(fragment);
 
   return fragment;
-}
-
-/**
- * Drop empty inline shells left by partial Range.extractContents at tag boundaries.
- * Soft-break terminators are handled in extractVisualLinesPrefix, not here.
- * @param fragment - extracted prefix
- */
-function trimExtractedVisualLineFragment(fragment: DocumentFragment): void {
-  while (fragment.lastChild !== null &&
-    fragment.lastChild.nodeType === Node.ELEMENT_NODE &&
-    !Dom.isLineBreakTag(fragment.lastChild as HTMLElement) &&
-    !Dom.isBlockElement(fragment.lastChild as HTMLElement) &&
-    Dom.isEmpty(fragment.lastChild)) {
-    fragment.removeChild(fragment.lastChild);
-  }
-}
-
-/**
- * Walk a container's child nodes into visual lines (block children recurse; inlines split on `<br>`).
- * @param container - element whose children form lines
- */
-function collectVisualLinesFromContainer(container: HTMLElement): Array<DomVisualLine> {
-  const hasBlockChild = Array.from(container.childNodes).some((child) => Dom.isBlockElement(child));
-
-  if (!hasBlockChild) {
-    return splitInlineNodesByBr(Array.from(container.childNodes), container);
-  }
-
-  const lines: Array<DomVisualLine> = [];
-  let inlineRun: Node[] = [];
-
-  const flushInlineRun = (): void => {
-    if (inlineRun.length === 0) {
-      return;
-    }
-
-    const onlyCollapsedWhitespace = inlineRun.every((node) => {
-      return node.nodeType === Node.TEXT_NODE && isCollapsedWhitespaces(node.textContent ?? '');
-    });
-
-    if (onlyCollapsedWhitespace) {
-      inlineRun = [];
-
-      return;
-    }
-
-    lines.push(...splitInlineNodesByBr(inlineRun, container));
-    inlineRun = [];
-  };
-
-  Array.from(container.childNodes).forEach((child) => {
-    if (Dom.isBlockElement(child)) {
-      flushInlineRun();
-      lines.push(...collectVisualLinesFromContainer(child));
-    } else {
-      inlineRun.push(child);
-    }
-  });
-
-  flushInlineRun();
-
-  return lines;
-}
-
-/**
- * Split a sequence of inline nodes by `<br>`, discarding a trailing terminator empty line
- * (so `abc<br>` is one line, `abc<br><br>` is two).
- * @param nodes - sibling inline nodes (text, `<br>`, `<b>`, …)
- * @param fallbackAnchor - element used as caret target for empty lines without a `<br>`
- */
-function splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVisualLine> {
-  const lines: Array<DomVisualLine> = [];
-  let current: DomVisualLine = { textNodes: [],
-    caretTarget: null,
-    terminatorBr: null };
-  let lastBr: Node | null = null;
-
-  const visit = (node: Node): void => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const length = node.textContent === null ? 0 : node.textContent.length;
-
-      if (length > 0) {
-        current.textNodes.push({
-          node: node as Text,
-          length,
-        });
-      }
-
-      return;
-    }
-
-    if (node.nodeType === Node.ELEMENT_NODE && Dom.isLineBreakTag(node as HTMLElement)) {
-      /**
-       * Non-empty line: this `<br>` terminates the line (not part of fragment content).
-       * Empty line: the `<br>` is the placeholder caret target, not a terminator.
-       */
-      if (current.textNodes.length > 0) {
-        current.terminatorBr = node;
-      } else if (current.caretTarget === null) {
-        current.caretTarget = node;
-      }
-
-      lines.push(current);
-      lastBr = node;
-      current = { textNodes: [],
-        caretTarget: null,
-        terminatorBr: null };
-
-      return;
-    }
-
-    if (node.nodeType === Node.ELEMENT_NODE) {
-      Array.from(node.childNodes).forEach(visit);
-    }
-  };
-
-  nodes.forEach(visit);
-
-  /**
-   * Trailing `<br>` leaves an empty `current`. Keep it only when it is the sole line
-   * (placeholder `<br>`), otherwise drop it as a line terminator.
-   */
-  if (current.textNodes.length > 0 || lines.length === 0) {
-    if (current.caretTarget === null) {
-      current.caretTarget = lastBr ?? fallbackAnchor;
-    }
-
-    lines.push(current);
-  }
-
-  lines.forEach((line) => {
-    if (line.caretTarget === null) {
-      line.caretTarget = fallbackAnchor;
-    }
-  });
-
-  return lines.length > 0 ? lines : [{ textNodes: [],
-    caretTarget: fallbackAnchor,
-    terminatorBr: null }];
 }

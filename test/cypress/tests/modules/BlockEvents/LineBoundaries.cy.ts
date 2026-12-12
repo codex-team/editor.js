@@ -201,7 +201,7 @@ function expectCaretAtMergeGlue(beforeMerged: string, mergedText = 'Next', block
  * Strip data-empty noise from a block's contenteditable HTML
  * @param $el - jQuery-wrapped contenteditable
  */
-function cleanHtml($el: JQuery<HTMLElement>): string {
+function cleanHtml($el: { [index: number]: HTMLElement }): string {
   return $el[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
 }
 
@@ -509,12 +509,12 @@ describe('Caret at the boundaries of an input with line breaks', function () {
        * Chained navigation tests verify the user repro scenario where navigating
        * from a neighboring block into P5 and continuing to navigate stays within
        * P5 (native multi-line navigation) rather than immediately leaving.
-       * 
+       *
        * These are covered by the offset tests above:
        * - From Next at start, ArrowUp → lands at P5 offset 2 (after both brs)
        * - P5 offset 2: ArrowUp stays native (moves to offset 1 or 0)
        * - P5 offset 1/0: further ArrowUp stays native or moves to Previous
-       * 
+       *
        * Similarly from Previous:
        * - From Previous at end, ArrowDown → lands at P5 offset 0
        * - P5 offset 0: ArrowDown stays native (moves to offset 1)
@@ -645,7 +645,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('Backspace from Next merges into last line', function () {
         /**
-         * @editorjs/paragraph 2.11.10-rc.1 appends into the deepest last line div
+         * Paragraph (pinned github tip) appends into the deepest last line div.
          */
         createEditor('paragraph', html);
         press(inText('Next', 0), 'Backspace', 2);
@@ -814,8 +814,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       it('P13: Delete on last empty line merges Next block correctly', function () {
         /**
-         * Bug 1: Delete from last empty line should merge Next block.
-         * @editorjs/paragraph 2.11.10-rc.2 puts merged text INTO the trailing empty line.
+         * Delete from last empty line should merge Next into that trailing empty line
+         * (paragraph tip appends into the deepest last visually-empty line).
          */
         createEditor('paragraph', html);
 
@@ -920,7 +920,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
     describe('Trailing empty line: Backspace from Next fills deepest empty line', function () {
       /**
-       * Paragraph 55c19f7d clears the deepest last visually-empty line and appends into it.
+       * Paragraph tip clears the deepest last visually-empty line and appends into it.
        */
       const cases: Array<{ title: string; html: string; expected: string }> = [
         {
