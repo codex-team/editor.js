@@ -168,7 +168,8 @@ export default class Caret extends Module {
    */
   public setToInput(input: HTMLElement, position: string = this.positions.DEFAULT, offset = 0): void {
     const { currentBlock } = this.Editor.BlockManager;
-    const nodeToSet = $.getDeepestNode(input);
+    const atEnd = position === this.positions.END;
+    const nodeToSet = $.getDeepestNode(input, atEnd);
 
     switch (position) {
       case this.positions.START:
