@@ -1,4 +1,5 @@
 import ToolWithLineBreaks from '../../../fixtures/tools/ToolWithLineBreaks';
+import ToolWithSeveralInputs from '../../../fixtures/tools/ToolWithSeveralInputs';
 import MergeableToolWithSeveralInputs from '../../../fixtures/tools/MergeableToolWithSeveralInputs';
 
 /**
@@ -2030,6 +2031,67 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           .find('[data-cy=several-inputs-text]')
           .should(($el) => {
             expect(cleanHtml($el)).to.equal('<br>');
+          });
+      });
+    });
+
+    describe('Q2: Backspace at caption start goes to end of last text line', function () {
+      it('caret lands after Second line, not First line', function () {
+        cy.createEditor({
+          tools: {
+            severalInputs: ToolWithSeveralInputs,
+          },
+          data: {
+            blocks: [
+              {
+                type: 'severalInputs',
+                data: {
+                  text: 'First line<br>Second line',
+                  caption: 'Caption',
+                },
+              },
+            ],
+          },
+        });
+
+        cy.get('[data-cy=editorjs]')
+          .find('[data-cy=several-inputs-caption]')
+          .click()
+          .then(($el) => {
+            const el = $el[0];
+            const doc = el.ownerDocument;
+            const range = doc.createRange();
+
+            range.setStart(el.firstChild ?? el, 0);
+            range.collapse(true);
+            doc.getSelection()?.removeAllRanges();
+            doc.getSelection()?.addRange(range);
+          })
+          .trigger('keydown', {
+            keyCode: KEYS.Backspace,
+            key: 'Backspace',
+            code: 'Backspace',
+            which: KEYS.Backspace,
+            bubbles: true,
+            cancelable: true,
+          });
+
+        cy.window()
+          .then((win) => {
+            const selection = win.getSelection();
+            const range = selection.getRangeAt(0);
+            const text = range.startContainer.textContent ?? '';
+            const beforeCaret = text.slice(0, range.startOffset);
+
+            expect(beforeCaret.endsWith('Second line'), `caret after Second line, got "${beforeCaret}"`).to.be.true;
+
+            win.document.execCommand('insertText', false, 'X');
+          });
+
+        cy.get('[data-cy=editorjs]')
+          .find('[data-cy=several-inputs-text]')
+          .should(($el) => {
+            expect(cleanHtml($el)).to.equal('First line<br>Second lineX');
           });
       });
     });
