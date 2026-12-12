@@ -3,6 +3,7 @@
  */
 import Module from '../__module';
 import * as _ from '../utils';
+import $ from '../dom';
 import SelectionUtils from '../selection';
 import Flipper from '../flipper';
 import type Block from '../block';
@@ -519,12 +520,13 @@ export default class BlockEvents extends Module {
     }
 
     /**
-     * Remember the glue offset as the target input's text length before merge.
-     * After the tool appends HTML (and may normalize/replace text nodes), restore
-     * the caret at that offset — the boundary between previous content and merged text.
+     * Remember the glue offset via Dom.getContentLength before merge (handles
+     * contenteditable text and native input/textarea value). After the tool
+     * appends HTML (and may normalize/replace text nodes), restore the caret at
+     * that offset — the boundary between previous content and merged text.
      * Avoids setToBlock(END) before merge, which leaves the caret after the appended text.
      */
-    const glueOffset = targetBlock.lastInput.textContent?.length ?? 0;
+    const glueOffset = $.getContentLength(targetBlock.lastInput);
 
     BlockManager
       .mergeBlocks(targetBlock, blockToMerge)
