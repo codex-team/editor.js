@@ -3,10 +3,12 @@ import Dom, { isCollapsedWhitespaces } from '../dom';
 /**
  * One visual line inside a contenteditable for line-aware caret offsets.
  * Empty lines (placeholder `<br>` / empty div) use caretTarget for Selection.
+ * Soft-break lines store terminatorBr — the `<br>` after the line that is not line content.
  */
 export type DomVisualLine = {
   textNodes: Array<{ node: Text; length: number }>;
   caretTarget: Node | null;
+  terminatorBr: Node | null;
 };
 
 /**
@@ -149,15 +151,50 @@ export function getVisualLines(root: HTMLElement): Array<DomVisualLine> {
 
   if (lines.length === 0) {
     return [{ textNodes: [],
-      caretTarget: root }];
+      caretTarget: root,
+      terminatorBr: null }];
   }
 
   return lines;
 }
 
 /**
- * Node to cut before when extracting every visual line that precedes `line`
- * (innermost block line-box, else the line's first text / caret target).
+ * True when `anchor` is at the start of `block` (no earlier meaningful sibling content).
+ * Used so we cut at a block wrapper only when the next visual line starts that wrapper —
+ * not when the line continues after a soft break inside the same div.
+ * @param block - candidate block wrapper
+ * @param anchor - first text / caret target of the line
+ */
+function lineStartsAtBlock(block: Node, anchor: Node): boolean {
+  let node: Node | null = anchor;
+
+  while (node !== null && node !== block) {
+    let sibling = node.previousSibling;
+
+    while (sibling !== null) {
+      if (sibling.nodeType === Node.TEXT_NODE) {
+        if ((sibling.textContent || '').length > 0 && !isCollapsedWhitespaces(sibling.textContent || '')) {
+          return false;
+        }
+      } else if (sibling.nodeType === Node.ELEMENT_NODE) {
+        if (Dom.isLineBreakTag(sibling as HTMLElement) || !Dom.isEmpty(sibling)) {
+          return false;
+        }
+      }
+
+      sibling = sibling.previousSibling;
+    }
+
+    node = node.parentNode;
+  }
+
+  return node === block;
+}
+
+/**
+ * Node to cut before when extracting every visual line that precedes `line`.
+ * Uses the innermost block wrapper only when that wrapper is where `line` starts;
+ * otherwise the line's first text / caret target (soft break inside a shared div).
  * @param root - contenteditable root
  * @param line - the first line that must stay in `root`
  */
@@ -168,30 +205,27 @@ function getVisualLineCutNode(root: HTMLElement, line: DomVisualLine): Node | nu
     return null;
   }
 
-  /**
-   * Prefer the innermost block wrapper (Chrome Enter `<div>` line) so extractContents
-   * does not pull an empty shell of that line into the fragment.
-   */
   let node: Node | null = anchor.nodeType === Node.TEXT_NODE ? anchor.parentNode : anchor;
+  let blockCut: Node | null = null;
 
   while (node !== null && node !== root) {
-    if (node.nodeType === Node.ELEMENT_NODE && Dom.isBlockElement(node as HTMLElement)) {
-      return node;
+    if (node.nodeType === Node.ELEMENT_NODE && Dom.isBlockElement(node as HTMLElement) && lineStartsAtBlock(node, anchor)) {
+      blockCut = node;
     }
 
     node = node.parentNode;
   }
 
-  return anchor;
+  return blockCut ?? anchor;
 }
 
 /**
  * Extract the first `count` visual lines from a contenteditable into a fragment
  * (same Range.extractContents idea as Enter-split). Remaining lines stay in `root`.
  *
- * Soft-break terminators (`<br>` after a non-empty line) are consumed with the line but
- * stripped from the fragment so merge does not glue a trailing `<br>` into the previous
- * block (P6/P7). A fragment that is only an empty line (`<br>`) keeps its placeholder.
+ * Soft-break terminators are not included in the fragment: the range ends before the
+ * recorded `<br>`, then that `<br>` is removed from `root`. A fragment that is only an
+ * empty line (`<br>`) keeps its placeholder.
  *
  * @param root - contenteditable
  * @param count - how many leading visual lines to remove (usually 1)
@@ -211,15 +245,36 @@ export function extractVisualLinesPrefix(root: HTMLElement, count: number): Docu
     return range.extractContents();
   }
 
+  const lastTaken = lines[count - 1];
+  const range = document.createRange();
+
+  range.selectNodeContents(root);
+
+  /**
+   * Prefer ending before the soft-break terminator of the last taken line, then drop that
+   * `<br>` so it is neither merged into the previous block nor left behind.
+   */
+  if (lastTaken.terminatorBr !== null && root.contains(lastTaken.terminatorBr)) {
+    range.setEndBefore(lastTaken.terminatorBr);
+
+    const fragment = range.extractContents();
+    const terminator = lastTaken.terminatorBr;
+
+    if (terminator.parentNode !== null) {
+      terminator.parentNode.removeChild(terminator);
+    }
+
+    trimExtractedVisualLineFragment(fragment);
+
+    return fragment;
+  }
+
   const cutNode = getVisualLineCutNode(root, lines[count]);
 
   if (cutNode === null) {
     return document.createDocumentFragment();
   }
 
-  const range = document.createRange();
-
-  range.selectNodeContents(root);
   range.setEndBefore(cutNode);
 
   const fragment = range.extractContents();
@@ -230,45 +285,17 @@ export function extractVisualLinesPrefix(root: HTMLElement, count: number): Docu
 }
 
 /**
- * After Range.extractContents up to the next line, drop soft-break terminators and empty
- * inline shells so the fragment is only the line's content (for merge/save).
+ * Drop empty inline shells left by partial Range.extractContents at tag boundaries.
+ * Soft-break terminators are handled in extractVisualLinesPrefix, not here.
  * @param fragment - extracted prefix
  */
 function trimExtractedVisualLineFragment(fragment: DocumentFragment): void {
-  /**
-   * Partial selects at inline boundaries (e.g. cut before text inside `<b>`) leave empty
-   * wrappers like `<b></b>` at the end of the fragment — remove those first.
-   */
   while (fragment.lastChild !== null &&
     fragment.lastChild.nodeType === Node.ELEMENT_NODE &&
     !Dom.isLineBreakTag(fragment.lastChild as HTMLElement) &&
     !Dom.isBlockElement(fragment.lastChild as HTMLElement) &&
     Dom.isEmpty(fragment.lastChild)) {
     fragment.removeChild(fragment.lastChild);
-  }
-
-  const hasNonBrContent = Array.from(fragment.childNodes).some((node) => {
-    if (node.nodeType === Node.ELEMENT_NODE && Dom.isLineBreakTag(node as HTMLElement)) {
-      return false;
-    }
-
-    if (node.nodeType === Node.TEXT_NODE) {
-      return (node.textContent || '').length > 0;
-    }
-
-    return true;
-  });
-
-  /**
-   * Non-empty line: consume trailing `<br>` separators (do not merge them into the target).
-   * Empty-line fragment that is only `<br>` keeps the placeholder.
-   */
-  if (hasNonBrContent) {
-    while (fragment.lastChild !== null &&
-      fragment.lastChild.nodeType === Node.ELEMENT_NODE &&
-      Dom.isLineBreakTag(fragment.lastChild as HTMLElement)) {
-      fragment.removeChild(fragment.lastChild);
-    }
   }
 }
 
@@ -328,7 +355,8 @@ function collectVisualLinesFromContainer(container: HTMLElement): Array<DomVisua
 function splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVisualLine> {
   const lines: Array<DomVisualLine> = [];
   let current: DomVisualLine = { textNodes: [],
-    caretTarget: null };
+    caretTarget: null,
+    terminatorBr: null };
   let lastBr: Node | null = null;
 
   const visit = (node: Node): void => {
@@ -346,14 +374,21 @@ function splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVis
     }
 
     if (node.nodeType === Node.ELEMENT_NODE && Dom.isLineBreakTag(node as HTMLElement)) {
-      if (current.textNodes.length === 0 && current.caretTarget === null) {
+      /**
+       * Non-empty line: this `<br>` terminates the line (not part of fragment content).
+       * Empty line: the `<br>` is the placeholder caret target, not a terminator.
+       */
+      if (current.textNodes.length > 0) {
+        current.terminatorBr = node;
+      } else if (current.caretTarget === null) {
         current.caretTarget = node;
       }
 
       lines.push(current);
       lastBr = node;
       current = { textNodes: [],
-        caretTarget: null };
+        caretTarget: null,
+        terminatorBr: null };
 
       return;
     }
@@ -384,5 +419,6 @@ function splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVis
   });
 
   return lines.length > 0 ? lines : [{ textNodes: [],
-    caretTarget: fallbackAnchor }];
+    caretTarget: fallbackAnchor,
+    terminatorBr: null }];
 }
