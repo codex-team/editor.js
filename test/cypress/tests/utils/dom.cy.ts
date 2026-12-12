@@ -2,7 +2,7 @@ import $ from '../../../../src/components/dom';
 import {
   extractVisualLinesPrefix,
   getMergeGlueOffset,
-  getNodeByLineAwareOffset,
+  getNodeByLineAwareOffset
 } from '../../../../src/components/utils/caret-dom-helpers';
 
 /**
