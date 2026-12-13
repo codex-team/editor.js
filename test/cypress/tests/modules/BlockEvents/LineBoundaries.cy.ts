@@ -20,6 +20,33 @@ const KEYS = {
 type CaretPoint = (contenteditable: HTMLElement) => [Node, number];
 
 /**
+ * Narrow a possibly-null DOM node for caret fixtures
+ * @param node - candidate node
+ * @param label - error label when missing
+ */
+function requireNode(node: Node | null | undefined, label: string): Node {
+  if (node === null || node === undefined) {
+    throw new Error(`Expected ${label}`);
+  }
+
+  return node;
+}
+
+/**
+ * Document selection used by caret assertions
+ * @param docOrWin - document or window that owns the selection
+ */
+function requireSelection(docOrWin: Document | Window): Selection {
+  const selection = 'getSelection' in docOrWin ? docOrWin.getSelection() : null;
+
+  if (selection === null) {
+    throw new Error('Expected a Selection');
+  }
+
+  return selection;
+}
+
+/**
  * Point at the passed offset inside the passed text node, found by its text
  * @param text - text of the node
  * @param offset - offset inside the node, 'end' for its length
@@ -44,7 +71,27 @@ function inText(text: string, offset: number | 'end'): CaretPoint {
  * @param offset - child index
  */
 function inElement(selector: string, offset: number): CaretPoint {
-  return (contenteditable) => [selector === '' ? contenteditable : contenteditable.querySelector(selector), offset];
+  return (contenteditable) => {
+    if (selector === '') {
+      return [contenteditable, offset];
+    }
+
+    const element = contenteditable.querySelector(selector);
+
+    if (element === null) {
+      throw new Error(`No element "${selector}"`);
+    }
+
+    return [element, offset];
+  };
+}
+
+/**
+ * Caret at an offset inside the contenteditable's first child
+ * @param offset - offset inside the first child
+ */
+function inFirstChild(offset: number): CaretPoint {
+  return (contenteditable) => [requireNode(contenteditable.firstChild, 'firstChild'), offset];
 }
 
 /**
@@ -98,16 +145,22 @@ function press(point: CaretPoint, key: keyof typeof KEYS, blockIndex = 1): void 
       const doc = contenteditable.ownerDocument;
       const [node, offset] = point(contenteditable);
       const range = doc.createRange();
+      const selection = requireSelection(doc);
+      const view = doc.defaultView;
+
+      if (view === null) {
+        throw new Error('Expected a defaultView');
+      }
 
       range.setStart(node, offset);
       range.collapse(true);
-      doc.getSelection().removeAllRanges();
-      doc.getSelection().addRange(range);
+      selection.removeAllRanges();
+      selection.addRange(range);
 
       /**
        * The window gets the event after the Editor's listeners
        */
-      doc.defaultView.addEventListener('keydown', (event) => {
+      view.addEventListener('keydown', (event) => {
         contenteditable.dataset.prevented = String(event.defaultPrevented);
       }, { once: true });
     })
@@ -131,7 +184,7 @@ function expectNative(): void {
     .find('[contenteditable=true]')
     .should('have.attr', 'data-prevented', 'false')
     .then(($contenteditable) => {
-      const selection = $contenteditable[0].ownerDocument.getSelection();
+      const selection = requireSelection($contenteditable[0].ownerDocument);
 
       expect($contenteditable[0].contains(selection.anchorNode)).to.be.true;
     });
@@ -156,7 +209,7 @@ function expectCaretInBlock(blockIndex: number): void {
     .find('.ce-block')
     .eq(blockIndex)
     .should(($block) => {
-      const selection = $block[0].ownerDocument.getSelection();
+      const selection = requireSelection($block[0].ownerDocument);
 
       expect($block[0].contains(selection.anchorNode)).to.be.true;
     });
@@ -171,7 +224,7 @@ function expectCaretInBlock(blockIndex: number): void {
 function expectCaretAtMergeGlue(beforeMerged: string, mergedText = 'Next', blockIndex = 1): void {
   cy.window()
     .then((win) => {
-      const selection = win.getSelection();
+      const selection = requireSelection(win);
       const range = selection.getRangeAt(0);
       const afterCaret = (range.startContainer.textContent ?? '').slice(range.startOffset);
 
@@ -870,7 +923,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
             } else {
               cy.window()
                 .then((win) => {
-                  const selection = win.getSelection();
+                  const selection = requireSelection(win);
                   const range = selection.getRangeAt(0);
                   const text = range.startContainer.textContent ?? '';
                   const beforeCaret = text.slice(0, range.startOffset);
@@ -935,9 +988,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
-
-          press(point, 'Delete');
+          press(inFirstChild(4), 'Delete');
           expectHandledByEditor();
         });
       });
@@ -951,9 +1002,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 5];
-
-          press(point, 'Delete');
+          press(inFirstChild(5), 'Delete');
           expectHandledByEditor();
         });
       });
@@ -967,9 +1016,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
-
-          press(point, 'Delete');
+          press(inFirstChild(3), 'Delete');
           expectHandledByEditor();
         });
       });
@@ -1088,9 +1135,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should move the caret to the next block', function () {
           createEditor('lineBreaksTool', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
-
-          press(point, 'Delete');
+          press(inFirstChild(4), 'Delete');
           expectCaretInBlock(2);
         });
       });
@@ -1104,9 +1149,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should move the caret to the next block', function () {
           createEditor('lineBreaksTool', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
-
-          press(point, 'Delete');
+          press(inFirstChild(3), 'Delete');
           expectCaretInBlock(2);
         });
       });
@@ -1518,9 +1561,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-          press(point, 'Backspace');
+          press(inFirstChild(0), 'Backspace');
           expectHandledByEditor();
         });
       });
@@ -1534,9 +1575,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-          press(point, 'Backspace');
+          press(inFirstChild(0), 'Backspace');
           expectHandledByEditor();
         });
       });
@@ -1550,9 +1589,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-          press(point, 'Backspace');
+          press(inFirstChild(0), 'Backspace');
           expectHandledByEditor();
         });
       });
@@ -1620,9 +1657,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should move the caret to the previous block', function () {
           createEditor('lineBreaksTool', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-          press(point, 'Backspace');
+          press(inFirstChild(0), 'Backspace');
           expectCaretInBlock(0);
         });
       });
@@ -1650,9 +1685,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should move the caret to the previous block', function () {
           createEditor('lineBreaksTool', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-          press(point, 'Backspace');
+          press(inFirstChild(0), 'Backspace');
           expectCaretInBlock(0);
         });
       });
@@ -1825,9 +1858,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should keep the native behaviour (remove the leading space)', function () {
           createEditor('paragraph', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
-
-          press(point, 'Backspace');
+          press(inFirstChild(1), 'Backspace');
           expectNative();
         });
       });
@@ -1883,9 +1914,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should keep the native behaviour (remove a space)', function () {
           createEditor('paragraph', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
-
-          press(point, 'Backspace');
+          press(inFirstChild(1), 'Backspace');
           expectNative();
         });
       });
@@ -1998,9 +2027,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should keep the native behaviour (remove a space)', function () {
           createEditor('lineBreaksTool', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
-
-          press(point, 'Backspace');
+          press(inFirstChild(4), 'Backspace');
           expectNative();
         });
       });
@@ -2450,7 +2477,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           });
         cy.window()
           .then((win) => {
-            const selection = win.getSelection();
+            const selection = requireSelection(win);
             const range = selection.getRangeAt(0);
             const text = range.startContainer.textContent ?? '';
             const beforeCaret = text.slice(0, range.startOffset);
@@ -2505,7 +2532,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         cy.window()
           .then((win) => {
-            const selection = win.getSelection();
+            const selection = requireSelection(win);
             const range = selection.getRangeAt(0);
             const text = range.startContainer.textContent ?? '';
             const beforeCaret = text.slice(0, range.startOffset);
@@ -2594,7 +2621,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           const point = (el: HTMLElement): [Node, number] => {
             const textNode = Array.from(el.childNodes).find((n) => n.textContent === 'abc ');
 
-            return [textNode, 4];
+            return [requireNode(textNode, 'text node "abc "'), 4];
           };
 
           press(point, 'ArrowDown');
@@ -2611,9 +2638,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should keep the native behaviour (move down within the block)', function () {
           createEditor('paragraph', html);
-          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
-
-          press(point, 'ArrowDown');
+          press(inFirstChild(1), 'ArrowDown');
           expectNative();
         });
       });
@@ -2662,9 +2687,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
           it('should move the caret to the next block', function () {
             createEditor('paragraph', html);
-            const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
-
-            press(point, 'ArrowDown');
+            press(inFirstChild(3), 'ArrowDown');
             expectCaretInBlock(2);
           });
         });
@@ -3029,7 +3052,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
             const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
             const secondText = textNodes.find((n) => n.textContent === ' def');
 
-            return [secondText, 0];
+            return [requireNode(secondText, 'text node " def"'), 0];
           };
 
           press(point, 'ArrowUp');
@@ -3096,9 +3119,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
           it('should move the caret to the previous block', function () {
             createEditor('paragraph', html);
-            const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-            press(point, 'ArrowUp');
+            press(inFirstChild(0), 'ArrowUp');
             expectCaretInBlock(0);
           });
         });
