@@ -20,7 +20,7 @@
 - `Fix` - Backspace and Delete remove the line break between lines of a Tool with `enableLineBreaks` instead of moving the caret to another line
 - `Fix` - `isCaretAtStartOfInput` / `isCaretAtEndOfInput` measure from the caret to the enclosing contenteditable boundary and treat line breaks as content, so Backspace, Delete and arrow keys leave intra-block lines to the browser
 - `Fix` - `findAllInputs` returns real inputs only (no line-split), fixes stale current input on Delete/Backspace
-- `Fix` - Backspace/Delete between blocks keeps line breaks and puts the caret where the text joined
+- `Fix` - Backspace/Delete between blocks keeps line breaks, fills a trailing empty line (including one that only has spaces), and puts the caret where the text joined
 - `Fix` - Delete at the end of a block pulls up only the first line of the next block
 - `Fix` - A block made of several empty lines loses one line on Backspace instead of being deleted entirely
 - `Fix` - Caret moves to the real end of the previous field inside multi-field blocks

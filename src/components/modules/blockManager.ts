@@ -9,7 +9,11 @@ import Module from '../__module';
 import $ from '../dom';
 import * as _ from '../utils';
 import Blocks from '../blocks';
-import { extractFirstVisualLine, getVisualLines } from '../utils/caret-dom-helpers';
+import {
+  extractFirstVisualLine,
+  getVisualLines,
+  normalizeTrailingEmptyLineAfterSoftBreak
+} from '../utils/caret-dom-helpers';
 import type { BlockToolData, PasteEvent, ToolConfig } from '../../../types';
 import type { BlockTuneData } from '../../../types/block-tunes/block-tune-data';
 import BlockAPI from '../block/api';
@@ -521,6 +525,16 @@ export default class BlockManager extends Module {
 
     if (blockToMergeData === undefined) {
       return;
+    }
+
+    /**
+     * Empty last visual line after a soft break may be only spaces (`□<br>□`). Tools
+     * fill empty last lines by stripping a trailing `<br>` — normalize so that works.
+     */
+    const mergeInput = targetBlock.lastInput;
+
+    if (mergeInput !== undefined && !$.isNativeInput(mergeInput)) {
+      normalizeTrailingEmptyLineAfterSoftBreak(mergeInput);
     }
 
     await targetBlock.mergeWith(blockToMergeData);

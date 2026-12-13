@@ -414,3 +414,33 @@ export function extractFirstVisualLine(root: HTMLElement): DocumentFragment {
 
   return fragment;
 }
+
+/**
+ * Soft-break empty last line that is only collapsed spaces (e.g. `□<br>□`) ends with a
+ * whitespace text node after a `<br>`, not with a placeholder `<br>`. Tool merge strips
+ * one trailing `<br>` to fill an empty last line — so replace that trailing whitespace
+ * with a placeholder `<br>` first. Result for ` <br> ` + Next becomes ` <br>Next`.
+ * @param root - contenteditable that will receive a merge
+ */
+export function normalizeTrailingEmptyLineAfterSoftBreak(root: HTMLElement): void {
+  const last = root.lastChild;
+
+  if (last === null || last.nodeType !== Node.TEXT_NODE) {
+    return;
+  }
+
+  if (!isCollapsedWhitespaces(last.textContent ?? '')) {
+    return;
+  }
+
+  const previous = last.previousSibling;
+
+  if (previous === null ||
+    previous.nodeType !== Node.ELEMENT_NODE ||
+    (previous as HTMLElement).tagName !== 'BR') {
+    return;
+  }
+
+  root.removeChild(last);
+  root.appendChild(root.ownerDocument.createElement('br'));
+}
