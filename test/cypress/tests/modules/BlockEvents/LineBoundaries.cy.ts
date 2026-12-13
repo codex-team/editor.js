@@ -252,573 +252,984 @@ function expectHandledByEditor(): void {
 }
 
 describe('Caret at the boundaries of an input with line breaks', function () {
-  describe('plain paragraph', function () {
-    describe('trailing <br> (no visible line after it)', function () {
-      const html = 'abc<br>';
+  describe('Delete at the end of the line', function () {
+    describe('paragraph', function () {
+      describe('double trailing soft break with a visible empty last line', function () {
+        const html = 'abc<br><br>';
 
-      (['ArrowDown', 'ArrowRight'] as const).forEach((key) => {
-        it(`${key} at the end of the text should move Caret to the next Block`, function () {
+        /**
+         * 'abc<br><br>'
+         */
+        it('should keep the native behaviour (remove a trailing soft break) when Delete is pressed at the end of the text', function () {
           createEditor('paragraph', html);
-          press(inText('abc', 'end'), key);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
+
+        /**
+         * P6: 'abc<br>def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('soft break before a formatted second line', function () {
+        const html = 'abc<br><b>de</b>f';
+
+        /**
+         * P7: 'abc<br><b>de</b>f'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('non-editable span between text segments', function () {
+        const html = 'abc<span contenteditable="false">X</span>def';
+
+        /**
+         * P8: 'abc<span contenteditable="false">X</span>def'
+         */
+        it('should keep the native behaviour (let the browser remove the span) when Delete is pressed before a non-editable span', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('flat div visual lines', function () {
+        const html = '<div>abc</div><div>def</div>';
+
+        /**
+         * P9: '<div>abc</div><div>def</div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first div line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('bare first line followed by a div line', function () {
+        const html = 'abc<div>def</div>';
+
+        /**
+         * P10: 'abc<div>def</div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the bare first line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('nested wrapper with inner div lines', function () {
+        const html = '<div><div>abc</div><div>def</div></div>';
+
+        /**
+         * P11: '<div><div>abc</div><div>def</div></div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first inner line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('empty div line between two text lines', function () {
+        const html = '<div>abc</div><div><br></div><div>def</div>';
+
+        /**
+         * P12: '<div>abc</div><div><br></div><div>def</div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('whitespace text node between div lines', function () {
+        const html = '<div>abc</div>\n<div>def</div>';
+
+        /**
+         * P14: '<div>abc</div>\n<div>def</div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('trailing space after text', function () {
+        const html = 'abc ';
+
+        /**
+         * P16: 'abc '
+         */
+        it('should keep the native behaviour (remove the trailing space) when Delete is pressed before a trailing space', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('leading and trailing spaces around text', function () {
+        const html = ' abc ';
+
+        /**
+         * P17: ' abc '
+         */
+        it('should keep the native behaviour (remove the trailing space) when Delete is pressed before a trailing space', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('space before a soft break between lines', function () {
+        const html = 'abc <br>def';
+
+        /**
+         * P18: 'abc <br>def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed before a space and soft break', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('space after a soft break between lines', function () {
+        const html = 'abc<br> def';
+
+        /**
+         * P19: 'abc<br> def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('spaces around a soft break between lines', function () {
+        const html = 'abc <br> def';
+
+        /**
+         * P20: 'abc <br> def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed before a space and soft break', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+    });
+
+    describe('tool with line breaks', function () {
+      describe('double trailing soft break with a visible empty last line', function () {
+        const html = 'abc<br><br>';
+
+        /**
+         * L2: 'abc<br><br>'
+         */
+        it('should keep the native behaviour (remove a trailing soft break) when Delete is pressed at the end of the text', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
+
+        /**
+         * L6: 'abc<br>def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('soft break before a formatted second line', function () {
+        const html = 'abc<br><b>de</b>f';
+
+        /**
+         * L7: 'abc<br><b>de</b>f'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('non-editable span between text segments', function () {
+        const html = 'abc<span contenteditable="false">X</span>def';
+
+        /**
+         * L8: 'abc<span contenteditable="false">X</span>def'
+         */
+        it('should keep the native behaviour (let the browser remove the span) when Delete is pressed before a non-editable span', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('div lines with trailing soft breaks (Firefox)', function () {
+        const html = '<div>abc<br></div><div>def<br></div>';
+
+        /**
+         * '<div>abc<br></div><div>def<br></div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('nested wrapper with inner div lines', function () {
+        const html = '<div><div>abc</div><div>def</div></div>';
+
+        /**
+         * L11: '<div><div>abc</div><div>def</div></div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first inner line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('whitespace text node between div lines', function () {
+        const html = '<div>abc</div>\n<div>def</div>';
+
+        /**
+         * L15: '<div>abc</div>\n<div>def</div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('space before a soft break in a line-breaks tool', function () {
+        const html = 'abc <br>def';
+
+        /**
+         * L21: 'abc <br>def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+
+      describe('space after a soft break in a line-breaks tool', function () {
+        const html = 'abc<br> def';
+
+        /**
+         * L22: 'abc<br> def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Delete is pressed at the end of the first line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectNative();
+        });
+      });
+    });
+  });
+
+  describe('Delete at the end of the block', function () {
+    describe('paragraph', function () {
+      describe('trailing soft break with no visible line after it', function () {
+        const html = 'abc<br>';
+
+        /**
+         * 'abc<br>'
+         */
+        it('should merge the next block into the current block when Delete is pressed at the end after a trailing soft break', function () {
+          /**
+           * Previously only checked block count via expectHandledByEditor(), which missed
+           * a paragraph merge that left `abc<br>Next` (caret at glue, Next not glued into abc).
+           */
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .should(($para) => {
+              expect(cleanHtml($para)).to.equal('abcNext');
+            });
+          expectCaretAtMergeGlue('abc');
+        });
+      });
+
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
+
+        /**
+         * P5: '<br><br>'
+         */
+        it('should merge the next block into the current block when Delete is pressed at the end of the empty lines', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 2), 'Delete');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
+
+        /**
+         * P6: 'abc<br>def'
+         */
+        it('should merge the next block into the current block when Delete is pressed at the end of the second line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 'end'), 'Delete');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('non-editable span between text segments', function () {
+        const html = 'abc<span contenteditable="false">X</span>def';
+
+        /**
+         * P8: 'abc<span contenteditable="false">X</span>def'
+         */
+        it('should merge the next block into the current block when Delete is pressed at the end of the block', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 'end'), 'Delete');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('flat div visual lines', function () {
+        const html = '<div>abc</div><div>def</div>';
+
+        /**
+         * P9: '<div>abc</div><div>def</div>'
+         */
+        it('should merge the next block into the current block when Delete is pressed at the end of the last div line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 'end'), 'Delete');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('bare first line followed by a div line', function () {
+        const html = 'abc<div>def</div>';
+
+        /**
+         * P10: 'abc<div>def</div>'
+         */
+        it('should merge the next block into the current block when Delete is pressed at the end of the last div line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 'end'), 'Delete');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('nested wrapper with inner div lines', function () {
+        const html = '<div><div>abc</div><div>def</div></div>';
+
+        /**
+         * P11: '<div><div>abc</div><div>def</div></div>'
+         */
+        it('should merge the next block into the current block when Delete is pressed at the end of the last inner line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 'end'), 'Delete');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('first visual line of the next block', function () {
+        /**
+         * Delete at END of the first block merges ONLY the first visual line of the next
+         * block; remaining lines stay in block 2. Single-line next still whole-merges.
+         * First-line fragment is sanitized with paragraph config; the remainder never is.
+         */
+        const cases: Array<{
+          title: string;
+          first: string;
+          second: string;
+          expectedFirst: string;
+          expectedSecond: string | null;
+          before: string;
+          after: string;
+          sameLine: boolean;
+        }> = [
+          {
+            title: 'should pull only a leading empty line from the next block',
+            first: 'xyz',
+            second: '<br>abc',
+            expectedFirst: 'xyz',
+            expectedSecond: 'abc',
+            before: 'xyz',
+            after: '',
+            sameLine: false,
+          },
+          {
+            title: 'should consume one empty line when the next block starts with two',
+            first: 'xyz',
+            second: '<br><br>abc',
+            expectedFirst: 'xyz',
+            expectedSecond: '<br>abc',
+            before: 'xyz',
+            after: '',
+            sameLine: false,
+          },
+          {
+            title: 'should append the first soft-break line and leave the rest in the next block',
+            first: 'xyz',
+            second: 'abc<br>def',
+            expectedFirst: 'xyzabc',
+            expectedSecond: 'def',
+            before: 'xyz',
+            after: 'abc',
+            sameLine: true,
+          },
+          {
+            title: 'should append the first soft-break line with inline markup and leave the rest',
+            first: 'xyz',
+            second: 'abc<br><b>de</b>f',
+            expectedFirst: 'xyzabc',
+            expectedSecond: '<b>de</b>f',
+            before: 'xyz',
+            after: 'abc',
+            sameLine: true,
+          },
+          {
+            title: 'should pull only a leading empty div line from the next block',
+            first: 'xyz',
+            second: '<div><br></div><div>abc</div>',
+            expectedFirst: 'xyz',
+            expectedSecond: '<div>abc</div>',
+            before: 'xyz',
+            after: '',
+            sameLine: false,
+          },
+          {
+            title: 'should append the first div line and keep later div lines in the next block',
+            first: 'xyz',
+            second: '<div>abc</div><div>def</div>',
+            expectedFirst: 'xyzabc',
+            expectedSecond: '<div>def</div>',
+            before: 'xyz',
+            after: 'abc',
+            sameLine: true,
+          },
+          {
+            title: 'should append the first div line into a div-line current block',
+            first: '<div>xyz</div>',
+            second: '<div>abc</div><div>def</div>',
+            expectedFirst: '<div>xyzabc</div>',
+            expectedSecond: '<div>def</div>',
+            before: 'xyz',
+            after: 'abc',
+            sameLine: true,
+          },
+          {
+            title: 'should ignore whitespace between the next block\'s div lines',
+            first: 'xyz',
+            second: '<div>abc</div>\n<div>def</div>',
+            expectedFirst: 'xyzabc',
+            expectedSecond: '<div>def</div>',
+            before: 'xyz',
+            after: 'abc',
+            sameLine: true,
+          },
+          {
+            title: 'should append the first nested line and leave the remaining nested lines',
+            first: 'xyz',
+            second: '<div><div>abc</div><div>def</div></div>',
+            expectedFirst: 'xyzabc',
+            expectedSecond: '<div><div>def</div></div>',
+            before: 'xyz',
+            after: 'abc',
+            sameLine: true,
+          },
+          {
+            title: 'should cut before a soft-break terminator inside a shared div',
+            first: 'xyz',
+            second: '<div>a<br>b</div>',
+            expectedFirst: 'xyza',
+            expectedSecond: '<div>b</div>',
+            before: 'xyz',
+            after: 'a',
+            sameLine: true,
+          },
+          {
+            title: 'should cut the first soft-break line inside a div before a following div',
+            first: 'xyz',
+            second: '<div>a<br>b</div><div>c</div>',
+            expectedFirst: 'xyza',
+            expectedSecond: '<div>b</div><div>c</div>',
+            before: 'xyz',
+            after: 'a',
+            sameLine: true,
+          },
+          {
+            title: 'should drop a soft-break terminator nested inside an inline tag',
+            first: 'xyz',
+            second: '<b>ab<br>c</b>d',
+            expectedFirst: 'xyz<b>ab</b>',
+            expectedSecond: '<b>c</b>d',
+            before: 'xyz',
+            after: 'ab',
+            sameLine: true,
+          },
+        ];
+
+        cases.forEach(({ title, first, second, expectedFirst, expectedSecond, before, after, sameLine }) => {
+          it(`${title} when the next block has multiple visual lines`, function () {
+            createTwoBlockEditor(first, second);
+            press(inText(before, 'end'), 'Delete', 0);
+
+            const blockCount = expectedSecond === null ? 1 : 2;
+
+            cy.get('[data-cy=editorjs]')
+              .find('.ce-block')
+              .should('have.length', blockCount);
+            cy.get('[data-cy=editorjs]')
+              .find('.ce-block')
+              .eq(0)
+              .find('.ce-paragraph')
+              .should(($para) => {
+                expect(cleanHtml($para)).to.equal(expectedFirst);
+              });
+
+            if (expectedSecond !== null) {
+              cy.get('[data-cy=editorjs]')
+                .find('.ce-block')
+                .eq(1)
+                .find('.ce-paragraph')
+                .should(($para) => {
+                  expect(cleanHtml($para)).to.equal(expectedSecond);
+                });
+            }
+
+            if (sameLine) {
+              expectCaretAtMergeGlue(before, after, 0);
+            } else {
+              cy.window()
+                .then((win) => {
+                  const selection = win.getSelection();
+                  const range = selection.getRangeAt(0);
+                  const text = range.startContainer.textContent ?? '';
+                  const beforeCaret = text.slice(0, range.startOffset);
+
+                  expect(beforeCaret.endsWith(before), `caret should sit after "${before}"`).to.be.true;
+
+                  win.document.execCommand('insertText', false, 'X');
+                });
+
+              cy.get('[data-cy=editorjs]')
+                .find('.ce-block')
+                .eq(0)
+                .find('[contenteditable=true]')
+                .should(($el) => {
+                  expect(cleanHtml($el)).to.include(`${before}X`);
+                });
+            }
+          });
+        });
+      });
+
+      describe('single-line next block', function () {
+        it('should fully merge a single-line next block when Delete is pressed at the end of the current block', function () {
+          createTwoBlockEditor('xyz', 'abc');
+          press(inText('xyz', 'end'), 'Delete', 0);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 1);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-paragraph')
+            .should(($para) => {
+              expect(cleanHtml($para)).to.equal('xyzabc');
+            });
+          expectCaretAtMergeGlue('xyz', 'abc', 0);
+        });
+      });
+
+      describe('leading space before text', function () {
+        const html = ' abc';
+
+        /**
+         * P15: ' abc'
+         */
+        it('should merge the next block into the current block when Delete is pressed at the end of the text', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('trailing space after text', function () {
+        const html = 'abc ';
+
+        /**
+         * P16: 'abc '
+         */
+        it('should merge the next block into the current block when Delete is pressed after a trailing space', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
+
+          press(point, 'Delete');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('leading and trailing spaces around text', function () {
+        const html = ' abc ';
+
+        /**
+         * P17: ' abc '
+         */
+        it('should merge the next block into the current block when Delete is pressed after a trailing space', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 5];
+
+          press(point, 'Delete');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('space-only content', function () {
+        const html = '   ';
+
+        /**
+         * P21: '   '
+         */
+        it('should merge the next block into the current block when Delete is pressed at the end of space-only content', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
+
+          press(point, 'Delete');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('spaces with only a soft break between them', function () {
+        const html = ' <br> ';
+
+        /**
+         * P22: ' <br> '
+         */
+        it('should merge the next block into the current block when Delete is pressed at the end after a trailing space', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => {
+            const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+            const secondText = textNodes[1];
+
+            return [secondText, 1];
+          };
+
+          press(point, 'Delete');
+          expectHandledByEditor();
+        });
+      });
+    });
+
+    describe('tool with line breaks', function () {
+      describe('trailing soft break with no visible line after it', function () {
+        const html = 'abc<br>';
+
+        /**
+         * L1: 'abc<br>'
+         */
+        it('should move the caret to the next block when Delete is pressed at the end of text with a trailing soft break', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'Delete');
           expectCaretInBlock(2);
         });
       });
 
-      it('Delete at the end of the block should append the next block to the current block', function () {
-        /**
-         * Previously only checked block count via expectHandledByEditor(), which missed
-         * a paragraph merge that left `abc<br>Next` (caret at glue, Next not glued into abc).
-         */
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .should(($para) => {
-            expect(cleanHtml($para)).to.equal('abcNext');
-          });
-        expectCaretAtMergeGlue('abc');
-      });
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
 
-      it('Backspace at the start of the next block should merge into the current block and place the caret at the join', function () {
-        createEditor('paragraph', html);
-        press(inText('Next', 0), 'Backspace', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .should(($para) => {
-            expect(cleanHtml($para)).to.equal('abcNext');
-          });
-        expectCaretAtMergeGlue('abc');
-      });
-
-      /**
-       * Playground P1.
-       */
-      it('Backspace at the start of the next block should merge its text into the current block', function () {
         /**
-         * Sandwich labels match the playground Previous / Next wording.
+         * L6: 'abc<br>def'
          */
-        cy.createEditor({
-          data: {
-            blocks: [
-              { type: 'paragraph', data: { text: 'Previous block' } },
-              { type: 'paragraph', data: { text: 'abc<br>' } },
-              { type: 'paragraph', data: { text: 'Next block' } },
-            ],
-          },
+        it('should move the caret to the next block when Delete is pressed at the end of the second line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 'end'), 'Delete');
+          expectCaretInBlock(2);
         });
-        press(inText('Next block', 0), 'Backspace', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .should(($para) => {
-            expect(cleanHtml($para)).to.equal('abcNext block');
-          });
-        expectCaretAtMergeGlue('abc', 'Next block');
+      });
+
+      describe('div lines with trailing soft breaks (Firefox)', function () {
+        const html = '<div>abc<br></div><div>def<br></div>';
+
+        /**
+         * '<div>abc<br></div><div>def<br></div>'
+         */
+        it('should move the caret to the next block when Delete is pressed at the end of the last line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 'end'), 'Delete');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('div first line with bare text last line (Firefox)', function () {
+        it('should move the caret to the next block when Delete is pressed at the end of the bare last line', function () {
+          createEditor('lineBreaksTool', '<div>abc</div>def');
+          press(inText('def', 'end'), 'Delete');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('nested wrapper with inner div lines', function () {
+        const html = '<div><div>abc</div><div>def</div></div>';
+
+        /**
+         * L11: '<div><div>abc</div><div>def</div></div>'
+         */
+        it('should move the caret to the next block when Delete is pressed at the end of the last inner line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 'end'), 'Delete');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('leading space before text in a line-breaks tool', function () {
+        const html = ' abc';
+
+        /**
+         * L19: ' abc'
+         */
+        it('should move the caret to the next block when Delete is pressed at the end of the text', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'Delete');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('trailing space after text in a line-breaks tool', function () {
+        const html = 'abc ';
+
+        /**
+         * L20: 'abc '
+         */
+        it('should move the caret to the next block when Delete is pressed after a trailing space', function () {
+          createEditor('lineBreaksTool', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
+
+          press(point, 'Delete');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('space-only content in a line-breaks tool', function () {
+        const html = '   ';
+
+        /**
+         * L23: '   '
+         */
+        it('should move the caret to the next block when Delete is pressed at the end of space-only content', function () {
+          createEditor('lineBreaksTool', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
+
+          press(point, 'Delete');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('multiple spaces between words in a line-breaks tool', function () {
+        const html = 'abc  def';
+
+        /**
+         * L24: 'abc  def'
+         */
+        it('should move the caret to the next block when Delete is pressed at the end of the text', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 'end'), 'Delete');
+          expectCaretInBlock(2);
+        });
       });
     });
 
-    describe('two <br> at the end (a visible empty line)', function () {
-      const html = 'abc<br><br>';
-
-      it('ArrowDown at the end of the text should stay native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectNative();
-      });
-
-      it('Delete at the end of the text should stay native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('ArrowDown on the empty last line should move Caret to the next Block', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 2), 'ArrowDown');
-        expectCaretInBlock(2);
-      });
-
-      it('ArrowUp on the empty last line should stay native', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 2), 'ArrowUp');
-        expectNative();
-      });
-
-      it('Backspace at the start of the next block should fill the trailing empty line of the current block', function () {
-        createEditor('paragraph', html);
-        press(inText('Next', 0), 'Backspace', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .should(($para) => {
-            expect(cleanHtml($para)).to.equal('abc<br>Next');
+    describe('multi-input block', function () {
+      describe('next multi-input block whose first input has several empty lines', function () {
+        it('should not remove a next block whose first input has several empty lines when Delete is pressed at the end of the current block', function () {
+          cy.createEditor({
+            tools: {
+              severalInputs: MergeableToolWithSeveralInputs,
+            },
+            data: {
+              blocks: [
+                {
+                  type: 'severalInputs',
+                  data: { text: 'xyz',
+                    caption: '' },
+                },
+                {
+                  type: 'severalInputs',
+                  data: { text: '<br><br>',
+                    caption: '' },
+                },
+              ],
+            },
           });
-        expectCaretAtMergeGlue('abc');
+
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(0)
+            .find('[data-cy=several-inputs-caption]')
+            .click()
+            .then(($el) => {
+              const el = $el[0];
+              const doc = el.ownerDocument;
+              const range = doc.createRange();
+
+              range.selectNodeContents(el);
+              range.collapse(false);
+              doc.getSelection()?.removeAllRanges();
+              doc.getSelection()?.addRange(range);
+            })
+            .trigger('keydown', {
+              keyCode: KEYS.Delete,
+              key: 'Delete',
+              code: 'Delete',
+              which: KEYS.Delete,
+              bubbles: true,
+              cancelable: true,
+            });
+
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('[data-cy=several-inputs-text]')
+            .should(($el) => {
+              expect(cleanHtml($el)).to.equal('<br>');
+            });
+        });
+      });
+
+      describe('non-mergeable multi-input next block with conversionConfig', function () {
+        it('should merge a non-mergeable next block through conversionConfig when Delete is pressed at the end of the current block', function () {
+          cy.createEditor({
+            tools: {
+              severalInputs: ToolWithSeveralInputs,
+            },
+            data: {
+              blocks: [
+                {
+                  type: 'paragraph',
+                  data: { text: 'Before' },
+                },
+                {
+                  type: 'severalInputs',
+                  data: { text: 'Quote text',
+                    caption: 'Caption' },
+                },
+              ],
+            },
+          });
+
+          press(inText('Before', 'end'), 'Delete', 0);
+
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 1);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-paragraph')
+            .should(($para) => {
+              const html = cleanHtml($para);
+
+              expect(html).to.include('Before');
+              expect(html).to.include('Quote text');
+            });
+        });
       });
     });
+  });
 
-    describe('leading <br> (a visible empty first line)', function () {
-      const html = '<br>abc';
+  describe('Delete on an empty line', function () {
+    describe('paragraph', function () {
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
 
-      (['ArrowUp', 'ArrowLeft'] as const).forEach((key) => {
-        it(`${key} at the start of the text should stay native`, function () {
+        /**
+         * P5: '<br><br>'
+         */
+        it('should keep the native behaviour (join the two empty lines) when Delete is pressed at the start', function () {
           createEditor('paragraph', html);
-          press(inText('abc', 0), key);
+          press(inElement('', 0), 'Delete');
           expectNative();
         });
+      });
+    });
 
-        it(`${key} on the empty first line should move Caret to the previous Block`, function () {
-          createEditor('paragraph', html);
-          press(inElement('', 0), key);
-          expectCaretInBlock(0);
+    describe('tool with line breaks', function () {
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
+
+        /**
+         * L5: '<br><br>'
+         */
+        it('should keep the native behaviour (join the two empty lines) when Delete is pressed at the start', function () {
+          createEditor('lineBreaksTool', html);
+          press(inElement('', 0), 'Delete');
+          expectNative();
         });
       });
-
-      it('Backspace at the start of the text should stay native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('Backspace on the empty first line should be handled by the Editor', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 0), 'Backspace');
-        expectHandledByEditor();
-      });
-
-      it('ArrowDown at the end of the text should move Caret to the next Block', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectCaretInBlock(2);
-      });
     });
+  });
 
-    describe('<br> placeholder of an empty Block', function () {
-      it('ArrowDown should move Caret to the next Block', function () {
-        createEditor('paragraph', '<br>');
-        press(inElement('', 0), 'ArrowDown');
-        expectCaretInBlock(2);
-      });
+  describe('Delete on the last empty line', function () {
+    describe('empty div lines at the start and end around a text line', function () {
+      const html = '<div><br></div><div>abc</div><div><br></div>';
 
-      it('ArrowUp should move Caret to the previous Block', function () {
-        createEditor('paragraph', '<br>');
-        press(inElement('', 0), 'ArrowUp');
-        expectCaretInBlock(0);
-      });
-    });
-
-    describe('P5: two <br> only (two visible empty lines)', function () {
-      const html = '<br><br>';
-
-      it('ArrowUp from offset 0 (start, before first <br>) moves to Previous', function () {
+      /**
+       * P13: '<div><br></div><div>abc</div><div><br></div>'
+       */
+      it('should keep the native behaviour (join with the trailing empty line) when Delete is pressed at the end of the text line', function () {
         createEditor('paragraph', html);
-        press(inElement('', 0), 'ArrowUp');
-        expectCaretInBlock(0);
-      });
-
-      it('ArrowUp from offset 1 (between <br>s) stays native', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 1), 'ArrowUp');
+        press(inText('abc', 'end'), 'Delete');
         expectNative();
-      });
-
-      it('ArrowUp from offset 2 (end, after second <br>) stays native', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 2), 'ArrowUp');
-        expectNative();
-      });
-
-      it('ArrowDown from offset 0 (before first <br>) stays native', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 0), 'ArrowDown');
-        expectNative();
-      });
-
-      it('ArrowDown from offset 1 (between <br>s) moves to Next', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 1), 'ArrowDown');
-        expectCaretInBlock(2);
-      });
-
-      it('ArrowDown from offset 2 (end, after second <br>) moves to Next', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 2), 'ArrowDown');
-        expectCaretInBlock(2);
-      });
-
-      it('Delete from offset 0 stays native (joins the two empty lines)', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 0), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace from offset 2 stays native (joins the two empty lines)', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 2), 'Backspace');
-        expectNative();
-      });
-
-      it('Backspace from offset 0 is handled by Editor (removes the block)', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 0), 'Backspace');
-        expectHandledByEditor();
-      });
-
-      it('Delete from offset 2 is handled by Editor (merges with Next)', function () {
-        createEditor('paragraph', html);
-        press(inElement('', 2), 'Delete');
-        expectHandledByEditor();
-      });
-
-      it('Backspace at the start of the next block should leave one empty line when the previous block had two', function () {
-        /**
-         * Multi-line empty previous must merge (not delete-as-empty). Paragraph
-         * merge strips one terminator <br> and keeps the other → <br>Next.
-         */
-        createEditor('paragraph', html);
-        press(inText('Next', 0), 'Backspace', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .should(($para) => {
-            expect(cleanHtml($para)).to.equal('<br>Next');
-          });
-        expectCaretAtMergeGlue('', 'Next');
       });
 
       /**
-       * Chained navigation tests verify the user repro scenario where navigating
-       * from a neighboring block into P5 and continuing to navigate stays within
-       * P5 (native multi-line navigation) rather than immediately leaving.
-       *
-       * These are covered by the offset tests above:
-       * - From Next at start, ArrowUp → lands at P5 offset 2 (after both brs)
-       * - P5 offset 2: ArrowUp stays native (moves to offset 1 or 0)
-       * - P5 offset 1/0: further ArrowUp stays native or moves to Previous
-       *
-       * Similarly from Previous:
-       * - From Previous at end, ArrowDown → lands at P5 offset 0
-       * - P5 offset 0: ArrowDown stays native (moves to offset 1)
-       * - P5 offset 1: ArrowDown moves to Next
-       *
-       * Testing multi-step keypresses with synthetic events is complex because
-       * the browser doesn't actually move the caret in response to our keydown
-       * events - we only test whether Editor calls preventDefault.
+       * P13: '<div><br></div><div>abc</div><div><br></div>'
        */
-    });
-
-    describe('P6: soft break in the middle', function () {
-      const html = 'abc<br>def';
-
-      it('Delete at end of first line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of second line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('ArrowDown at end of first line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectNative();
-      });
-
-      it('ArrowUp at start of second line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 0), 'ArrowUp');
-        expectNative();
-      });
-
-      it('Backspace at start of first line is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 0), 'Backspace');
-        expectHandledByEditor();
-      });
-
-      it('Delete at end of second line is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 'end'), 'Delete');
-        expectHandledByEditor();
-      });
-    });
-
-    describe('P7: formatted line after soft break', function () {
-      const html = 'abc<br><b>de</b>f';
-
-      it('Delete at end of first line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of bold text stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('de', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('ArrowDown at end of first line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectNative();
-      });
-    });
-
-    describe('P8: non-editable span inside', function () {
-      const html = 'abc<span contenteditable="false">X</span>def';
-
-      it('Delete at end of abc stays native (browser removes span)', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of def stays native (browser removes span)', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('Backspace at start of abc is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 0), 'Backspace');
-        expectHandledByEditor();
-      });
-
-      it('Delete at end of def is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 'end'), 'Delete');
-        expectHandledByEditor();
-      });
-    });
-
-    describe('P9: flat div lines (paragraph)', function () {
-      const html = '<div>abc</div><div>def</div>';
-
-      it('Delete at end of first line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of second line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('Backspace at start of first line is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 0), 'Backspace');
-        expectHandledByEditor();
-      });
-
-      it('Delete at end of second line is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 'end'), 'Delete');
-        expectHandledByEditor();
-      });
-
-      it('Backspace at the start of the next block should merge into the last visual line of the current block', function () {
-        /**
-         * Paragraph (pinned github tip) appends into the deepest last line div.
-         */
-        createEditor('paragraph', html);
-        press(inText('Next', 0), 'Backspace', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .then(($para) => {
-            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
-
-            expect(mergedHtml).to.equal('<div>abc</div><div>defNext</div>');
-          });
-        expectCaretAtMergeGlue('def');
-      });
-    });
-
-    describe('P10: bare first line + div (paragraph)', function () {
-      const html = 'abc<div>def</div>';
-
-      it('Delete at end of bare first line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of second line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('Delete at end of second line is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 'end'), 'Delete');
-        expectHandledByEditor();
-      });
-
-      it('Backspace at the start of the next block should merge into the last visual line of the current block', function () {
-        createEditor('paragraph', html);
-        press(inText('Next', 0), 'Backspace', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .then(($para) => {
-            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
-
-            expect(mergedHtml).to.equal('abc<div>defNext</div>');
-          });
-        expectCaretAtMergeGlue('def');
-      });
-    });
-
-    describe('P11: nested wrapper div', function () {
-      const html = '<div><div>abc</div><div>def</div></div>';
-
-      it('Delete at end of first inner line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of first inner line is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 0), 'Backspace');
-        expectHandledByEditor();
-      });
-
-      it('Delete at end of second inner line is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 'end'), 'Delete');
-        expectHandledByEditor();
-      });
-
-      it('Backspace at the start of the next block should merge into the deepest last visual line of the current block', function () {
-        createEditor('paragraph', html);
-        press(inText('Next', 0), 'Backspace', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .then(($para) => {
-            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
-
-            expect(mergedHtml).to.equal('<div><div>abc</div><div>defNext</div></div>');
-          });
-        expectCaretAtMergeGlue('def');
-      });
-    });
-
-    describe('P12: empty div line in the middle (paragraph)', function () {
-      const html = '<div>abc</div><div><br></div><div>def</div>';
-
-      it('Delete at end of first line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace on empty middle line stays native', function () {
-        createEditor('paragraph', html);
-        press(inElement('div:nth-child(2)', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('Backspace at start of def stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('Backspace at the start of the next block should merge into the last visual line of the current block', function () {
-        createEditor('paragraph', html);
-        press(inText('Next', 0), 'Backspace', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .then(($para) => {
-            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
-
-            expect(mergedHtml).to.equal('<div>abc</div><div><br></div><div>defNext</div>');
-          });
-        expectCaretAtMergeGlue('def');
-      });
-    });
-
-    describe('P13: empty div lines at start and end (paragraph)', function () {
-      const html = '<div><br></div><div>abc</div><div><br></div>';
-
-      it('Backspace on first empty line is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inElement('div:nth-child(1)', 0), 'Backspace');
-        expectHandledByEditor();
-      });
-
-      it('Backspace at start of abc stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('Delete at end of abc stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Delete on last empty line is handled by Editor', function () {
+      it('should merge the next block into the current block when Delete is pressed on the last empty line', function () {
         createEditor('paragraph', html);
         press(inElement('div:nth-child(3)', 0), 'Delete');
         expectHandledByEditor();
       });
 
       /**
+       * P13: '<div><br></div><div>abc</div><div><br></div>'
+       */
+      /**
        * Playground P13.
        */
-      it('Delete on the last empty line of the current block should merge the next block into that empty line', function () {
+      it('should merge the next block into the last empty line when Delete is pressed on that empty line', function () {
         /**
          * Paragraph tip appends into the deepest last visually-empty line.
          */
@@ -844,9 +1255,12 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
+       * P13: '<div><br></div><div>abc</div><div><br></div>'
+       */
+      /**
        * Playground P13 (currentInput / click).
        */
-      it('Clicking the last empty line should make Delete at that line merge the next block', function () {
+      it('should merge the next block when Delete is pressed after clicking the last empty line', function () {
         /**
          * Root cause test: with findAllInputs returning only real inputs, clicking anywhere
          * in the multi-line paragraph should work correctly - currentInput will be the
@@ -862,349 +1276,10 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           .find('.ce-block')
           .should('have.length', 2);
       });
-
-      /**
-       * Playground P13.
-       */
-      it('Backspace at the start of the next block should merge into the last empty line of the current block', function () {
-        /**
-         * Bug 2: Backspace from Next block should merge into the trailing empty line
-         * (@editorjs/paragraph 2.11.10-rc.2). Caret must land at the glue before "Next".
-         */
-        createEditor('paragraph', html);
-
-        /* Press Backspace from start of Next block */
-        press(inText('Next', 0), 'Backspace', 2);
-
-        /* Should have 2 blocks after merge */
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .then(($para) => {
-            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
-
-            expect(mergedHtml).to.equal('<div><br></div><div>abc</div><div>Next</div>');
-          });
-
-        expectCaretAtMergeGlue('abc');
-      });
     });
 
-    describe('P14: whitespace text node between div lines (paragraph)', function () {
-      const html = '<div>abc</div>\n<div>def</div>';
-
-      it('Delete at end of first line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of second line stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('Backspace at the start of the next block should merge into the last visual line of the current block', function () {
-        createEditor('paragraph', html);
-        press(inText('Next', 0), 'Backspace', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('.ce-paragraph')
-          .then(($para) => {
-            const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
-
-            expect(mergedHtml).to.equal('<div>abc</div>\n<div>defNext</div>');
-          });
-        expectCaretAtMergeGlue('def');
-      });
-    });
-
-    describe('Backspace at the start of the next block fills the deepest trailing empty line', function () {
-      /**
-       * Paragraph tip clears the deepest last visually-empty line and appends into it.
-       */
-      const cases: Array<{ title: string; html: string; expected: string }> = [
-        {
-          title: 'should fill a flat trailing empty line',
-          html: '<div>abc</div><div><br></div>',
-          expected: '<div>abc</div><div>Next</div>',
-        },
-        {
-          title: 'should fill a trailing empty line after a bare first line',
-          html: 'abc<div><br></div>',
-          expected: 'abc<div>Next</div>',
-        },
-        {
-          title: 'should fill a trailing empty line inside a nested wrapper',
-          html: '<div><div>abc</div><div><br></div></div>',
-          expected: '<div><div>abc</div><div>Next</div></div>',
-        },
-        {
-          title: 'should fill a trailing empty line after a whitespace text node',
-          html: '<div>abc</div>\n<div><br></div>',
-          expected: '<div>abc</div>\n<div>Next</div>',
-        },
-        {
-          title: 'should fill only the last of two trailing empty lines',
-          html: '<div>abc</div><div><br></div><div><br></div>',
-          expected: '<div>abc</div><div><br></div><div>Next</div>',
-        },
-      ];
-
-      cases.forEach(({ title, html, expected }) => {
-        it(`Backspace at the start of the next block: ${title}`, function () {
-          createEditor('paragraph', html);
-          press(inText('Next', 0), 'Backspace', 2);
-          cy.get('[data-cy=editorjs]')
-            .find('.ce-block')
-            .should('have.length', 2);
-          cy.get('[data-cy=editorjs]')
-            .find('.ce-block')
-            .eq(1)
-            .find('.ce-paragraph')
-            .should(($para) => {
-              expect(cleanHtml($para)).to.equal(expected);
-            });
-          expectCaretAtMergeGlue('abc');
-        });
-      });
-    });
-
-    describe('Delete at the end of the current block merges only the first visual line of the next block', function () {
-      /**
-       * Delete at END of the first block merges ONLY the first visual line of the next
-       * block; remaining lines stay in block 2. Single-line next still whole-merges.
-       * First-line fragment is sanitized with paragraph config; the remainder never is.
-       */
-      const cases: Array<{
-        title: string;
-        first: string;
-        second: string;
-        expectedFirst: string;
-        expectedSecond: string | null;
-        before: string;
-        after: string;
-        sameLine: boolean;
-      }> = [
-        {
-          title: 'should pull only a leading empty line from the next block',
-          first: 'xyz',
-          second: '<br>abc',
-          expectedFirst: 'xyz',
-          expectedSecond: 'abc',
-          before: 'xyz',
-          after: '',
-          sameLine: false,
-        },
-        {
-          title: 'should consume one empty line when the next block starts with two',
-          first: 'xyz',
-          second: '<br><br>abc',
-          expectedFirst: 'xyz',
-          expectedSecond: '<br>abc',
-          before: 'xyz',
-          after: '',
-          sameLine: false,
-        },
-        {
-          title: 'should append the first soft-break line and leave the rest in the next block',
-          first: 'xyz',
-          second: 'abc<br>def',
-          expectedFirst: 'xyzabc',
-          expectedSecond: 'def',
-          before: 'xyz',
-          after: 'abc',
-          sameLine: true,
-        },
-        {
-          title: 'should append the first soft-break line with inline markup and leave the rest',
-          first: 'xyz',
-          second: 'abc<br><b>de</b>f',
-          expectedFirst: 'xyzabc',
-          expectedSecond: '<b>de</b>f',
-          before: 'xyz',
-          after: 'abc',
-          sameLine: true,
-        },
-        {
-          title: 'should pull only a leading empty div line from the next block',
-          first: 'xyz',
-          second: '<div><br></div><div>abc</div>',
-          expectedFirst: 'xyz',
-          expectedSecond: '<div>abc</div>',
-          before: 'xyz',
-          after: '',
-          sameLine: false,
-        },
-        {
-          title: 'should append the first div line and keep later div lines in the next block',
-          first: 'xyz',
-          second: '<div>abc</div><div>def</div>',
-          expectedFirst: 'xyzabc',
-          expectedSecond: '<div>def</div>',
-          before: 'xyz',
-          after: 'abc',
-          sameLine: true,
-        },
-        {
-          title: 'should append the first div line into a div-line current block',
-          first: '<div>xyz</div>',
-          second: '<div>abc</div><div>def</div>',
-          expectedFirst: '<div>xyzabc</div>',
-          expectedSecond: '<div>def</div>',
-          before: 'xyz',
-          after: 'abc',
-          sameLine: true,
-        },
-        {
-          title: 'should ignore whitespace between the next block\'s div lines',
-          first: 'xyz',
-          second: '<div>abc</div>\n<div>def</div>',
-          expectedFirst: 'xyzabc',
-          expectedSecond: '<div>def</div>',
-          before: 'xyz',
-          after: 'abc',
-          sameLine: true,
-        },
-        {
-          title: 'should append the first nested line and leave the remaining nested lines',
-          first: 'xyz',
-          second: '<div><div>abc</div><div>def</div></div>',
-          expectedFirst: 'xyzabc',
-          expectedSecond: '<div><div>def</div></div>',
-          before: 'xyz',
-          after: 'abc',
-          sameLine: true,
-        },
-        {
-          title: 'should cut before a soft-break terminator inside a shared div',
-          first: 'xyz',
-          second: '<div>a<br>b</div>',
-          expectedFirst: 'xyza',
-          expectedSecond: '<div>b</div>',
-          before: 'xyz',
-          after: 'a',
-          sameLine: true,
-        },
-        {
-          title: 'should cut the first soft-break line inside a div before a following div',
-          first: 'xyz',
-          second: '<div>a<br>b</div><div>c</div>',
-          expectedFirst: 'xyza',
-          expectedSecond: '<div>b</div><div>c</div>',
-          before: 'xyz',
-          after: 'a',
-          sameLine: true,
-        },
-        {
-          title: 'should drop a soft-break terminator nested inside an inline tag',
-          first: 'xyz',
-          second: '<b>ab<br>c</b>d',
-          expectedFirst: 'xyz<b>ab</b>',
-          expectedSecond: '<b>c</b>d',
-          before: 'xyz',
-          after: 'ab',
-          sameLine: true,
-        },
-      ];
-
-      cases.forEach(({ title, first, second, expectedFirst, expectedSecond, before, after, sameLine }) => {
-        it(`Delete at the end of the current block: ${title}`, function () {
-          createTwoBlockEditor(first, second);
-          press(inText(before, 'end'), 'Delete', 0);
-
-          const blockCount = expectedSecond === null ? 1 : 2;
-
-          cy.get('[data-cy=editorjs]')
-            .find('.ce-block')
-            .should('have.length', blockCount);
-          cy.get('[data-cy=editorjs]')
-            .find('.ce-block')
-            .eq(0)
-            .find('.ce-paragraph')
-            .should(($para) => {
-              expect(cleanHtml($para)).to.equal(expectedFirst);
-            });
-
-          if (expectedSecond !== null) {
-            cy.get('[data-cy=editorjs]')
-              .find('.ce-block')
-              .eq(1)
-              .find('.ce-paragraph')
-              .should(($para) => {
-                expect(cleanHtml($para)).to.equal(expectedSecond);
-              });
-          }
-
-          if (sameLine) {
-            expectCaretAtMergeGlue(before, after, 0);
-          } else {
-            cy.window()
-              .then((win) => {
-                const selection = win.getSelection();
-                const range = selection.getRangeAt(0);
-                const text = range.startContainer.textContent ?? '';
-                const beforeCaret = text.slice(0, range.startOffset);
-
-                expect(beforeCaret.endsWith(before), `caret should sit after "${before}"`).to.be.true;
-
-                win.document.execCommand('insertText', false, 'X');
-              });
-
-            cy.get('[data-cy=editorjs]')
-              .find('.ce-block')
-              .eq(0)
-              .find('[contenteditable=true]')
-              .should(($el) => {
-                expect(cleanHtml($el)).to.include(`${before}X`);
-              });
-          }
-        });
-      });
-
-      it('Delete at the end of the current block should fully merge a single-line next block', function () {
-        createTwoBlockEditor('xyz', 'abc');
-        press(inText('xyz', 'end'), 'Delete', 0);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 1);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-paragraph')
-          .should(($para) => {
-            expect(cleanHtml($para)).to.equal('xyzabc');
-          });
-        expectCaretAtMergeGlue('xyz', 'abc', 0);
-      });
-
-      it('Backspace at the start of a next block with div lines should merge the whole next block into the current block', function () {
-        /**
-         * Whole-block Backspace merge still uses block.data → paragraph.save(), which
-         * normalizeDivLines to abc<br>def so sanitize keeps the soft break.
-         */
-        createTwoBlockEditor('xyz', '<div>abc</div><div>def</div>');
-        press(inText('abc', 0), 'Backspace', 1);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 1);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-paragraph')
-          .should(($para) => {
-            expect(cleanHtml($para)).to.equal('xyzabc<br>def');
-          });
-        expectCaretAtMergeGlue('xyz', 'abc', 0);
-      });
-
-      it('Delete at the end of a trailing empty line should pull only the leading empty line from the next block', function () {
+    describe('trailing empty line facing a next block that starts with an empty line', function () {
+      it('should pull only the leading empty line from the next block when Delete is pressed at the end of a trailing empty line', function () {
         /**
          * End of the block is the trailing empty line. Next's first line is empty —
          * only that empty line is consumed (br-only fragment is empty for merge data);
@@ -1236,824 +1311,1036 @@ describe('Caret at the boundaries of an input with line breaks', function () {
     });
   });
 
-  describe('Tool with line breaks', function () {
-    describe('L1: trailing single br (lineBreaksTool)', function () {
-      const html = 'abc<br>';
+  describe('Backspace at the start of the block', function () {
+    describe('paragraph', function () {
+      describe('leading soft break with a visible empty first line', function () {
+        const html = '<br>abc';
 
-      (['ArrowDown', 'ArrowRight'] as const).forEach((key) => {
-        it(`${key} at end of text should move to Next`, function () {
-          createEditor('lineBreaksTool', html);
-          press(inText('abc', 'end'), key);
-          expectCaretInBlock(2);
+        /**
+         * '<br>abc'
+         */
+        it('should merge with the previous block when Backspace is pressed on the empty first line', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 0), 'Backspace');
+          expectHandledByEditor();
         });
       });
 
-      it('Delete at end of text should move to Next (lineBreaksTool merges differently)', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectCaretInBlock(2);
-      });
-    });
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
 
-    describe('L2: double trailing br (lineBreaksTool)', function () {
-      const html = 'abc<br><br>';
-
-      it('ArrowDown at end of text stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectNative();
+        /**
+         * P5: '<br><br>'
+         */
+        it('should remove the block when Backspace is pressed at the start of the empty lines', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 0), 'Backspace');
+          expectHandledByEditor();
+        });
       });
 
-      it('Delete at end of text stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
+
+        /**
+         * P6: 'abc<br>def'
+         */
+        it('should merge with the previous block when Backspace is pressed at the start of the first line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 0), 'Backspace');
+          expectHandledByEditor();
+        });
       });
 
-      it('ArrowDown on empty last line moves to Next', function () {
-        createEditor('lineBreaksTool', html);
-        press(inElement('', 2), 'ArrowDown');
-        expectCaretInBlock(2);
+      describe('non-editable span between text segments', function () {
+        const html = 'abc<span contenteditable="false">X</span>def';
+
+        /**
+         * P8: 'abc<span contenteditable="false">X</span>def'
+         */
+        it('should merge with the previous block when Backspace is pressed at the start of the block', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 0), 'Backspace');
+          expectHandledByEditor();
+        });
       });
-    });
 
-    describe('L3: leading br (lineBreaksTool)', function () {
-      const html = '<br>abc';
+      describe('flat div visual lines', function () {
+        const html = '<div>abc</div><div>def</div>';
 
-      (['Backspace', 'ArrowUp', 'ArrowLeft'] as const).forEach((key) => {
-        it(`${key} at start of text stays native`, function () {
-          createEditor('lineBreaksTool', html);
-          press(inText('abc', 0), key);
+        /**
+         * P9: '<div>abc</div><div>def</div>'
+         */
+        it('should merge with the previous block when Backspace is pressed at the start of the first div line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 0), 'Backspace');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('nested wrapper with inner div lines', function () {
+        const html = '<div><div>abc</div><div>def</div></div>';
+
+        /**
+         * P11: '<div><div>abc</div><div>def</div></div>'
+         */
+        it('should merge with the previous block when Backspace is pressed at the start of the first inner line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 0), 'Backspace');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('empty div line between two text lines', function () {
+        const html = '<div>abc</div><div><br></div><div>def</div>';
+
+        /**
+         * P12: '<div>abc</div><div><br></div><div>def</div>'
+         */
+        it('should keep the native behaviour (remove the empty middle line) when Backspace is pressed on the empty middle line', function () {
+          createEditor('paragraph', html);
+          press(inElement('div:nth-child(2)', 0), 'Backspace');
           expectNative();
         });
+      });
 
-        it(`${key} on empty first line moves to Previous`, function () {
+      describe('empty div lines at the start and end around a text line', function () {
+        const html = '<div><br></div><div>abc</div><div><br></div>';
+
+        /**
+         * P13: '<div><br></div><div>abc</div><div><br></div>'
+         */
+        it('should merge with the previous block when Backspace is pressed on the first empty line', function () {
+          createEditor('paragraph', html);
+          press(inElement('div:nth-child(1)', 0), 'Backspace');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('leading space before text', function () {
+        const html = ' abc';
+
+        /**
+         * P15: ' abc'
+         */
+        it('should merge with the previous block when Backspace is pressed at the start before a leading space', function () {
+          createEditor('paragraph', html);
+          press(inText(' abc', 0), 'Backspace');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('trailing space after text', function () {
+        const html = 'abc ';
+
+        /**
+         * P16: 'abc '
+         */
+        it('should merge with the previous block when Backspace is pressed at the start of the text', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 0), 'Backspace');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('leading and trailing spaces around text', function () {
+        const html = ' abc ';
+
+        /**
+         * P17: ' abc '
+         */
+        it('should merge with the previous block when Backspace is pressed at the start before a leading space', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
+
+          press(point, 'Backspace');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('space-only content', function () {
+        const html = '   ';
+
+        /**
+         * P21: '   '
+         */
+        it('should merge with the previous block when Backspace is pressed at the start of space-only content', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
+
+          press(point, 'Backspace');
+          expectHandledByEditor();
+        });
+      });
+
+      describe('spaces with only a soft break between them', function () {
+        const html = ' <br> ';
+
+        /**
+         * P22: ' <br> '
+         */
+        it('should merge with the previous block when Backspace is pressed at the start before a leading space', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
+
+          press(point, 'Backspace');
+          expectHandledByEditor();
+        });
+      });
+    });
+
+    describe('tool with line breaks', function () {
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
+
+        /**
+         * L6: 'abc<br>def'
+         */
+        it('should move the caret to the previous block when Backspace is pressed at the start of the first line', function () {
           createEditor('lineBreaksTool', html);
-          press(inElement('', 0), key);
+          press(inText('abc', 0), 'Backspace');
+          expectCaretInBlock(0);
+        });
+      });
+
+      describe('empty line between two text lines', function () {
+        it('should keep the native behaviour (remove the empty middle line) when Backspace is pressed on an empty line between lines', function () {
+          createEditor('lineBreaksTool', '<div>abc</div><div><br></div><div>def</div>');
+          press(inElement('div:nth-child(2)', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('div line followed by a soft-break empty line (Firefox)', function () {
+        it('should keep the native behaviour (remove the empty last line) when Backspace is pressed on the soft-break empty last line', function () {
+          createEditor('lineBreaksTool', '<div>abc</div><br>');
+          press(inElement('', 1), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('nested wrapper with inner div lines', function () {
+        const html = '<div><div>abc</div><div>def</div></div>';
+
+        /**
+         * L11: '<div><div>abc</div><div>def</div></div>'
+         */
+        it('should move the caret to the previous block when Backspace is pressed at the start of the first inner line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 0), 'Backspace');
+          expectCaretInBlock(0);
+        });
+      });
+
+      describe('leading space before text in a line-breaks tool', function () {
+        const html = ' abc';
+
+        /**
+         * L19: ' abc'
+         */
+        it('should move the caret to the previous block when Backspace is pressed at the start before a leading space', function () {
+          createEditor('lineBreaksTool', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
+
+          press(point, 'Backspace');
+          expectCaretInBlock(0);
+        });
+      });
+
+      describe('trailing space after text in a line-breaks tool', function () {
+        const html = 'abc ';
+
+        /**
+         * L20: 'abc '
+         */
+        it('should move the caret to the previous block when Backspace is pressed at the start of the text', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 0), 'Backspace');
+          expectCaretInBlock(0);
+        });
+      });
+
+      describe('space-only content in a line-breaks tool', function () {
+        const html = '   ';
+
+        /**
+         * L23: '   '
+         */
+        it('should move the caret to the previous block when Backspace is pressed at the start of space-only content', function () {
+          createEditor('lineBreaksTool', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
+
+          press(point, 'Backspace');
+          expectCaretInBlock(0);
+        });
+      });
+
+      describe('multiple spaces between words in a line-breaks tool', function () {
+        const html = 'abc  def';
+
+        /**
+         * L24: 'abc  def'
+         */
+        it('should move the caret to the previous block when Backspace is pressed at the start of the text', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 0), 'Backspace');
           expectCaretInBlock(0);
         });
       });
     });
+  });
 
-    describe('L4: placeholder br only (lineBreaksTool)', function () {
-      const html = '<br>';
+  describe('Backspace at the start of the line', function () {
+    describe('paragraph', function () {
+      describe('leading soft break with a visible empty first line', function () {
+        const html = '<br>abc';
 
-      it('ArrowDown moves to Next', function () {
-        createEditor('lineBreaksTool', html);
-        press(inElement('', 0), 'ArrowDown');
-        expectCaretInBlock(2);
-      });
-
-      it('ArrowUp moves to Previous', function () {
-        createEditor('lineBreaksTool', html);
-        press(inElement('', 0), 'ArrowUp');
-        expectCaretInBlock(0);
-      });
-    });
-
-    describe('L6: soft break in the middle (lineBreaksTool)', function () {
-      const html = 'abc<br>def';
-
-      it('Delete at end of first line stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of second line stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('ArrowDown at end of first line stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectNative();
-      });
-
-      it('ArrowUp at start of second line stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 0), 'ArrowUp');
-        expectNative();
-      });
-
-      it('Backspace at start of first line moves to Previous (lineBreaksTool internal boundaries)', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 0), 'Backspace');
-        expectCaretInBlock(0);
-      });
-
-      it('Delete at end of second line moves to Next (lineBreaksTool internal boundaries)', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 'end'), 'Delete');
-        expectCaretInBlock(2);
-      });
-    });
-
-    describe('L7: formatted line after soft break (lineBreaksTool)', function () {
-      const html = 'abc<br><b>de</b>f';
-
-      it('Delete at end of first line stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of bold text stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('de', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('ArrowDown at end of first line stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectNative();
-      });
-    });
-
-    describe('L8: non-editable span inside (lineBreaksTool)', function () {
-      const html = 'abc<span contenteditable="false">X</span>def';
-
-      it('Delete at end of abc stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of def stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-    });
-
-    describe('lines without <br>', function () {
-      const html = '<div>abc</div><div>def</div>';
-
-      (['ArrowDown', 'ArrowRight'] as const).forEach((key) => {
-        it(`${key} at the end of a non-last line should stay native`, function () {
-          createEditor('lineBreaksTool', html);
-          press(inText('abc', 'end'), key);
+        /**
+         * '<br>abc'
+         */
+        it('should keep the native behaviour (remove the leading soft break) when Backspace is pressed at the start of the text', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 0), 'Backspace');
           expectNative();
         });
-
-        it(`${key} at the end of the last line should move Caret to the next Block`, function () {
-          createEditor('lineBreaksTool', html);
-          press(inText('def', 'end'), key);
-          expectCaretInBlock(2);
-        });
       });
 
-      (['ArrowUp', 'ArrowLeft'] as const).forEach((key) => {
-        it(`${key} at the start of a non-first line should stay native`, function () {
-          createEditor('lineBreaksTool', html);
-          press(inText('def', 0), key);
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
+
+        /**
+         * P6: 'abc<br>def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed at the start of the second line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 0), 'Backspace');
           expectNative();
         });
+      });
 
-        it(`${key} at the start of the first line should move Caret to the previous Block`, function () {
-          createEditor('lineBreaksTool', html);
-          press(inText('abc', 0), key);
-          expectCaretInBlock(0);
+      describe('soft break before a formatted second line', function () {
+        const html = 'abc<br><b>de</b>f';
+
+        /**
+         * P7: 'abc<br><b>de</b>f'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed at the start of the bold text', function () {
+          createEditor('paragraph', html);
+          press(inText('de', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('non-editable span between text segments', function () {
+        const html = 'abc<span contenteditable="false">X</span>def';
+
+        /**
+         * P8: 'abc<span contenteditable="false">X</span>def'
+         */
+        it('should keep the native behaviour (let the browser remove the span) when Backspace is pressed after a non-editable span', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('flat div visual lines', function () {
+        const html = '<div>abc</div><div>def</div>';
+
+        /**
+         * P9: '<div>abc</div><div>def</div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed at the start of the second div line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('bare first line followed by a div line', function () {
+        const html = 'abc<div>def</div>';
+
+        /**
+         * P10: 'abc<div>def</div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed at the start of the second div line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('empty div line between two text lines', function () {
+        const html = '<div>abc</div><div><br></div><div>def</div>';
+
+        /**
+         * P12: '<div>abc</div><div><br></div><div>def</div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed at the start of the last line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('empty div lines at the start and end around a text line', function () {
+        const html = '<div><br></div><div>abc</div><div><br></div>';
+
+        /**
+         * P13: '<div><br></div><div>abc</div><div><br></div>'
+         */
+        it('should keep the native behaviour (join with the leading empty line) when Backspace is pressed at the start of the text line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('whitespace text node between div lines', function () {
+        const html = '<div>abc</div>\n<div>def</div>';
+
+        /**
+         * P14: '<div>abc</div>\n<div>def</div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed at the start of the second line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('leading space before text', function () {
+        const html = ' abc';
+
+        /**
+         * P15: ' abc'
+         */
+        it('should keep the native behaviour (remove the leading space) when Backspace is pressed after a leading space', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('leading and trailing spaces around text', function () {
+        const html = ' abc ';
+
+        /**
+         * P17: ' abc '
+         */
+        it('should keep the native behaviour (remove the leading space) when Backspace is pressed after a leading space', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
+
+          press(point, 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('space before a soft break between lines', function () {
+        const html = 'abc <br>def';
+
+        /**
+         * P18: 'abc <br>def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed at the start of the second line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('space after a soft break between lines', function () {
+        const html = 'abc<br> def';
+
+        /**
+         * P19: 'abc<br> def'
+         */
+        it('should keep the native behaviour (remove the leading space or join lines) when Backspace is pressed after a space on the second line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('spaces around a soft break between lines', function () {
+        const html = 'abc <br> def';
+
+        /**
+         * P20: 'abc <br> def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed after a space on the second line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('space-only content', function () {
+        const html = '   ';
+
+        /**
+         * P21: '   '
+         */
+        it('should keep the native behaviour (remove a space) when Backspace is pressed in the middle of space-only content', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
+
+          press(point, 'Backspace');
+          expectNative();
         });
       });
     });
 
-    describe('lines with trailing <br> (Firefox)', function () {
-      const html = '<div>abc<br></div><div>def<br></div>';
+    describe('tool with line breaks', function () {
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
 
-      it('ArrowDown at the end of the first line should stay native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectNative();
+        /**
+         * L6: 'abc<br>def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed at the start of the second line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
       });
 
-      it('ArrowDown at the end of the last line should move Caret to the next Block', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 'end'), 'ArrowDown');
-        expectCaretInBlock(2);
+      describe('soft break before a formatted second line', function () {
+        const html = 'abc<br><b>de</b>f';
+
+        /**
+         * L7: 'abc<br><b>de</b>f'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed at the start of the bold text', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('de', 0), 'Backspace');
+          expectNative();
+        });
       });
 
-      it('Delete at the end of the last line should be handled by the Editor', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 'end'), 'Delete');
-        expectCaretInBlock(2);
+      describe('non-editable span between text segments', function () {
+        const html = 'abc<span contenteditable="false">X</span>def';
+
+        /**
+         * L8: 'abc<span contenteditable="false">X</span>def'
+         */
+        it('should keep the native behaviour (let the browser remove the span) when Backspace is pressed after a non-editable span', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
       });
 
-      it('Delete at the end of the first line should stay native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
+      describe('empty first line followed by a text line', function () {
+        it('should keep the native behaviour (join with the empty line) when Backspace is pressed at the start of a line after an empty line', function () {
+          createEditor('lineBreaksTool', '<div><br></div><div>abc</div>');
+          press(inText('abc', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('whitespace text node between div lines', function () {
+        const html = '<div>abc</div>\n<div>def</div>';
+
+        /**
+         * L15: '<div>abc</div>\n<div>def</div>'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed at the start of the second line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('space before a soft break in a line-breaks tool', function () {
+        const html = 'abc <br>def';
+
+        /**
+         * L21: 'abc <br>def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed at the start of the second line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('space after a soft break in a line-breaks tool', function () {
+        const html = 'abc<br> def';
+
+        /**
+         * L22: 'abc<br> def'
+         */
+        it('should keep the native behaviour (join lines inside the block) when Backspace is pressed after a space on the second line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 0), 'Backspace');
+          expectNative();
+        });
+      });
+
+      describe('multiple spaces between words in a line-breaks tool', function () {
+        const html = 'abc  def';
+
+        /**
+         * L24: 'abc  def'
+         */
+        it('should keep the native behaviour (remove a space) when Backspace is pressed between two spaces', function () {
+          createEditor('lineBreaksTool', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
+
+          press(point, 'Backspace');
+          expectNative();
+        });
       });
     });
+  });
 
-    describe('empty line', function () {
-      it('ArrowDown at the end of a line followed by an empty line should stay native', function () {
-        createEditor('lineBreaksTool', '<div>abc</div><div><br></div>');
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectNative();
-      });
-
-      it('ArrowDown on the empty last line should move Caret to the next Block', function () {
-        createEditor('lineBreaksTool', '<div>abc</div><div><br></div>');
-        press(inElement('div:last-child', 0), 'ArrowDown');
-        expectCaretInBlock(2);
-      });
-
-      it('ArrowUp on the empty first line should move Caret to the previous Block', function () {
-        createEditor('lineBreaksTool', '<div><br></div><div>abc</div>');
-        press(inElement('div:first-child', 0), 'ArrowUp');
-        expectCaretInBlock(0);
-      });
-
-      it('Backspace at the start of a line after an empty line should stay native', function () {
-        createEditor('lineBreaksTool', '<div><br></div><div>abc</div>');
-        press(inText('abc', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('Backspace on an empty line between lines should stay native', function () {
-        createEditor('lineBreaksTool', '<div>abc</div><div><br></div><div>def</div>');
-        press(inElement('div:nth-child(2)', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('Backspace on an empty line after an empty line should stay native', function () {
+  describe('Backspace on an empty line', function () {
+    describe('tool with line breaks', function () {
+      it('should keep the native behaviour (join the empty lines) when Backspace is pressed on an empty line after an empty line', function () {
         createEditor('lineBreaksTool', '<div><br></div><div><br></div>');
         press(inElement('div:last-child', 0), 'Backspace');
         expectNative();
       });
     });
+  });
 
-    describe('Firefox lines: <div>abc</div><br> after Enter, <div>abc</div>def after typing', function () {
-      it('ArrowDown at the end of the first line should stay native, since the <br> renders an empty line', function () {
-        createEditor('lineBreaksTool', '<div>abc</div><br>');
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectNative();
-      });
+  describe('Backspace at the end of the block', function () {
+    describe('paragraph', function () {
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
 
-      it('Backspace on the empty last line (<br>) should stay native', function () {
-        createEditor('lineBreaksTool', '<div>abc</div><br>');
-        press(inElement('', 1), 'Backspace');
-        expectNative();
-      });
-
-      it('ArrowDown at the end of the first line should stay native when the last line is bare text', function () {
-        createEditor('lineBreaksTool', '<div>abc</div>def');
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectNative();
-      });
-
-      it('ArrowDown at the end of the bare last line should move Caret to the next Block', function () {
-        createEditor('lineBreaksTool', '<div>abc</div>def');
-        press(inText('def', 'end'), 'ArrowDown');
-        expectCaretInBlock(2);
-      });
-
-      it('Delete at the end of the bare last line should be handled by the Editor', function () {
-        createEditor('lineBreaksTool', '<div>abc</div>def');
-        press(inText('def', 'end'), 'Delete');
-        expectCaretInBlock(2);
+        /**
+         * P5: '<br><br>'
+         */
+        it('should keep the native behaviour (join the two empty lines) when Backspace is pressed at the end', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 2), 'Backspace');
+          expectNative();
+        });
       });
     });
 
-    describe('bare first line (Chrome)', function () {
-      const html = 'abc<div>def</div>';
+    describe('tool with line breaks', function () {
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
 
-      it('ArrowDown at the end of the bare first line should stay native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'ArrowDown');
-        expectNative();
+        /**
+         * L5: '<br><br>'
+         */
+        it('should keep the native behaviour (join the two empty lines) when Backspace is pressed at the end', function () {
+          createEditor('lineBreaksTool', html);
+          press(inElement('', 2), 'Backspace');
+          expectNative();
+        });
       });
-
-      it('ArrowUp at the start of the second line should stay native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 0), 'ArrowUp');
-        expectNative();
-      });
-
-      it('ArrowDown at the end of the last line should move Caret to the next Block', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 'end'), 'ArrowDown');
-        expectCaretInBlock(2);
-      });
-    });
-
-    describe('L11: nested wrapper div (lineBreaksTool)', function () {
-      const html = '<div><div>abc</div><div>def</div></div>';
-
-      it('Backspace at start of first inner line moves to Previous (lineBreaksTool internal boundaries)', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 0), 'Backspace');
-        expectCaretInBlock(0);
-      });
-
-      it('Delete at end of first inner line stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Delete at end of second inner line moves to Next (lineBreaksTool internal boundaries)', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 'end'), 'Delete');
-        expectCaretInBlock(2);
-      });
-    });
-
-    describe('L15: whitespace text node between div lines (lineBreaksTool)', function () {
-      const html = '<div>abc</div>\n<div>def</div>';
-
-      it('Delete at end of first line stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of second line stays native (joins lines)', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-    });
-
-    describe('L5: two <br> only (same as P5)', function () {
-      const html = '<br><br>';
-
-      it('ArrowUp from offset 0 moves to Previous', function () {
-        createEditor('lineBreaksTool', html);
-        press(inElement('', 0), 'ArrowUp');
-        expectCaretInBlock(0);
-      });
-
-      it('ArrowUp from offset 1 stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inElement('', 1), 'ArrowUp');
-        expectNative();
-      });
-
-      it('ArrowDown from offset 0 stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inElement('', 0), 'ArrowDown');
-        expectNative();
-      });
-
-      it('ArrowDown from offset 1 moves to Next', function () {
-        createEditor('lineBreaksTool', html);
-        press(inElement('', 1), 'ArrowDown');
-        expectCaretInBlock(2);
-      });
-
-      it('Delete from offset 0 stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inElement('', 0), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace from offset 2 stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inElement('', 2), 'Backspace');
-        expectNative();
-      });
-
-      /**
-       * Chained navigation for L5 is covered by the offset tests above,
-       * same reasoning as P5 chained tests.
-       */
     });
   });
 
-  describe('Whitespace cases', function () {
-    describe('P15: leading space', function () {
-      const html = ' abc';
+  describe('Backspace at the start of the next block', function () {
+    describe('paragraph', function () {
+      describe('trailing soft break with no visible line after it', function () {
+        const html = 'abc<br>';
 
-      it('Backspace at offset 0 (before space) is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText(' abc', 0), 'Backspace');
-        expectHandledByEditor();
+        /**
+         * 'abc<br>'
+         */
+        it('should merge the next block into the current block and place the caret at the join when Backspace is pressed at the start of the next block', function () {
+          createEditor('paragraph', html);
+          press(inText('Next', 0), 'Backspace', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .should(($para) => {
+              expect(cleanHtml($para)).to.equal('abcNext');
+            });
+          expectCaretAtMergeGlue('abc');
+        });
+
+        /**
+         * 'abc<br>'
+         */
+        /**
+         * Playground P1.
+         */
+        it('should merge the next block text into the current block when Backspace is pressed at the start of the next block', function () {
+          /**
+           * Sandwich labels match the playground Previous / Next wording.
+           */
+          cy.createEditor({
+            data: {
+              blocks: [
+                { type: 'paragraph',
+                  data: { text: 'Previous block' } },
+                { type: 'paragraph',
+                  data: { text: 'abc<br>' } },
+                { type: 'paragraph',
+                  data: { text: 'Next block' } },
+              ],
+            },
+          });
+          press(inText('Next block', 0), 'Backspace', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .should(($para) => {
+              expect(cleanHtml($para)).to.equal('abcNext block');
+            });
+          expectCaretAtMergeGlue('abc', 'Next block');
+        });
       });
 
-      it('ArrowUp at offset 0 (before space) moves to Previous', function () {
-        createEditor('paragraph', html);
-        press(inText(' abc', 0), 'ArrowUp');
-        expectCaretInBlock(0);
+      describe('double trailing soft break with a visible empty last line', function () {
+        const html = 'abc<br><br>';
+
+        /**
+         * 'abc<br><br>'
+         */
+        it('should fill the trailing empty line of the current block when Backspace is pressed at the start of the next block', function () {
+          createEditor('paragraph', html);
+          press(inText('Next', 0), 'Backspace', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .should(($para) => {
+              expect(cleanHtml($para)).to.equal('abc<br>Next');
+            });
+          expectCaretAtMergeGlue('abc');
+        });
       });
 
-      it('Backspace at offset 1 (after space, before "a") removes space and stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 0), 'Backspace');
-        expectNative();
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
+
+        /**
+         * P5: '<br><br>'
+         */
+        it('should leave one empty line when Backspace merges the next block into a block that had two empty lines', function () {
+          /**
+           * Multi-line empty previous must merge (not delete-as-empty). Paragraph
+           * merge strips one terminator <br> and keeps the other → <br>Next.
+           */
+          createEditor('paragraph', html);
+          press(inText('Next', 0), 'Backspace', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .should(($para) => {
+              expect(cleanHtml($para)).to.equal('<br>Next');
+            });
+          expectCaretAtMergeGlue('', 'Next');
+        });
       });
 
-      it('Delete at end of "abc" is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectHandledByEditor();
-      });
-    });
+      describe('flat div visual lines', function () {
+        const html = '<div>abc</div><div>def</div>';
 
-    describe('P16: trailing space', function () {
-      const html = 'abc ';
+        /**
+         * P9: '<div>abc</div><div>def</div>'
+         */
+        it('should merge into the last visual line of the current block when Backspace is pressed at the start of the next block', function () {
+          /**
+           * Paragraph (pinned github tip) appends into the deepest last line div.
+           */
+          createEditor('paragraph', html);
+          press(inText('Next', 0), 'Backspace', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .then(($para) => {
+              const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
 
-      it('Backspace at start of "abc" is handled by Editor', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 0), 'Backspace');
-        expectHandledByEditor();
-      });
-
-      it('Delete at end of "abc" (before space) removes space and stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Delete at offset 4 (after space) is handled by Editor', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
-
-        press(point, 'Delete');
-        expectHandledByEditor();
-      });
-    });
-
-    describe('P17: leading and trailing spaces', function () {
-      const html = ' abc ';
-
-      it('Backspace at offset 0 is handled by Editor', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-        press(point, 'Backspace');
-        expectHandledByEditor();
+              expect(mergedHtml).to.equal('<div>abc</div><div>defNext</div>');
+            });
+          expectCaretAtMergeGlue('def');
+        });
       });
 
-      it('Delete at end (offset 5) is handled by Editor', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 5];
+      describe('bare first line followed by a div line', function () {
+        const html = 'abc<div>def</div>';
 
-        press(point, 'Delete');
-        expectHandledByEditor();
+        /**
+         * P10: 'abc<div>def</div>'
+         */
+        it('should merge into the last visual line of the current block when Backspace is pressed at the start of the next block', function () {
+          createEditor('paragraph', html);
+          press(inText('Next', 0), 'Backspace', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .then(($para) => {
+              const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+
+              expect(mergedHtml).to.equal('abc<div>defNext</div>');
+            });
+          expectCaretAtMergeGlue('def');
+        });
       });
 
-      it('Backspace after leading space removes space', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
+      describe('nested wrapper with inner div lines', function () {
+        const html = '<div><div>abc</div><div>def</div></div>';
 
-        press(point, 'Backspace');
-        expectNative();
+        /**
+         * P11: '<div><div>abc</div><div>def</div></div>'
+         */
+        it('should merge into the deepest last visual line of the current block when Backspace is pressed at the start of the next block', function () {
+          createEditor('paragraph', html);
+          press(inText('Next', 0), 'Backspace', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .then(($para) => {
+              const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+
+              expect(mergedHtml).to.equal('<div><div>abc</div><div>defNext</div></div>');
+            });
+          expectCaretAtMergeGlue('def');
+        });
       });
 
-      it('Delete before trailing space removes space', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-    });
+      describe('empty div line between two text lines', function () {
+        const html = '<div>abc</div><div><br></div><div>def</div>';
 
-    describe('P18: space before br', function () {
-      const html = 'abc <br>def';
+        /**
+         * P12: '<div>abc</div><div><br></div><div>def</div>'
+         */
+        it('should merge into the last visual line of the current block when Backspace is pressed at the start of the next block', function () {
+          createEditor('paragraph', html);
+          press(inText('Next', 0), 'Backspace', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .then(($para) => {
+              const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
 
-      it('Delete at end of "abc" (before space) stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of "def" stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-
-      it('ArrowDown after space (before br) stays native', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => {
-          const textNode = Array.from(el.childNodes).find((n) => n.textContent === 'abc ');
-
-          return [textNode, 4];
-        };
-
-        press(point, 'ArrowDown');
-        expectNative();
-      });
-    });
-
-    describe('P19: space after br', function () {
-      const html = 'abc<br> def';
-
-      it('Delete at end of "abc" stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
+              expect(mergedHtml).to.equal('<div>abc</div><div><br></div><div>defNext</div>');
+            });
+          expectCaretAtMergeGlue('def');
+        });
       });
 
-      it('Backspace before "d" (after space) stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
+      describe('empty div lines at the start and end around a text line', function () {
+        const html = '<div><br></div><div>abc</div><div><br></div>';
+
+        /**
+         * P13: '<div><br></div><div>abc</div><div><br></div>'
+         */
+        /**
+         * Playground P13.
+         */
+        it('should merge into the last empty line of the current block when Backspace is pressed at the start of the next block', function () {
+          /**
+           * Bug 2: Backspace from Next block should merge into the trailing empty line
+           * (@editorjs/paragraph 2.11.10-rc.2). Caret must land at the glue before "Next".
+           */
+          createEditor('paragraph', html);
+
+          /* Press Backspace from start of Next block */
+          press(inText('Next', 0), 'Backspace', 2);
+
+          /* Should have 2 blocks after merge */
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .then(($para) => {
+              const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+
+              expect(mergedHtml).to.equal('<div><br></div><div>abc</div><div>Next</div>');
+            });
+
+          expectCaretAtMergeGlue('abc');
+        });
       });
 
-      it('ArrowUp before space (after br) stays native', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => {
-          const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
-          const secondText = textNodes.find((n) => n.textContent === ' def');
+      describe('whitespace text node between div lines', function () {
+        const html = '<div>abc</div>\n<div>def</div>';
 
-          return [secondText, 0];
-        };
+        /**
+         * P14: '<div>abc</div>\n<div>def</div>'
+         */
+        it('should merge into the last visual line of the current block when Backspace is pressed at the start of the next block', function () {
+          createEditor('paragraph', html);
+          press(inText('Next', 0), 'Backspace', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 2);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .eq(1)
+            .find('.ce-paragraph')
+            .then(($para) => {
+              const mergedHtml = $para[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
 
-        press(point, 'ArrowUp');
-        expectNative();
-      });
-    });
-
-    describe('P20: spaces around br', function () {
-      const html = 'abc <br> def';
-
-      it('Delete at end of "abc" (before space) stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of "def" (after space) stays native', function () {
-        createEditor('paragraph', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-    });
-
-    describe('P21: only spaces', function () {
-      const html = '   ';
-
-      it('Backspace at start (offset 0) is handled by Editor', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-        press(point, 'Backspace');
-        expectHandledByEditor();
+              expect(mergedHtml).to.equal('<div>abc</div>\n<div>defNext</div>');
+            });
+          expectCaretAtMergeGlue('def');
+        });
       });
 
-      it('Delete at end (offset 3) is handled by Editor', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
+      describe('trailing empty line fixtures', function () {
+        /**
+         * Paragraph tip clears the deepest last visually-empty line and appends into it.
+         */
+        const cases: Array<{ title: string; html: string; expected: string }> = [
+          {
+            title: 'should fill a flat trailing empty line',
+            html: '<div>abc</div><div><br></div>',
+            expected: '<div>abc</div><div>Next</div>',
+          },
+          {
+            title: 'should fill a trailing empty line after a bare first line',
+            html: 'abc<div><br></div>',
+            expected: 'abc<div>Next</div>',
+          },
+          {
+            title: 'should fill a trailing empty line inside a nested wrapper',
+            html: '<div><div>abc</div><div><br></div></div>',
+            expected: '<div><div>abc</div><div>Next</div></div>',
+          },
+          {
+            title: 'should fill a trailing empty line after a whitespace text node',
+            html: '<div>abc</div>\n<div><br></div>',
+            expected: '<div>abc</div>\n<div>Next</div>',
+          },
+          {
+            title: 'should fill only the last of two trailing empty lines',
+            html: '<div>abc</div><div><br></div><div><br></div>',
+            expected: '<div>abc</div><div><br></div><div>Next</div>',
+          },
+        ];
 
-        press(point, 'Delete');
-        expectHandledByEditor();
+        cases.forEach(({ title, html, expected }) => {
+          it(`${title} when the previous block ends with an empty line`, function () {
+            createEditor('paragraph', html);
+            press(inText('Next', 0), 'Backspace', 2);
+            cy.get('[data-cy=editorjs]')
+              .find('.ce-block')
+              .should('have.length', 2);
+            cy.get('[data-cy=editorjs]')
+              .find('.ce-block')
+              .eq(1)
+              .find('.ce-paragraph')
+              .should(($para) => {
+                expect(cleanHtml($para)).to.equal(expected);
+              });
+            expectCaretAtMergeGlue('abc');
+          });
+        });
       });
 
-      it('ArrowUp at start moves to Previous', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-        press(point, 'ArrowUp');
-        expectCaretInBlock(0);
-      });
-
-      it('ArrowDown at end moves to Next', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
-
-        press(point, 'ArrowDown');
-        expectCaretInBlock(2);
-      });
-
-      it('Backspace in middle (offset 1) stays native', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
-
-        press(point, 'Backspace');
-        expectNative();
-      });
-    });
-
-    describe('P22: spaces with br only', function () {
-      const html = ' <br> ';
-
-      it('Backspace at offset 0 is handled by Editor', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-        press(point, 'Backspace');
-        expectHandledByEditor();
-      });
-
-      it('Delete at end is handled by Editor', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => {
-          const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
-          const secondText = textNodes[1];
-
-          return [secondText, 1];
-        };
-
-        press(point, 'Delete');
-        expectHandledByEditor();
-      });
-
-      it('ArrowDown before br stays native', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
-
-        press(point, 'ArrowDown');
-        expectNative();
-      });
-
-      it('ArrowUp after br stays native', function () {
-        createEditor('paragraph', html);
-        const point = (el: HTMLElement): [Node, number] => {
-          const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
-          const secondText = textNodes[1];
-
-          return [secondText, 0];
-        };
-
-        press(point, 'ArrowUp');
-        expectNative();
-      });
-    });
-
-    describe('L19: leading space (lineBreaks)', function () {
-      const html = ' abc';
-
-      it('Backspace at offset 0 moves to Previous', function () {
-        createEditor('lineBreaksTool', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-        press(point, 'Backspace');
-        expectCaretInBlock(0);
-      });
-
-      it('Delete at end moves to Next', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectCaretInBlock(2);
-      });
-    });
-
-    describe('L20: trailing space (lineBreaks)', function () {
-      const html = 'abc ';
-
-      it('Backspace at start moves to Previous', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 0), 'Backspace');
-        expectCaretInBlock(0);
-      });
-
-      it('Delete at end moves to Next', function () {
-        createEditor('lineBreaksTool', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
-
-        press(point, 'Delete');
-        expectCaretInBlock(2);
-      });
-    });
-
-    describe('L21: space before br (lineBreaks)', function () {
-      const html = 'abc <br>def';
-
-      it('Delete at end of "abc" stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace at start of "def" stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-    });
-
-    describe('L22: space after br (lineBreaks)', function () {
-      const html = 'abc<br> def';
-
-      it('Delete at end of "abc" stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 'end'), 'Delete');
-        expectNative();
-      });
-
-      it('Backspace before "d" stays native', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 0), 'Backspace');
-        expectNative();
-      });
-    });
-
-    describe('L23: only spaces (lineBreaks)', function () {
-      const html = '   ';
-
-      it('Backspace at start moves to Previous', function () {
-        createEditor('lineBreaksTool', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
-
-        press(point, 'Backspace');
-        expectCaretInBlock(0);
-      });
-
-      it('Delete at end moves to Next', function () {
-        createEditor('lineBreaksTool', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
-
-        press(point, 'Delete');
-        expectCaretInBlock(2);
-      });
-    });
-
-    describe('L24: multiple spaces between words', function () {
-      const html = 'abc  def';
-
-      it('Backspace at start of "abc" moves to Previous', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('abc', 0), 'Backspace');
-        expectCaretInBlock(0);
-      });
-
-      it('Delete at end of "def" moves to Next', function () {
-        createEditor('lineBreaksTool', html);
-        press(inText('def', 'end'), 'Delete');
-        expectCaretInBlock(2);
-      });
-
-      it('Backspace between two spaces stays native', function () {
-        createEditor('lineBreaksTool', html);
-        const point = (el: HTMLElement): [Node, number] => [el.firstChild, 4];
-
-        press(point, 'Backspace');
-        expectNative();
+      describe('next block with div visual lines', function () {
+        it('should merge the whole next block into the current block when Backspace is pressed at the start of a next block with div lines', function () {
+          /**
+           * Whole-block Backspace merge still uses block.data → paragraph.save(), which
+           * normalizeDivLines to abc<br>def so sanitize keeps the soft break.
+           */
+          createTwoBlockEditor('xyz', '<div>abc</div><div>def</div>');
+          press(inText('abc', 0), 'Backspace', 1);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-block')
+            .should('have.length', 1);
+          cy.get('[data-cy=editorjs]')
+            .find('.ce-paragraph')
+            .should(($para) => {
+              expect(cleanHtml($para)).to.equal('xyzabc<br>def');
+            });
+          expectCaretAtMergeGlue('xyz', 'abc', 0);
+        });
       });
     });
 
-    /**
-     * Playground Q3.
-     */
-    describe('Delete into an empty multi-input next block with several empty lines in the first input', function () {
-      it('Delete at the end of the current block should not remove a next block whose first input has several empty lines', function () {
+    describe('multi-input block', function () {
+      /**
+       * For now we allow Delete in the previous block to merge a non-mergeable next block
+       * (no merge()) through conversionConfig, because that is the more expected behaviour
+       * for the user and the conversion config makes it technically possible. Alternatively,
+       * Delete could skip the merge when the next block has no merge() and just move the
+       * caret, mirroring Backspace.
+       */
+      it('should only move the caret when Backspace is pressed at the start of the next block and the previous block is not mergeable', function () {
         cy.createEditor({
           tools: {
-            severalInputs: MergeableToolWithSeveralInputs,
+            severalInputs: ToolWithSeveralInputs,
           },
           data: {
             blocks: [
               {
                 type: 'severalInputs',
-                data: { text: 'xyz',
-                  caption: '' },
+                data: { text: 'Quote text',
+                  caption: 'Caption' },
               },
               {
-                type: 'severalInputs',
-                data: { text: '<br><br>',
-                  caption: '' },
+                type: 'paragraph',
+                data: { text: 'After' },
               },
             ],
           },
         });
 
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(0)
-          .find('[data-cy=several-inputs-caption]')
-          .click()
-          .then(($el) => {
-            const el = $el[0];
-            const doc = el.ownerDocument;
-            const range = doc.createRange();
-
-            range.selectNodeContents(el);
-            range.collapse(false);
-            doc.getSelection()?.removeAllRanges();
-            doc.getSelection()?.addRange(range);
-          })
-          .trigger('keydown', {
-            keyCode: KEYS.Delete,
-            key: 'Delete',
-            code: 'Delete',
-            which: KEYS.Delete,
-            bubbles: true,
-            cancelable: true,
-          });
+        press(inText('After', 0), 'Backspace', 1);
 
         cy.get('[data-cy=editorjs]')
           .find('.ce-block')
           .should('have.length', 2);
         cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .eq(1)
-          .find('[data-cy=several-inputs-text]')
+          .find('[data-cy=several-inputs-caption]')
           .should(($el) => {
-            expect(cleanHtml($el)).to.equal('<br>');
+            expect(cleanHtml($el)).to.equal('Caption');
+          });
+        cy.window()
+          .then((win) => {
+            const selection = win.getSelection();
+            const range = selection.getRangeAt(0);
+            const text = range.startContainer.textContent ?? '';
+            const beforeCaret = text.slice(0, range.startOffset);
+
+            expect(beforeCaret.endsWith('Caption')).to.be.true;
           });
       });
     });
+  });
 
-    /**
-     * Playground Q2.
-     */
-    describe('Backspace at the start of a caption input in a multi-input block', function () {
-      it('Backspace at the start of the caption should move the caret to the end of the last line of the previous input', function () {
+  describe('Backspace at the start of the caption input', function () {
+    describe('multi-input block', function () {
+      it('should move the caret to the end of the last line of the previous input when Backspace is pressed at the start of the caption', function () {
         cy.createEditor({
           tools: {
             severalInputs: ToolWithSeveralInputs,
@@ -2112,89 +2399,750 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           });
       });
     });
+  });
 
-    describe('Backspace/Delete asymmetry when the quote-like block has no merge()', function () {
-      /**
-       * For now we allow Delete in the previous block to merge a non-mergeable next block
-       * (no merge()) through conversionConfig, because that is the more expected behaviour
-       * for the user and the conversion config makes it technically possible. Alternatively,
-       * Delete could skip the merge when the next block has no merge() and just move the
-       * caret, mirroring Backspace.
-       */
-      it('Backspace at the start of the next block should only move the caret when the previous block is not mergeable', function () {
-        cy.createEditor({
-          tools: {
-            severalInputs: ToolWithSeveralInputs,
-          },
-          data: {
-            blocks: [
-              {
-                type: 'severalInputs',
-                data: { text: 'Quote text',
-                  caption: 'Caption' },
-              },
-              {
-                type: 'paragraph',
-                data: { text: 'After' },
-              },
-            ],
-          },
+  describe('Backspace, ArrowUp or ArrowLeft at the start of an empty first line', function () {
+    describe('tool with line breaks', function () {
+      describe('leading soft break with a visible empty first line', function () {
+        const html = '<br>abc';
+
+        /**
+         * L3: '<br>abc'
+         */
+        (['Backspace', 'ArrowUp', 'ArrowLeft'] as const).forEach((key) => {
+          it('should keep the native behaviour (move onto the empty first line) when pressed at the start of the text', function () {
+            createEditor('lineBreaksTool', html);
+            press(inText('abc', 0), key);
+            expectNative();
+          });
         });
 
-        press(inText('After', 0), 'Backspace', 1);
-
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 2);
-        cy.get('[data-cy=editorjs]')
-          .find('[data-cy=several-inputs-caption]')
-          .should(($el) => {
-            expect(cleanHtml($el)).to.equal('Caption');
+        /**
+         * L3: '<br>abc'
+         */
+        (['Backspace', 'ArrowUp', 'ArrowLeft'] as const).forEach((key) => {
+          it('should move the caret to the previous block when pressed on the empty first line', function () {
+            createEditor('lineBreaksTool', html);
+            press(inElement('', 0), key);
+            expectCaretInBlock(0);
           });
-        cy.window()
-          .then((win) => {
-            const selection = win.getSelection();
-            const range = selection.getRangeAt(0);
-            const text = range.startContainer.textContent ?? '';
-            const beforeCaret = text.slice(0, range.startOffset);
+        });
+      });
+    });
+  });
 
-            expect(beforeCaret.endsWith('Caption')).to.be.true;
-          });
+  describe('ArrowDown at the end of the line', function () {
+    describe('paragraph', function () {
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
+
+        /**
+         * P6: 'abc<br>def'
+         */
+        it('should keep the native behaviour (move down within the block) when ArrowDown is pressed at the end of the first line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectNative();
+        });
       });
 
-      it('Delete at the end of the current block should merge a non-mergeable next block through conversionConfig', function () {
-        cy.createEditor({
-          tools: {
-            severalInputs: ToolWithSeveralInputs,
-          },
-          data: {
-            blocks: [
-              {
-                type: 'paragraph',
-                data: { text: 'Before' },
-              },
-              {
-                type: 'severalInputs',
-                data: { text: 'Quote text',
-                  caption: 'Caption' },
-              },
-            ],
-          },
+      describe('soft break before a formatted second line', function () {
+        const html = 'abc<br><b>de</b>f';
+
+        /**
+         * P7: 'abc<br><b>de</b>f'
+         */
+        it('should keep the native behaviour (move down within the block) when ArrowDown is pressed at the end of the first line', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectNative();
+        });
+      });
+
+      describe('space before a soft break between lines', function () {
+        const html = 'abc <br>def';
+
+        /**
+         * P18: 'abc <br>def'
+         */
+        it('should keep the native behaviour (move down within the block) when ArrowDown is pressed after a space before a soft break', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => {
+            const textNode = Array.from(el.childNodes).find((n) => n.textContent === 'abc ');
+
+            return [textNode, 4];
+          };
+
+          press(point, 'ArrowDown');
+          expectNative();
+        });
+      });
+
+      describe('spaces with only a soft break between them', function () {
+        const html = ' <br> ';
+
+        /**
+         * P22: ' <br> '
+         */
+        it('should keep the native behaviour (move down within the block) when ArrowDown is pressed before a soft break between spaces', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 1];
+
+          press(point, 'ArrowDown');
+          expectNative();
+        });
+      });
+    });
+
+    describe('tool with line breaks', function () {
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
+
+        /**
+         * L6: 'abc<br>def'
+         */
+        it('should keep the native behaviour (move down within the block) when ArrowDown is pressed at the end of the first line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectNative();
+        });
+      });
+
+      describe('soft break before a formatted second line', function () {
+        const html = 'abc<br><b>de</b>f';
+
+        /**
+         * L7: 'abc<br><b>de</b>f'
+         */
+        it('should keep the native behaviour (move down within the block) when ArrowDown is pressed at the end of the first line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectNative();
+        });
+      });
+
+      describe('div lines with trailing soft breaks (Firefox)', function () {
+        const html = '<div>abc<br></div><div>def<br></div>';
+
+        /**
+         * '<div>abc<br></div><div>def<br></div>'
+         */
+        it('should keep the native behaviour (move down within the block) when ArrowDown is pressed at the end of the first line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectNative();
+        });
+      });
+
+      describe('div first line with bare text last line (Firefox)', function () {
+        it('should keep the native behaviour (move down within the block) when ArrowDown is pressed at the end of the first line and the last line is bare text', function () {
+          createEditor('lineBreaksTool', '<div>abc</div>def');
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectNative();
+        });
+      });
+
+      describe('bare first line followed by a div line (Chrome)', function () {
+        const html = 'abc<div>def</div>';
+
+        /**
+         * 'abc<div>def</div>'
+         */
+        it('should keep the native behaviour (move down within the block) when ArrowDown is pressed at the end of the bare first line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectNative();
+        });
+      });
+    });
+  });
+
+  describe('ArrowDown at the end of the last line', function () {
+    describe('paragraph', function () {
+      describe('leading soft break with a visible empty first line', function () {
+        const html = '<br>abc';
+
+        /**
+         * '<br>abc'
+         */
+        it('should move the caret to the next block when ArrowDown is pressed at the end of the text', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
+
+        /**
+         * P5: '<br><br>'
+         */
+        it('should move the caret to the next block when ArrowDown is pressed between the soft breaks', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 1), 'ArrowDown');
+          expectCaretInBlock(2);
         });
 
-        press(inText('Before', 'end'), 'Delete', 0);
+        /**
+         * P5: '<br><br>'
+         */
+        it('should move the caret to the next block when ArrowDown is pressed at the end after the second soft break', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 2), 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
 
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-block')
-          .should('have.length', 1);
-        cy.get('[data-cy=editorjs]')
-          .find('.ce-paragraph')
-          .should(($para) => {
-            const html = cleanHtml($para);
+      describe('space-only content', function () {
+        const html = '   ';
 
-            expect(html).to.include('Before');
-            expect(html).to.include('Quote text');
+        /**
+         * P21: '   '
+         */
+        it('should move the caret to the next block when ArrowDown is pressed at the end of space-only content', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 3];
+
+          press(point, 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
+    });
+
+    describe('tool with line breaks', function () {
+      describe('div lines with trailing soft breaks (Firefox)', function () {
+        const html = '<div>abc<br></div><div>def<br></div>';
+
+        /**
+         * '<div>abc<br></div><div>def<br></div>'
+         */
+        it('should move the caret to the next block when ArrowDown is pressed at the end of the last line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 'end'), 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('div first line with bare text last line (Firefox)', function () {
+        it('should move the caret to the next block when ArrowDown is pressed at the end of the bare last line', function () {
+          createEditor('lineBreaksTool', '<div>abc</div>def');
+          press(inText('def', 'end'), 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('bare first line followed by a div line (Chrome)', function () {
+        const html = 'abc<div>def</div>';
+
+        /**
+         * 'abc<div>def</div>'
+         */
+        it('should move the caret to the next block when ArrowDown is pressed at the end of the last line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 'end'), 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
+
+        /**
+         * L5: '<br><br>'
+         */
+        it('should move the caret to the next block when ArrowDown is pressed between the soft breaks', function () {
+          createEditor('lineBreaksTool', html);
+          press(inElement('', 1), 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
+    });
+  });
+
+  describe('ArrowDown on an empty line', function () {
+    describe('paragraph', function () {
+      describe('double trailing soft break with a visible empty last line', function () {
+        const html = 'abc<br><br>';
+
+        /**
+         * 'abc<br><br>'
+         */
+        it('should keep the native behaviour (move down onto the empty last line) when ArrowDown is pressed at the end of the text', function () {
+          createEditor('paragraph', html);
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectNative();
+        });
+
+        /**
+         * 'abc<br><br>'
+         */
+        it('should move the caret to the next block when ArrowDown is pressed on the empty last line', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 2), 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('soft-break placeholder of an empty block', function () {
+        it('should move the caret to the next block when ArrowDown is pressed in an empty block', function () {
+          createEditor('paragraph', '<br>');
+          press(inElement('', 0), 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
+
+        /**
+         * P5: '<br><br>'
+         */
+        it('should keep the native behaviour (move down within the empty lines) when ArrowDown is pressed at the start before the first soft break', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 0), 'ArrowDown');
+          expectNative();
+        });
+      });
+    });
+
+    describe('tool with line breaks', function () {
+      describe('double trailing soft break with a visible empty last line', function () {
+        const html = 'abc<br><br>';
+
+        /**
+         * L2: 'abc<br><br>'
+         */
+        it('should keep the native behaviour (move down onto the empty last line) when ArrowDown is pressed at the end of the text', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectNative();
+        });
+
+        /**
+         * L2: 'abc<br><br>'
+         */
+        it('should move the caret to the next block when ArrowDown is pressed on the empty last line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inElement('', 2), 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('soft-break placeholder of an empty block', function () {
+        const html = '<br>';
+
+        /**
+         * L4: '<br>'
+         */
+        it('should move the caret to the next block when ArrowDown is pressed in an empty block', function () {
+          createEditor('lineBreaksTool', html);
+          press(inElement('', 0), 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('text line followed by an empty last line', function () {
+        it('should keep the native behaviour (move onto the empty line) when ArrowDown is pressed at the end of a line followed by an empty line', function () {
+          createEditor('lineBreaksTool', '<div>abc</div><div><br></div>');
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectNative();
+        });
+
+        it('should move the caret to the next block when ArrowDown is pressed on the empty last line', function () {
+          createEditor('lineBreaksTool', '<div>abc</div><div><br></div>');
+          press(inElement('div:last-child', 0), 'ArrowDown');
+          expectCaretInBlock(2);
+        });
+      });
+
+      describe('div line followed by a soft-break empty line (Firefox)', function () {
+        it('should keep the native behaviour (move onto the empty line rendered by the soft break) when ArrowDown is pressed at the end of the first line', function () {
+          createEditor('lineBreaksTool', '<div>abc</div><br>');
+          press(inText('abc', 'end'), 'ArrowDown');
+          expectNative();
+        });
+      });
+
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
+
+        /**
+         * L5: '<br><br>'
+         */
+        it('should keep the native behaviour (move down within the empty lines) when ArrowDown is pressed at the start before the first soft break', function () {
+          createEditor('lineBreaksTool', html);
+          press(inElement('', 0), 'ArrowDown');
+          expectNative();
+        });
+      });
+    });
+  });
+
+  describe('ArrowDown or ArrowRight at the end of a non-last line', function () {
+    describe('tool with line breaks', function () {
+      describe('div visual lines without soft breaks', function () {
+        const html = '<div>abc</div><div>def</div>';
+
+        /**
+         * '<div>abc</div><div>def</div>'
+         */
+        (['ArrowDown', 'ArrowRight'] as const).forEach((key) => {
+          it('should keep the native behaviour (move within the block) when pressed at the end of a non-last line', function () {
+            createEditor('lineBreaksTool', html);
+            press(inText('abc', 'end'), key);
+            expectNative();
           });
+        });
+      });
+    });
+  });
+
+  describe('ArrowDown or ArrowRight at the end of the last line', function () {
+    describe('tool with line breaks', function () {
+      describe('div visual lines without soft breaks', function () {
+        const html = '<div>abc</div><div>def</div>';
+
+        /**
+         * '<div>abc</div><div>def</div>'
+         */
+        (['ArrowDown', 'ArrowRight'] as const).forEach((key) => {
+          it('should move the caret to the next block when pressed at the end of the last line', function () {
+            createEditor('lineBreaksTool', html);
+            press(inText('def', 'end'), key);
+            expectCaretInBlock(2);
+          });
+        });
+      });
+    });
+  });
+
+  describe('ArrowDown or ArrowRight at the end of the line', function () {
+    describe('paragraph', function () {
+      describe('trailing soft break with no visible line after it', function () {
+        const html = 'abc<br>';
+
+        /**
+         * 'abc<br>'
+         */
+        (['ArrowDown', 'ArrowRight'] as const).forEach((key) => {
+          it('should move the caret to the next block when pressed at the end of text with a trailing soft break', function () {
+            createEditor('paragraph', html);
+            press(inText('abc', 'end'), key);
+            expectCaretInBlock(2);
+          });
+        });
+      });
+    });
+
+    describe('tool with line breaks', function () {
+      describe('trailing soft break with no visible line after it', function () {
+        const html = 'abc<br>';
+
+        /**
+         * L1: 'abc<br>'
+         */
+        (['ArrowDown', 'ArrowRight'] as const).forEach((key) => {
+          it('should move the caret to the next block when pressed at the end of text with a trailing soft break', function () {
+            createEditor('lineBreaksTool', html);
+            press(inText('abc', 'end'), key);
+            expectCaretInBlock(2);
+          });
+        });
+      });
+    });
+  });
+
+  describe('ArrowUp at the start of the line', function () {
+    describe('paragraph', function () {
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
+
+        /**
+         * P6: 'abc<br>def'
+         */
+        it('should keep the native behaviour (move up within the block) when ArrowUp is pressed at the start of the second line', function () {
+          createEditor('paragraph', html);
+          press(inText('def', 0), 'ArrowUp');
+          expectNative();
+        });
+      });
+
+      describe('space after a soft break between lines', function () {
+        const html = 'abc<br> def';
+
+        /**
+         * P19: 'abc<br> def'
+         */
+        it('should keep the native behaviour (move up within the block) when ArrowUp is pressed at the start of a spaced second line', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => {
+            const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+            const secondText = textNodes.find((n) => n.textContent === ' def');
+
+            return [secondText, 0];
+          };
+
+          press(point, 'ArrowUp');
+          expectNative();
+        });
+      });
+
+      describe('spaces with only a soft break between them', function () {
+        const html = ' <br> ';
+
+        /**
+         * P22: ' <br> '
+         */
+        it('should keep the native behaviour (move up within the block) when ArrowUp is pressed after a soft break between spaces', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => {
+            const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+            const secondText = textNodes[1];
+
+            return [secondText, 0];
+          };
+
+          press(point, 'ArrowUp');
+          expectNative();
+        });
+      });
+    });
+
+    describe('tool with line breaks', function () {
+      describe('soft break between two text lines', function () {
+        const html = 'abc<br>def';
+
+        /**
+         * L6: 'abc<br>def'
+         */
+        it('should keep the native behaviour (move up within the block) when ArrowUp is pressed at the start of the second line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 0), 'ArrowUp');
+          expectNative();
+        });
+      });
+
+      describe('bare first line followed by a div line (Chrome)', function () {
+        const html = 'abc<div>def</div>';
+
+        /**
+         * 'abc<div>def</div>'
+         */
+        it('should keep the native behaviour (move up within the block) when ArrowUp is pressed at the start of the second line', function () {
+          createEditor('lineBreaksTool', html);
+          press(inText('def', 0), 'ArrowUp');
+          expectNative();
+        });
+      });
+    });
+  });
+
+  describe('ArrowUp at the start of the first line', function () {
+    describe('paragraph', function () {
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
+
+        /**
+         * P5: '<br><br>'
+         */
+        it('should move the caret to the previous block when ArrowUp is pressed at the start before the first soft break', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 0), 'ArrowUp');
+          expectCaretInBlock(0);
+        });
+      });
+
+      describe('leading space before text', function () {
+        const html = ' abc';
+
+        /**
+         * P15: ' abc'
+         */
+        it('should move the caret to the previous block when ArrowUp is pressed at the start before a leading space', function () {
+          createEditor('paragraph', html);
+          press(inText(' abc', 0), 'ArrowUp');
+          expectCaretInBlock(0);
+        });
+      });
+
+      describe('space-only content', function () {
+        const html = '   ';
+
+        /**
+         * P21: '   '
+         */
+        it('should move the caret to the previous block when ArrowUp is pressed at the start of space-only content', function () {
+          createEditor('paragraph', html);
+          const point = (el: HTMLElement): [Node, number] => [el.firstChild, 0];
+
+          press(point, 'ArrowUp');
+          expectCaretInBlock(0);
+        });
+      });
+    });
+
+    describe('tool with line breaks', function () {
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
+
+        /**
+         * L5: '<br><br>'
+         */
+        it('should move the caret to the previous block when ArrowUp is pressed at the start before the first soft break', function () {
+          createEditor('lineBreaksTool', html);
+          press(inElement('', 0), 'ArrowUp');
+          expectCaretInBlock(0);
+        });
+      });
+    });
+  });
+
+  describe('ArrowUp on an empty line', function () {
+    describe('paragraph', function () {
+      describe('double trailing soft break with a visible empty last line', function () {
+        const html = 'abc<br><br>';
+
+        /**
+         * 'abc<br><br>'
+         */
+        it('should keep the native behaviour (move up within the block) when ArrowUp is pressed on the empty last line', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 2), 'ArrowUp');
+          expectNative();
+        });
+      });
+
+      describe('soft-break placeholder of an empty block', function () {
+        it('should move the caret to the previous block when ArrowUp is pressed in an empty block', function () {
+          createEditor('paragraph', '<br>');
+          press(inElement('', 0), 'ArrowUp');
+          expectCaretInBlock(0);
+        });
+      });
+
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
+
+        /**
+         * P5: '<br><br>'
+         */
+        it('should keep the native behaviour (move up within the empty lines) when ArrowUp is pressed between the soft breaks', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 1), 'ArrowUp');
+          expectNative();
+        });
+
+        /**
+         * P5: '<br><br>'
+         */
+        it('should keep the native behaviour (move up within the empty lines) when ArrowUp is pressed at the end after the second soft break', function () {
+          createEditor('paragraph', html);
+          press(inElement('', 2), 'ArrowUp');
+          expectNative();
+        });
+      });
+    });
+
+    describe('tool with line breaks', function () {
+      describe('soft-break placeholder of an empty block', function () {
+        const html = '<br>';
+
+        /**
+         * L4: '<br>'
+         */
+        it('should move the caret to the previous block when ArrowUp is pressed in an empty block', function () {
+          createEditor('lineBreaksTool', html);
+          press(inElement('', 0), 'ArrowUp');
+          expectCaretInBlock(0);
+        });
+      });
+
+      describe('empty first line followed by a text line', function () {
+        it('should move the caret to the previous block when ArrowUp is pressed on the empty first line', function () {
+          createEditor('lineBreaksTool', '<div><br></div><div>abc</div>');
+          press(inElement('div:first-child', 0), 'ArrowUp');
+          expectCaretInBlock(0);
+        });
+      });
+
+      describe('two soft breaks only (two visible empty lines)', function () {
+        const html = '<br><br>';
+
+        /**
+         * L5: '<br><br>'
+         */
+        it('should keep the native behaviour (move up within the empty lines) when ArrowUp is pressed between the soft breaks', function () {
+          createEditor('lineBreaksTool', html);
+          press(inElement('', 1), 'ArrowUp');
+          expectNative();
+        });
+      });
+    });
+  });
+
+  describe('ArrowUp or ArrowLeft at the start of a non-first line', function () {
+    describe('tool with line breaks', function () {
+      describe('div visual lines without soft breaks', function () {
+        const html = '<div>abc</div><div>def</div>';
+
+        /**
+         * '<div>abc</div><div>def</div>'
+         */
+        (['ArrowUp', 'ArrowLeft'] as const).forEach((key) => {
+          it('should keep the native behaviour (move within the block) when pressed at the start of a non-first line', function () {
+            createEditor('lineBreaksTool', html);
+            press(inText('def', 0), key);
+            expectNative();
+          });
+        });
+      });
+    });
+  });
+
+  describe('ArrowUp or ArrowLeft at the start of the first line', function () {
+    describe('paragraph', function () {
+      describe('leading soft break with a visible empty first line', function () {
+        const html = '<br>abc';
+
+        /**
+         * '<br>abc'
+         */
+        (['ArrowUp', 'ArrowLeft'] as const).forEach((key) => {
+          it('should keep the native behaviour (move onto the empty first line) when pressed at the start of the text', function () {
+            createEditor('paragraph', html);
+            press(inText('abc', 0), key);
+            expectNative();
+          });
+        });
+
+        /**
+         * '<br>abc'
+         */
+        (['ArrowUp', 'ArrowLeft'] as const).forEach((key) => {
+          it('should move the caret to the previous block when pressed on the empty first line', function () {
+            createEditor('paragraph', html);
+            press(inElement('', 0), key);
+            expectCaretInBlock(0);
+          });
+        });
+      });
+    });
+
+    describe('tool with line breaks', function () {
+      describe('div visual lines without soft breaks', function () {
+        const html = '<div>abc</div><div>def</div>';
+
+        /**
+         * '<div>abc</div><div>def</div>'
+         */
+        (['ArrowUp', 'ArrowLeft'] as const).forEach((key) => {
+          it('should move the caret to the previous block when pressed at the start of the first line', function () {
+            createEditor('lineBreaksTool', html);
+            press(inText('abc', 0), key);
+            expectCaretInBlock(0);
+          });
+        });
       });
     });
   });
