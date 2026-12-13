@@ -137,4 +137,85 @@ describe('Flipper', () => {
       .get('.ce-popover-item--focused')
       .should('not.exist');
   });
+
+  it('should remove its document keydown listener when the popover closes', () => {
+    /**
+     * Keydown listeners bound to the document, with the capture flag
+     * each one was added with. A removal only counts when its capture
+     * flag matches, the same rule the browser applies.
+     */
+    const keydownListeners = new Map<EventListenerOrEventListenerObject, boolean>();
+
+    const captureOf = (options?: boolean | EventListenerOptions): boolean => {
+      return typeof options === 'boolean' ? options : options?.capture === true;
+    };
+
+    cy.window().then((window) => {
+      const { document } = window;
+      const addEventListener = document.addEventListener.bind(document);
+      const removeEventListener = document.removeEventListener.bind(document);
+
+      cy.stub(document, 'addEventListener').callsFake((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+        if (type === 'keydown') {
+          keydownListeners.set(listener, captureOf(options));
+        }
+
+        addEventListener(type, listener, options);
+      });
+
+      cy.stub(document, 'removeEventListener').callsFake((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => {
+        if (type === 'keydown' && keydownListeners.get(listener) === captureOf(options)) {
+          keydownListeners.delete(listener);
+        }
+
+        removeEventListener(type, listener, options);
+      });
+    });
+
+    cy.createEditor({
+      data: {
+        blocks: [
+          {
+            type: 'paragraph',
+            data: {
+              text: 'Some text',
+            },
+          },
+        ],
+      },
+    });
+
+    let listenersBeforeOpen = 0;
+
+    cy.get('[data-cy=editorjs]')
+      .get('.cdx-block')
+      .click()
+      .then(() => {
+        listenersBeforeOpen = keydownListeners.size;
+      });
+
+    /** Open block tunes, which activates the popover flipper */
+    cy.get('[data-cy=editorjs]')
+      .get('.ce-toolbar__settings-btn')
+      .click();
+
+    cy.get('[data-cy=editorjs]')
+      .get('.ce-popover--opened')
+      .should('exist')
+      .then(() => {
+        expect(keydownListeners.size).to.be.greaterThan(listenersBeforeOpen);
+      });
+
+    /** Close block tunes again */
+    cy.get('[data-cy=editorjs]')
+      .get('.ce-toolbar__settings-btn')
+      .click();
+
+    cy.get('[data-cy=editorjs]')
+      .get('.ce-popover--opened')
+      .should('not.exist')
+      .then(() => {
+        expect(keydownListeners.size).to.eq(listenersBeforeOpen);
+      });
+  });
 });
