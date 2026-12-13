@@ -1,19 +1,40 @@
 import Dom, { isCollapsedWhitespaces } from '../dom';
 
 /**
- * One visual line inside a contenteditable for line-aware caret offsets.
- * Empty lines (placeholder `<br>` / empty div) use caretTarget for Selection.
- * Soft-break lines store terminatorBr — the `<br>` after the line that is not line content.
+ * One visible line inside a contenteditable.
+ * Used to compute line-aware caret offsets after merge, detect multi-line blocks,
+ * and cut the first visual line on Delete.
  */
 export type DomVisualLine = {
+  /**
+   * Non-empty text nodes of the line, in document order.
+   * Empty when the line has no text (placeholder `<br>`, empty div, or empty container).
+   */
   textNodes: Array<{ node: Text; length: number }>;
+
+  /**
+   * Node used to place the caret on an empty line (placeholder `<br>`, empty div, or the
+   * contenteditable / parent used as fallback).
+   * Null only while a line is being built in {@link splitInlineNodesByBr}; always set on
+   * every line returned by {@link getVisualLines}.
+   */
   caretTarget: Node | null;
+
+  /**
+   * The `<br>` that ends a non-empty soft-break line and is not part of the line's text
+   * (e.g. the break after `abc` in `abc<br>def`).
+   * Null for an empty line (that `<br>` is {@link DomVisualLine.caretTarget} instead), and
+   * for a line that is not closed by a soft-break terminator (plain last line, or a
+   * div-bounded line). A last line can still have a terminator when the DOM is `abc<br>`
+   * (one visual line that keeps its trailing break).
+   */
   terminatorBr: Node | null;
 };
 
 /**
- * Split a sequence of inline nodes by `<br>`, discarding a trailing terminator empty line
- * (so `abc<br>` is one line, `abc<br><br>` is two).
+ * Split a sequence of inline nodes by `<br>` into visual lines.
+ * A trailing terminator empty line is discarded: `abc<br>` is one line, `abc<br><br>` is
+ * two, and a sole `<br>` is one empty line.
  * @param nodes - sibling inline nodes (text, `<br>`, `<b>`, …)
  * @param fallbackAnchor - element used as caret target for empty lines without a `<br>`
  */
@@ -27,6 +48,9 @@ function splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVis
   let lastBr: Node | null = null;
 
   const visit = (node: Node): void => {
+    /**
+     * Text: `abc` is appended to the current line's textNodes.
+     */
     if (node.nodeType === Node.TEXT_NODE) {
       const length = node.textContent === null ? 0 : node.textContent.length;
 
@@ -42,8 +66,9 @@ function splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVis
 
     if (node.nodeType === Node.ELEMENT_NODE && Dom.isLineBreakTag(node as HTMLElement)) {
       /**
-       * Non-empty line: this `<br>` terminates the line (not part of fragment content).
-       * Empty line: the `<br>` is the placeholder caret target, not a terminator.
+       * Soft break after text (`abc<br>def`): this `<br>` is the terminator of line `abc`,
+       * not line content. Soft break on an empty line (`<br>`, or the second break in
+       * `abc<br><br>`): the `<br>` is the placeholder caret target of that empty line.
        */
       if (current.textNodes.length > 0) {
         current.terminatorBr = node;
@@ -70,8 +95,11 @@ function splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVis
   nodes.forEach(visit);
 
   /**
-   * Trailing `<br>` leaves an empty `current`. Keep it only when it is the sole line
-   * (placeholder `<br>`), otherwise drop it as a line terminator.
+   * Trailing handling: after `abc<br>` the open `current` is empty and is dropped (one
+   * line with terminatorBr). After `abc<br><br>` the second break already pushed an empty
+   * line, so the open `current` is dropped again. A sole `<br>` pushed that empty line and
+   * leaves an empty `current` that is also dropped — unless there were no lines yet, in
+   * which case we keep `current` as the one empty line (placeholder).
    */
   if (current.textNodes.length > 0 || lines.length === 0) {
     if (current.caretTarget === null) {
