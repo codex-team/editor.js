@@ -8,8 +8,8 @@ import {
 /**
  * Dom line-aware merge glue + classic getNodeByOffset end-of-previous behaviour
  */
-describe('Dom line-aware offsets', function () {
-  it('getMergeGlueOffset counts text plus breaks before the last line', function () {
+describe('Line-aware offsets and visual-line extract helpers', function () {
+  it('getMergeGlueOffset should count visible text plus one per visual line break before the last line', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<br><br>';
@@ -25,7 +25,7 @@ describe('Dom line-aware offsets', function () {
     expect(getMergeGlueOffset(root)).to.equal(3);
   });
 
-  it('getNodeByLineAwareOffset prefers end of previous line at offset 3 in xyz<br>abc', function () {
+  it('getNodeByLineAwareOffset at a line break should prefer the end of the previous visual line', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'xyz<br>abc';
@@ -36,7 +36,7 @@ describe('Dom line-aware offsets', function () {
     expect(result.offset).to.equal(3);
   });
 
-  it('getNodeByLineAwareOffset prefers start of next line at offset 4 in abc<br>Next', function () {
+  it('getNodeByLineAwareOffset just after a line break should prefer the start of the next visual line', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<br>Next';
@@ -47,7 +47,7 @@ describe('Dom line-aware offsets', function () {
     expect(result.offset).to.equal(0);
   });
 
-  it('getNodeByOffset keeps end-of-previous at an inline-tag boundary', function () {
+  it('getNodeByOffset at an inline-tag boundary should stay at the end of the previous text node', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<b>abc</b>def';
@@ -58,7 +58,7 @@ describe('Dom line-aware offsets', function () {
     expect(result.offset).to.equal(3);
   });
 
-  it('getNodeByOffset keeps end of previous for same-parent adjacent text nodes', function () {
+  it('getNodeByOffset between adjacent text nodes should stay at the end of the previous node', function () {
     const root = document.createElement('div');
     const first = document.createTextNode('abc');
     const second = document.createTextNode('def');
@@ -72,7 +72,7 @@ describe('Dom line-aware offsets', function () {
     expect(result.offset).to.equal(3);
   });
 
-  it('extractVisualLinesPrefix pulls the first div line and leaves the rest', function () {
+  it('extractVisualLinesPrefix should take the first div visual line and leave later lines in the root', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<div>abc</div><div>def</div>';
@@ -86,7 +86,7 @@ describe('Dom line-aware offsets', function () {
     expect(root.innerHTML).to.equal('<div>def</div>');
   });
 
-  it('extractVisualLinesPrefix cuts before a bare following div line', function () {
+  it('extractVisualLinesPrefix should cut before a following div line after bare text', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<div>def</div>';
@@ -100,7 +100,7 @@ describe('Dom line-aware offsets', function () {
     expect(root.innerHTML).to.equal('<div>def</div>');
   });
 
-  it('extractVisualLinesPrefix removes a leading empty br line only', function () {
+  it('extractVisualLinesPrefix should remove only a leading empty line and leave the following text', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<br>abc';
@@ -114,7 +114,7 @@ describe('Dom line-aware offsets', function () {
     expect(root.innerHTML).to.equal('abc');
   });
 
-  it('extractVisualLinesPrefix consumes soft-break terminator without leaving it in the fragment', function () {
+  it('extractVisualLinesPrefix should omit the soft-break terminator from the extracted first line', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<br>def';
@@ -128,7 +128,7 @@ describe('Dom line-aware offsets', function () {
     expect(root.innerHTML).to.equal('def');
   });
 
-  it('extractVisualLinesPrefix strips empty inline shell after cut inside <b>', function () {
+  it('extractVisualLinesPrefix should not leave an empty inline shell when the next line starts inside a tag', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<br><b>de</b>f';
@@ -142,7 +142,7 @@ describe('Dom line-aware offsets', function () {
     expect(root.innerHTML).to.equal('<b>de</b>f');
   });
 
-  it('extractVisualLinesPrefix cuts before terminator br inside a shared div', function () {
+  it('extractVisualLinesPrefix should cut before a soft-break terminator inside a shared div line box', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<div>a<br>b</div>';
@@ -156,7 +156,7 @@ describe('Dom line-aware offsets', function () {
     expect(root.innerHTML).to.equal('<div>b</div>');
   });
 
-  it('extractVisualLinesPrefix cuts first soft-break line before a following div', function () {
+  it('extractVisualLinesPrefix should take the first soft-break line inside a div and leave later lines', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<div>a<br>b</div><div>c</div>';
@@ -170,7 +170,7 @@ describe('Dom line-aware offsets', function () {
     expect(root.innerHTML).to.equal('<div>b</div><div>c</div>');
   });
 
-  it('extractVisualLinesPrefix drops terminator br nested in an inline tag', function () {
+  it('extractVisualLinesPrefix should drop a soft-break terminator nested inside an inline tag', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<b>ab<br>c</b>d';
