@@ -296,12 +296,52 @@ function createTwoBlockEditor(firstHtml: string, secondHtml: string): void {
 }
 
 /**
- * Checks the Editor handled the key itself (merge or remove) and the number of Blocks decreased
+ * Assert each block's first contenteditable HTML equals the expected list (by block index).
+ * @param expectedHtml - clean innerHTML per block, in order
  */
-function expectHandledByEditor(): void {
+function expectBlocks(expectedHtml: string[]): void {
   cy.get('[data-cy=editorjs]')
     .find('.ce-block')
-    .should('have.length.lessThan', 3);
+    .should('have.length', expectedHtml.length);
+
+  expectedHtml.forEach((html, index) => {
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-block')
+      .eq(index)
+      .find('[contenteditable=true]')
+      .first()
+      .should(($el) => {
+        expect(cleanHtml($el)).to.equal(html);
+      });
+  });
+}
+
+/**
+ * Assert the caret is in the given block immediately after the given text
+ * (start of the text node ends with that prefix), by typing a marker.
+ * Use when the merged content starts in a following node (e.g. after a soft break).
+ * @param text - text that should end at the caret
+ * @param blockIndex - block that holds the caret
+ */
+function expectCaretAfter(text: string, blockIndex: number): void {
+  cy.window()
+    .then((win) => {
+      const selection = requireSelection(win);
+      const range = selection.getRangeAt(0);
+      const beforeCaret = (range.startContainer.textContent ?? '').slice(0, range.startOffset);
+
+      expect(beforeCaret.endsWith(text), `caret should sit after "${text}", got "${beforeCaret}"`).to.be.true;
+
+      win.document.execCommand('insertText', false, 'X');
+    });
+
+  cy.get('[data-cy=editorjs]')
+    .find('.ce-block')
+    .eq(blockIndex)
+    .find('[contenteditable=true]')
+    .should(($el) => {
+      expect(cleanHtml($el)).to.include(`${text}X`);
+    });
 }
 
 describe('Caret at the boundaries of an input with line breaks', function () {
@@ -675,7 +715,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
           press(inElement('', 2), 'Delete');
-          expectHandledByEditor();
+          expectBlocks(['Previous', 'Next']);
+          expectCaretAtMergeGlue('', 'Next', 1);
         });
       });
 
@@ -689,7 +730,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
           press(inText('def', 'end'), 'Delete');
-          expectHandledByEditor();
+          expectBlocks(['Previous', 'abc<br>defNext']);
+          expectCaretAtMergeGlue('def');
         });
       });
 
@@ -703,7 +745,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
           press(inText('def', 'end'), 'Delete');
-          expectHandledByEditor();
+          expectBlocks(['Previous', 'abc<span contenteditable="false">X</span>defNext']);
+          expectCaretAtMergeGlue('def');
         });
       });
 
@@ -717,7 +760,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
           press(inText('def', 'end'), 'Delete');
-          expectHandledByEditor();
+          expectBlocks(['Previous', '<div>abc</div><div>defNext</div>']);
+          expectCaretAtMergeGlue('def');
         });
       });
 
@@ -731,7 +775,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
           press(inText('def', 'end'), 'Delete');
-          expectHandledByEditor();
+          expectBlocks(['Previous', 'abc<div>defNext</div>']);
+          expectCaretAtMergeGlue('def');
         });
       });
 
@@ -745,7 +790,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
           press(inText('def', 'end'), 'Delete');
-          expectHandledByEditor();
+          expectBlocks(['Previous', '<div><div>abc</div><div>defNext</div></div>']);
+          expectCaretAtMergeGlue('def');
         });
       });
 
@@ -974,8 +1020,9 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
-          press(inText('abc', 'end'), 'Delete');
-          expectHandledByEditor();
+          press(inText(' abc', 'end'), 'Delete');
+          expectBlocks(['Previous', ' abcNext']);
+          expectCaretAtMergeGlue(' abc');
         });
       });
 
@@ -989,7 +1036,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
           press(inFirstChild(4), 'Delete');
-          expectHandledByEditor();
+          expectBlocks(['Previous', 'abc Next']);
+          expectCaretAtMergeGlue('abc ');
         });
       });
 
@@ -1003,7 +1051,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
           press(inFirstChild(5), 'Delete');
-          expectHandledByEditor();
+          expectBlocks(['Previous', ' abc Next']);
+          expectCaretAtMergeGlue(' abc ');
         });
       });
 
@@ -1017,7 +1066,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
           press(inFirstChild(3), 'Delete');
-          expectHandledByEditor();
+          expectBlocks(['Previous', '   Next']);
+          expectCaretAtMergeGlue('', 'Next');
         });
       });
 
@@ -1038,7 +1088,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           };
 
           press(point, 'Delete');
-          expectHandledByEditor();
+          expectBlocks(['Previous', ' <br> Next']);
+          expectCaretAtMergeGlue(' ');
         });
       });
     });
@@ -1326,7 +1377,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge the next block into the current block', function () {
           createEditor('paragraph', html);
           press(inElement('div:nth-child(3)', 0), 'Delete');
-          expectHandledByEditor();
+          expectBlocks(['Previous', '<div><br></div><div>abc</div><div>Next</div>']);
+          expectCaretAtMergeGlue('', 'Next', 1);
         });
 
         it('should merge the next block into the last empty line', function () {
@@ -1422,7 +1474,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
           press(inElement('', 0), 'Backspace');
-          expectHandledByEditor();
+          expectBlocks(['Previous<br>abc', 'Next']);
+          expectCaretAfter('Previous', 0);
         });
       });
 
@@ -1436,7 +1489,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should remove the block', function () {
           createEditor('paragraph', html);
           press(inElement('', 0), 'Backspace');
-          expectHandledByEditor();
+          expectBlocks(['Previous', 'Next']);
+          expectCaretAfter('Previous', 0);
         });
       });
 
@@ -1450,7 +1504,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
           press(inText('abc', 0), 'Backspace');
-          expectHandledByEditor();
+          expectBlocks(['Previousabc<br>def', 'Next']);
+          expectCaretAtMergeGlue('Previous', 'abc', 0);
         });
       });
 
@@ -1464,7 +1519,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
           press(inText('abc', 0), 'Backspace');
-          expectHandledByEditor();
+          expectBlocks(['PreviousabcXdef', 'Next']);
+          expectCaretAtMergeGlue('Previous', 'abcXdef', 0);
         });
       });
 
@@ -1478,7 +1534,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
           press(inText('abc', 0), 'Backspace');
-          expectHandledByEditor();
+          expectBlocks(['Previousabc<br>def', 'Next']);
+          expectCaretAtMergeGlue('Previous', 'abc', 0);
         });
       });
 
@@ -1492,7 +1549,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
           press(inText('abc', 0), 'Backspace');
-          expectHandledByEditor();
+          expectBlocks(['Previousabc<br>def', 'Next']);
+          expectCaretAtMergeGlue('Previous', 'abc', 0);
         });
       });
 
@@ -1520,7 +1578,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
           press(inElement('div:nth-child(1)', 0), 'Backspace');
-          expectHandledByEditor();
+          expectBlocks(['Previous<br>abc<br><br>', 'Next']);
+          expectCaretAfter('Previous', 0);
         });
       });
 
@@ -1534,7 +1593,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
           press(inText(' abc', 0), 'Backspace');
-          expectHandledByEditor();
+          expectBlocks(['Previousabc', 'Next']);
+          expectCaretAtMergeGlue('Previous', 'abc', 0);
         });
       });
 
@@ -1547,8 +1607,9 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
-          press(inText('abc', 0), 'Backspace');
-          expectHandledByEditor();
+          press(inText('abc ', 0), 'Backspace');
+          expectBlocks(['Previousabc', 'Next']);
+          expectCaretAtMergeGlue('Previous', 'abc', 0);
         });
       });
 
@@ -1562,7 +1623,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
           press(inFirstChild(0), 'Backspace');
-          expectHandledByEditor();
+          expectBlocks(['Previousabc', 'Next']);
+          expectCaretAtMergeGlue('Previous', 'abc', 0);
         });
       });
 
@@ -1576,7 +1638,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
           press(inFirstChild(0), 'Backspace');
-          expectHandledByEditor();
+          expectBlocks(['Previous', 'Next']);
+          expectCaretAfter('Previous', 0);
         });
       });
 
@@ -1590,7 +1653,8 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should merge with the previous block', function () {
           createEditor('paragraph', html);
           press(inFirstChild(0), 'Backspace');
-          expectHandledByEditor();
+          expectBlocks(['Previous<br>', 'Next']);
+          expectCaretAfter('Previous', 0);
         });
       });
     });
