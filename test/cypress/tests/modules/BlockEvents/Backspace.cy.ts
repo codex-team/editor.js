@@ -218,19 +218,19 @@ describe('Backspace keydown', function () {
     }
 
     it('should remove an empty line instead of moving the caret to the previous line', function () {
-      createEditorWithLines('abc');
-
-      cy.get('[data-cy=editorjs]')
-        .find('[data-cy=line-breaks-tool]')
-        .click()
-        .type('{moveToEnd}{enter}{enter}');
+      /**
+       * Seed div lines explicitly: Firefox Enter does not wrap lines the same way as Chrome,
+       * so typing Enter here made the empty-line setup browser-dependent.
+       */
+      createEditorWithLines('<div>abc</div><div><br></div>');
 
       cy.get('[data-cy=editorjs]')
         .find('[data-cy=line-breaks-tool] div')
-        .should('have.length', 2);
-
-      cy.get('[data-cy=editorjs]')
-        .find('[data-cy=line-breaks-tool]')
+        .should('have.length', 2)
+        .last()
+        .click()
+        .then(($line) => placeCaretAtLineStart($line[0]))
+        .trigger('mousedown')
         .type('{backspace}');
 
       cy.get('[data-cy=editorjs]')
