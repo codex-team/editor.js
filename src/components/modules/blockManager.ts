@@ -529,9 +529,10 @@ export default class BlockManager extends Module {
   }
 
   /**
-   * Delete-at-end merge: pull only the first visual line of `blockToMerge` into
-   * `targetBlock`, leave the remaining lines in place. Falls back to a whole-block
-   * merge when the next input has a single visual line (or is a native input).
+   * Forward merge for Delete at the end of the block: append only the first visual
+   * line of `blockToMerge` into `targetBlock`, leaving later lines in the next block.
+   * Falls back to a full {@link BlockManager.mergeBlocks} when the next block is
+   * single-line, is a native input, or is another tool (conversion of the whole block).
    *
    * Uses generic DOM line helpers + the same `{ text: html }` fragment convention as
    * {@link BlockManager.split} — core does not interpret a tool's internal schema.
@@ -539,7 +540,7 @@ export default class BlockManager extends Module {
    * @param targetBlock - block that receives the first line
    * @param blockToMerge - block whose first visual line is extracted
    */
-  public async mergeFirstVisualLine(targetBlock: Block, blockToMerge: Block): Promise<void> {
+  public async mergeBlocksForwards(targetBlock: Block, blockToMerge: Block): Promise<void> {
     const nextInput = blockToMerge.firstInput;
 
     if (nextInput === undefined || $.isNativeInput(nextInput) || !targetBlock.mergeable) {
