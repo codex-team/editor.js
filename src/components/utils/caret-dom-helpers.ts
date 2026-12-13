@@ -185,44 +185,10 @@ function trimExtractedVisualLineFragment(fragment: DocumentFragment): void {
 }
 
 /**
- * True when `anchor` is at the start of `block` (no earlier meaningful sibling content).
- * Used so we cut at a block wrapper only when the next visual line starts that wrapper —
- * not when the line continues after a soft break inside the same div.
- * @param block - candidate block wrapper
- * @param anchor - first text / caret target of the line
- */
-function lineStartsAtBlock(block: Node, anchor: Node): boolean {
-  let node: Node | null = anchor;
-
-  while (node !== null && node !== block) {
-    let sibling = node.previousSibling;
-
-    while (sibling !== null) {
-      if (sibling.nodeType === Node.TEXT_NODE) {
-        const text = sibling.textContent ?? '';
-
-        if (text.length > 0 && !isCollapsedWhitespaces(text)) {
-          return false;
-        }
-      } else if (sibling.nodeType === Node.ELEMENT_NODE) {
-        if (Dom.isLineBreakTag(sibling as HTMLElement) || !Dom.isEmpty(sibling)) {
-          return false;
-        }
-      }
-
-      sibling = sibling.previousSibling;
-    }
-
-    node = node.parentNode;
-  }
-
-  return node === block;
-}
-
-/**
  * Node to cut before when extracting every visual line that precedes `line`.
- * Uses the innermost block wrapper only when that wrapper is where `line` starts;
- * otherwise the line's first text / caret target (soft break inside a shared div).
+ * Prefers the innermost block wrapper of the line; otherwise the line's first text /
+ * caret target. Soft-break cuts inside a shared div are handled via terminatorBr in
+ * {@link extractFirstVisualLine} before this helper runs.
  * @param root - contenteditable root
  * @param line - the first line that must stay in `root`
  */
@@ -234,17 +200,16 @@ function getVisualLineCutNode(root: HTMLElement, line: DomVisualLine): Node | nu
   }
 
   let node: Node | null = anchor.nodeType === Node.TEXT_NODE ? anchor.parentNode : anchor;
-  let blockCut: Node | null = null;
 
   while (node !== null && node !== root) {
-    if (node.nodeType === Node.ELEMENT_NODE && Dom.isBlockElement(node as HTMLElement) && lineStartsAtBlock(node, anchor)) {
-      blockCut = node;
+    if (node.nodeType === Node.ELEMENT_NODE && Dom.isBlockElement(node as HTMLElement)) {
+      return node;
     }
 
     node = node.parentNode;
   }
 
-  return blockCut ?? anchor;
+  return anchor;
 }
 
 /**
