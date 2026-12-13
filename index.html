@@ -419,8 +419,9 @@
         '□|&lt;br&gt;□ + ↓ → caret moves to the next line inside the block',
         '□&lt;br&gt;|□ + ↑ → caret moves to the previous line inside the block',
         '□&lt;br&gt;□| + ↓ / → → caret goes to the next block',
-        '□&lt;br&gt;□| + Delete → fills the empty last line (□&lt;br&gt;Next), caret at the glue',
-        '|Next (start of the next block) + Backspace → fills the empty last line (□&lt;br&gt;Next), caret at the glue',
+        '□&lt;br&gt;□| + Delete → same as &lt;br&gt;&lt;br&gt;: fills the empty last line (&lt;br&gt;Next), caret at the glue',
+        '|Next (start of the next block) + Backspace → same as &lt;br&gt;&lt;br&gt;: fills the empty last line (&lt;br&gt;Next), caret at the glue',
+        'End of Previous + Delete → consumes one empty line (leaves &lt;br&gt;), like Delete into &lt;br&gt;&lt;br&gt;',
       ] },
 
       { id: 'L19', title: 'Leading space (lineBreaks): □abc', kind: 'lineBreaks', html: ' abc', expect: ['Same as P15 (□abc).'] },
