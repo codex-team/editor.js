@@ -16,7 +16,7 @@
 - `Fix` - Data of a Block merged into a Block of the same Tool is sanitized with the Tool's sanitize config
 - `Fix` - Destroy Tools when their Blocks are replaced or removed, and call the `removed()` hook before destruction
 - `Fix` - `isCaretAtStartOfInput` / `isCaretAtEndOfInput` measure from the caret to the enclosing contenteditable boundary and treat line breaks as content, so Backspace, Delete and arrow keys leave intra-block lines to the browser
-- `Fix` - `findAllInputs` returns real inputs only (no line-split), fixes stale current input on Delete/Backspace
+- `Fix` - Delete at the end of a multi-line block merges with the next block even after you clicked a middle or last line
 - `Fix` - Backspace/Delete between blocks keeps line breaks, fills a trailing empty line (including one that only has spaces), and puts the caret where the text joined
 - `Fix` - Delete at the end of a block pulls up only the first line of the next block
 - `Fix` - A block made of several empty lines loses one line on Backspace instead of being deleted entirely
