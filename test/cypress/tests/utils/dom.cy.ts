@@ -8,8 +8,9 @@ import {
 /**
  * Dom line-aware merge glue + classic getNodeByOffset end-of-previous behaviour
  */
-describe('Line-aware offsets and visual-line extract helpers', function () {
-  it('getMergeGlueOffset should count visible text plus one per visual line break before the last line', function () {
+
+describe('getMergeGlueOffset', function () {
+  it('should count visible text plus one per visual line break before the last line when measuring the merge glue offset', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<br><br>';
@@ -24,8 +25,10 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     root.innerHTML = 'xyz';
     expect(getMergeGlueOffset(root)).to.equal(3);
   });
+});
 
-  it('getNodeByLineAwareOffset at a line break should prefer the end of the previous visual line', function () {
+describe('getNodeByLineAwareOffset', function () {
+  it('should prefer the end of the previous visual line when the offset sits at a line break', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'xyz<br>abc';
@@ -36,7 +39,7 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     expect(result.offset).to.equal(3);
   });
 
-  it('getNodeByLineAwareOffset just after a line break should prefer the start of the next visual line', function () {
+  it('should prefer the start of the next visual line when the offset sits just after a line break', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<br>Next';
@@ -46,8 +49,10 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     expect(result.node?.textContent).to.equal('Next');
     expect(result.offset).to.equal(0);
   });
+});
 
-  it('getNodeByOffset at an inline-tag boundary should stay at the end of the previous text node', function () {
+describe('getNodeByOffset', function () {
+  it('should stay at the end of the previous text node when the offset sits at an inline-tag boundary', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<b>abc</b>def';
@@ -58,7 +63,7 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     expect(result.offset).to.equal(3);
   });
 
-  it('getNodeByOffset between adjacent text nodes should stay at the end of the previous node', function () {
+  it('should stay at the end of the previous node when the offset sits between adjacent text nodes', function () {
     const root = document.createElement('div');
     const first = document.createTextNode('abc');
     const second = document.createTextNode('def');
@@ -71,8 +76,10 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     expect(result.node).to.equal(first);
     expect(result.offset).to.equal(3);
   });
+});
 
-  it('extractVisualLinesPrefix should take the first div visual line and leave later lines in the root', function () {
+describe('extractVisualLinesPrefix', function () {
+  it('should take the first div visual line and leave later lines in the root when extracting one visual line', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<div>abc</div><div>def</div>';
@@ -86,7 +93,7 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     expect(root.innerHTML).to.equal('<div>def</div>');
   });
 
-  it('extractVisualLinesPrefix should cut before a following div line after bare text', function () {
+  it('should cut before a following div line when the first visual line is bare text', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<div>def</div>';
@@ -100,7 +107,7 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     expect(root.innerHTML).to.equal('<div>def</div>');
   });
 
-  it('extractVisualLinesPrefix should remove only a leading empty line and leave the following text', function () {
+  it('should remove only a leading empty line and leave the following text when extracting one visual line', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<br>abc';
@@ -114,7 +121,7 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     expect(root.innerHTML).to.equal('abc');
   });
 
-  it('extractVisualLinesPrefix should omit the soft-break terminator from the extracted first line', function () {
+  it('should omit the soft-break terminator from the extracted first line when cutting at a soft break', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<br>def';
@@ -128,7 +135,7 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     expect(root.innerHTML).to.equal('def');
   });
 
-  it('extractVisualLinesPrefix should not leave an empty inline shell when the next line starts inside a tag', function () {
+  it('should not leave an empty inline shell when the next line starts inside a tag', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<br><b>de</b>f';
@@ -142,7 +149,7 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     expect(root.innerHTML).to.equal('<b>de</b>f');
   });
 
-  it('extractVisualLinesPrefix should cut before a soft-break terminator inside a shared div line box', function () {
+  it('should cut before a soft-break terminator when it sits inside a shared div line box', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<div>a<br>b</div>';
@@ -156,7 +163,7 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     expect(root.innerHTML).to.equal('<div>b</div>');
   });
 
-  it('extractVisualLinesPrefix should take the first soft-break line inside a div and leave later lines', function () {
+  it('should take the first soft-break line inside a div and leave later lines when extracting one visual line', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<div>a<br>b</div><div>c</div>';
@@ -170,7 +177,7 @@ describe('Line-aware offsets and visual-line extract helpers', function () {
     expect(root.innerHTML).to.equal('<div>b</div><div>c</div>');
   });
 
-  it('extractVisualLinesPrefix should drop a soft-break terminator nested inside an inline tag', function () {
+  it('should drop a soft-break terminator nested inside an inline tag when extracting the first visual line', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<b>ab<br>c</b>d';
