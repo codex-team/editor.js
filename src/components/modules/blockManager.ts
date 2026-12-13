@@ -546,10 +546,13 @@ export default class BlockManager extends Module {
    * Forward merge for Delete at the end of the block: append only the first visual
    * line of `blockToMerge` into `targetBlock`, leaving later lines in the next block.
    * Falls back to a full {@link BlockManager.mergeBlocks} when the next block is
-   * single-line, is a native input, or is another tool (conversion of the whole block).
+   * single-line, is a native input, is another tool, or the target has no import
+   * conversion.
    *
-   * Uses generic DOM line helpers + the same `{ text: html }` fragment convention as
-   * {@link BlockManager.split} — core does not interpret a tool's internal schema.
+   * The extracted line is HTML from a temporary wrapper (one visual line only, so
+   * sanitizing away a line `<div>` cannot glue lines). It is converted with the
+   * target tool's {@link ConversionConfig.import} — the same path as cross-tool
+   * merges — so Tool `save()` is never called on a foreign element.
    *
    * @param targetBlock - block that receives the first line
    * @param blockToMerge - block whose first visual line is extracted
@@ -568,9 +571,9 @@ export default class BlockManager extends Module {
     }
 
     /**
-     * Different tools need conversion of the whole block — keep the existing path.
+     * Different tools, or a target without import conversion — whole-block merge.
      */
-    if (targetBlock.name !== blockToMerge.name) {
+    if (targetBlock.name !== blockToMerge.name || !isBlockConvertable(targetBlock, 'import')) {
       return this.mergeBlocks(targetBlock, blockToMerge);
     }
 
@@ -580,19 +583,15 @@ export default class BlockManager extends Module {
     wrapper.appendChild(fragment);
 
     /**
-     * Must go through Tool save() (same as whole-block merge via block.data), not raw
-     * innerHTML: paragraph sanitize allows only `br`, so un-normalized `<div>` lines
-     * would collapse (e.g. `<div>abc</div><div>def</div>` → `abcdef`). Empty fragments
-     * stay `{ text: '' }`.
+     * Empty extracted line → convert `''` (import yields the tool's empty data shape).
+     * Non-empty → convert the line HTML via conversionConfig.import + sanitize.
      */
-    const fragmentData: BlockToolData = $.isEmpty(wrapper)
-      ? { text: '' }
-      : await blockToMerge.composeToolDataFromElement(wrapper);
-
-    const [ { data: cleanData } ] = sanitizeBlocks([ {
-      tool: targetBlock.name,
-      data: fragmentData,
-    } ], targetBlock.tool.sanitizeConfig);
+    const lineHtml = $.isEmpty(wrapper) ? '' : wrapper.innerHTML;
+    const cleanData = this.convertStringToSanitizedBlockData(
+      lineHtml,
+      targetBlock.tool,
+      targetBlock.tool.settings
+    );
 
     await targetBlock.mergeWith(cleanData);
 

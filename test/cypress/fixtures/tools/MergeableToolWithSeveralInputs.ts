@@ -1,10 +1,21 @@
-import type { BlockToolData } from '../../../../types';
+import type { BlockToolData, ConversionConfig } from '../../../../types';
 import ToolWithSeveralInputs from './ToolWithSeveralInputs';
 
 /**
  * Multi-input tool that can merge into its own last field (for same-tool first-line Delete).
  */
 export default class MergeableToolWithSeveralInputs extends ToolWithSeveralInputs {
+  /**
+   * Import HTML fragments as `text` so first-line Delete can use conversionConfig
+   * instead of calling save() on a temporary wrapper.
+   */
+  public static get conversionConfig(): ConversionConfig {
+    return {
+      export: ToolWithSeveralInputs.conversionConfig.export,
+      import: 'text',
+    };
+  }
+
   private root: HTMLElement | null = null;
 
   /**

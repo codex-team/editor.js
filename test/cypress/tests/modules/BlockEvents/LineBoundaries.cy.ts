@@ -1,6 +1,9 @@
 import ToolWithLineBreaks from '../../../fixtures/tools/ToolWithLineBreaks';
 import ToolWithSeveralInputs from '../../../fixtures/tools/ToolWithSeveralInputs';
 import MergeableToolWithSeveralInputs from '../../../fixtures/tools/MergeableToolWithSeveralInputs';
+import ToolWithOwnElementSave, {
+  ToolWithOwnElementSaveNoConversion,
+} from '../../../fixtures/tools/ToolWithOwnElementSave';
 
 /**
  * Keys used in the cases
@@ -1012,6 +1015,129 @@ describe('Caret at the boundaries of an input with line breaks', function () {
                   expect(cleanHtml($el)).to.include(`${before}X`);
                 });
             }
+          });
+        });
+
+        /**
+         * First-line merge must not call Tool.save() on a temporary wrapper.
+         * ConversionConfig.import builds the fragment data instead.
+         */
+        describe('tool whose save() rejects a foreign element', function () {
+          /**
+           * Soft-break next block: pull the first line via conversion, leave the rest.
+           */
+          it('should merge the first soft-break line through conversion without calling save on a wrapper', function () {
+            cy.createEditor({
+              tools: {
+                ownSave: ToolWithOwnElementSave,
+              },
+              data: {
+                blocks: [
+                  {
+                    type: 'ownSave',
+                    data: { text: 'xyz' },
+                  },
+                  {
+                    type: 'ownSave',
+                    data: { text: 'abc<br>def' },
+                  },
+                ],
+              },
+            });
+
+            press(inText('xyz', 'end'), 'Delete', 0);
+
+            cy.get('[data-cy=editorjs]')
+              .find('.ce-block')
+              .should('have.length', 2);
+            cy.get('[data-cy=editorjs]')
+              .find('[data-cy=own-element-save-tool]')
+              .eq(0)
+              .should(($el) => {
+                expect(cleanHtml($el)).to.equal('xyzabc');
+              });
+            cy.get('[data-cy=editorjs]')
+              .find('[data-cy=own-element-save-tool]')
+              .eq(1)
+              .should(($el) => {
+                expect(cleanHtml($el)).to.equal('def');
+              });
+          });
+
+          /**
+           * Div-line next block: same conversion path; sanitize may strip the line div.
+           */
+          it('should merge the first div line through conversion without calling save on a wrapper', function () {
+            cy.createEditor({
+              tools: {
+                ownSave: ToolWithOwnElementSave,
+              },
+              data: {
+                blocks: [
+                  {
+                    type: 'ownSave',
+                    data: { text: 'xyz' },
+                  },
+                  {
+                    type: 'ownSave',
+                    data: { text: '<div>abc</div><div>def</div>' },
+                  },
+                ],
+              },
+            });
+
+            press(inText('xyz', 'end'), 'Delete', 0);
+
+            cy.get('[data-cy=editorjs]')
+              .find('.ce-block')
+              .should('have.length', 2);
+            cy.get('[data-cy=editorjs]')
+              .find('[data-cy=own-element-save-tool]')
+              .eq(0)
+              .should(($el) => {
+                expect(cleanHtml($el)).to.equal('xyzabc');
+              });
+            cy.get('[data-cy=editorjs]')
+              .find('[data-cy=own-element-save-tool]')
+              .eq(1)
+              .should(($el) => {
+                expect(cleanHtml($el)).to.equal('<div>def</div>');
+              });
+          });
+
+          /**
+           * Without import conversion, multi-line Delete falls back to a whole-block merge;
+           * save() still runs only on the tool's own render() element.
+           */
+          it('should fall back to a whole-block merge when the tool has no import conversion', function () {
+            cy.createEditor({
+              tools: {
+                ownSaveNoConv: ToolWithOwnElementSaveNoConversion,
+              },
+              data: {
+                blocks: [
+                  {
+                    type: 'ownSaveNoConv',
+                    data: { text: 'xyz' },
+                  },
+                  {
+                    type: 'ownSaveNoConv',
+                    data: { text: 'abc<br>def' },
+                  },
+                ],
+              },
+            });
+
+            press(inText('xyz', 'end'), 'Delete', 0);
+
+            cy.get('[data-cy=editorjs]')
+              .find('.ce-block')
+              .should('have.length', 1);
+            cy.get('[data-cy=editorjs]')
+              .find('[data-cy=own-element-save-tool]')
+              .should(($el) => {
+                expect(cleanHtml($el)).to.equal('xyzabc<br>def');
+              });
           });
         });
       });

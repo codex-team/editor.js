@@ -543,18 +543,6 @@ export default class Block extends EventsDispatcher<BlockEvents> {
   }
 
   /**
-   * Run the Tool's `save()` on an arbitrary element (e.g. a first-line merge fragment).
-   * Same entry point as {@link Block.data} / {@link Block.save}, so tools that normalize
-   * in `save()` (paragraph `normalizeDivLines`) still run — do not pass raw `innerHTML`
-   * into sanitize or div-lines collapse to one line.
-   *
-   * @param element - DOM to serialize
-   */
-  public async composeToolDataFromElement(element: HTMLElement): Promise<BlockToolData> {
-    return this.toolInstance.save(element);
-  }
-
-  /**
    * Extracts data from Block
    * Groups Tool's save processing time
    *
