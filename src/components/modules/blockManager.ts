@@ -9,7 +9,7 @@ import Module from '../__module';
 import $ from '../dom';
 import * as _ from '../utils';
 import Blocks from '../blocks';
-import { extractVisualLinesPrefix, getVisualLines } from '../utils/caret-dom-helpers';
+import { extractFirstVisualLine, getVisualLines } from '../utils/caret-dom-helpers';
 import type { BlockToolData, PasteEvent, ToolConfig } from '../../../types';
 import type { BlockTuneData } from '../../../types/block-tunes/block-tune-data';
 import BlockAPI from '../block/api';
@@ -559,7 +559,7 @@ export default class BlockManager extends Module {
       return this.mergeBlocks(targetBlock, blockToMerge);
     }
 
-    const fragment = extractVisualLinesPrefix(nextInput as HTMLElement, 1);
+    const fragment = extractFirstVisualLine(nextInput as HTMLElement);
     const wrapper = $.make('div');
 
     wrapper.appendChild(fragment);

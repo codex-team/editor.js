@@ -171,7 +171,7 @@ function collectVisualLinesFromContainer(container: HTMLElement): Array<DomVisua
 
 /**
  * Drop empty inline shells left by partial Range.extractContents at tag boundaries.
- * Soft-break terminators are handled in extractVisualLinesPrefix, not here.
+ * Soft-break terminators are handled in extractFirstVisualLine, not here.
  * @param fragment - extracted prefix
  */
 function trimExtractedVisualLineFragment(fragment: DocumentFragment): void {
@@ -395,45 +395,35 @@ export function getNodeByLineAwareOffset(root: Node, totalOffset: number): { nod
 }
 
 /**
- * Extract the first `count` visual lines from a contenteditable into a fragment
- * (same Range.extractContents idea as Enter-split). Remaining lines stay in `root`.
+ * Extract the first visual line from a contenteditable into a fragment (same
+ * Range.extractContents idea as Enter-split). Remaining lines stay in `root`.
+ *
+ * Callers must only use this when `root` has more than one visual line (see
+ * BlockManager.mergeFirstVisualLine); single-line / empty roots are handled by a
+ * full block merge instead.
  *
  * Soft-break terminators are not included in the fragment: the range ends before the
  * recorded `<br>`, then that `<br>` is removed from `root`. A fragment that is only an
  * empty line (`<br>`) keeps its placeholder.
  *
- * @param root - contenteditable
- * @param count - how many leading visual lines to remove (usually 1)
+ * @param root - multi-line contenteditable
  */
-export function extractVisualLinesPrefix(root: HTMLElement, count: number): DocumentFragment {
+export function extractFirstVisualLine(root: HTMLElement): DocumentFragment {
   const lines = getVisualLines(root);
-
-  if (count <= 0 || lines.length === 0) {
-    return document.createDocumentFragment();
-  }
-
-  if (count >= lines.length) {
-    const range = document.createRange();
-
-    range.selectNodeContents(root);
-
-    return range.extractContents();
-  }
-
-  const lastTaken = lines[count - 1];
+  const firstLine = lines[0];
   const range = document.createRange();
 
   range.selectNodeContents(root);
 
   /**
-   * Prefer ending before the soft-break terminator of the last taken line, then drop that
+   * Prefer ending before the soft-break terminator of the first line, then drop that
    * `<br>` so it is neither merged into the previous block nor left behind.
    */
-  if (lastTaken.terminatorBr !== null && root.contains(lastTaken.terminatorBr)) {
-    range.setEndBefore(lastTaken.terminatorBr);
+  if (firstLine.terminatorBr !== null && root.contains(firstLine.terminatorBr)) {
+    range.setEndBefore(firstLine.terminatorBr);
 
     const fragment = range.extractContents();
-    const terminator = lastTaken.terminatorBr;
+    const terminator = firstLine.terminatorBr;
 
     if (terminator.parentNode !== null) {
       terminator.parentNode.removeChild(terminator);
@@ -444,7 +434,7 @@ export function extractVisualLinesPrefix(root: HTMLElement, count: number): Docu
     return fragment;
   }
 
-  const cutNode = getVisualLineCutNode(root, lines[count]);
+  const cutNode = getVisualLineCutNode(root, lines[1]);
 
   if (cutNode === null) {
     return document.createDocumentFragment();

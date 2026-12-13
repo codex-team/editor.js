@@ -1,6 +1,6 @@
 import $ from '../../../../src/components/dom';
 import {
-  extractVisualLinesPrefix,
+  extractFirstVisualLine,
   getMergeGlueOffset,
   getNodeByLineAwareOffset
 } from '../../../../src/components/utils/caret-dom-helpers';
@@ -78,13 +78,13 @@ describe('getNodeByOffset', function () {
   });
 });
 
-describe('extractVisualLinesPrefix', function () {
+describe('extractFirstVisualLine', function () {
   it('should take the first div visual line and leave later lines in the root', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<div>abc</div><div>def</div>';
 
-    const fragment = extractVisualLinesPrefix(root, 1);
+    const fragment = extractFirstVisualLine(root);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
@@ -98,7 +98,7 @@ describe('extractVisualLinesPrefix', function () {
 
     root.innerHTML = 'abc<div>def</div>';
 
-    const fragment = extractVisualLinesPrefix(root, 1);
+    const fragment = extractFirstVisualLine(root);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
@@ -112,7 +112,7 @@ describe('extractVisualLinesPrefix', function () {
 
     root.innerHTML = '<br>abc';
 
-    const fragment = extractVisualLinesPrefix(root, 1);
+    const fragment = extractFirstVisualLine(root);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
@@ -126,7 +126,7 @@ describe('extractVisualLinesPrefix', function () {
 
     root.innerHTML = 'abc<br>def';
 
-    const fragment = extractVisualLinesPrefix(root, 1);
+    const fragment = extractFirstVisualLine(root);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
@@ -140,7 +140,7 @@ describe('extractVisualLinesPrefix', function () {
 
     root.innerHTML = 'abc<br><b>de</b>f';
 
-    const fragment = extractVisualLinesPrefix(root, 1);
+    const fragment = extractFirstVisualLine(root);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
@@ -154,7 +154,7 @@ describe('extractVisualLinesPrefix', function () {
 
     root.innerHTML = '<div>a<br>b</div>';
 
-    const fragment = extractVisualLinesPrefix(root, 1);
+    const fragment = extractFirstVisualLine(root);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
@@ -168,7 +168,7 @@ describe('extractVisualLinesPrefix', function () {
 
     root.innerHTML = '<div>a<br>b</div><div>c</div>';
 
-    const fragment = extractVisualLinesPrefix(root, 1);
+    const fragment = extractFirstVisualLine(root);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
@@ -182,7 +182,7 @@ describe('extractVisualLinesPrefix', function () {
 
     root.innerHTML = '<b>ab<br>c</b>d';
 
-    const fragment = extractVisualLinesPrefix(root, 1);
+    const fragment = extractFirstVisualLine(root);
     const wrap = document.createElement('div');
 
     wrap.appendChild(fragment);
