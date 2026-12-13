@@ -25,7 +25,7 @@ describe('Backspace keydown', function () {
         .last()
         .should('have.text', '2');
     });
-    it(' | — should ignore invisible space before caret and handle it like regular backspace case (merge with previous)', function () {
+    it(' | — should not treat a leading regular space as a block boundary (no merge)', function () {
       createEditorWithTextBlocks([
         '1',
         ' 2',
@@ -38,10 +38,17 @@ describe('Backspace keydown', function () {
         .type('{leftArrow}') // set caret before "2"
         .type('{backspace}');
 
+      /**
+       * Regular U+0020 is content for caret boundaries, so Backspace must not merge.
+       * Cypress `.type()` cannot delete that collapsible space in contenteditable; LineBoundaries
+       * covers native Delete/Backspace next to spaces via programmatic caret + keydown.
+       */
       cy.get('[data-cy=editorjs]')
         .find('div.ce-block')
+        .should('have.length', 2)
         .last()
-        .should('have.text', '12');
+        .invoke('text')
+        .should('match', /^\s*2$/);
     });
     it('<b></b>| — should ignore empty tags before caret and handle it like regular backspace case (merge with previous)', function () {
       createEditorWithTextBlocks([
@@ -101,7 +108,7 @@ describe('Backspace keydown', function () {
         .should('have.text', '12');
     });
 
-    it(' &nbsp;| — should remove visible space and ignore space', function () {
+    it(' &nbsp;| — should remove leading whitespace then merge', function () {
       createEditorWithTextBlocks([
         '1',
         ' &nbsp;2',
@@ -112,8 +119,8 @@ describe('Backspace keydown', function () {
         .last()
         .click()
         .type('{leftArrow}') // set caret before "2"
-        .type('{backspace}') // remove nbsp
-        .type('{backspace}'); // ignore regular space and merge
+        .type('{backspace}') // remove nbsp (adjacent regular space collapses with it)
+        .type('{backspace}'); // merge
 
       cy.get('[data-cy=editorjs]')
         .find('div.ce-block')

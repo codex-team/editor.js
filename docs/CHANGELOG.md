@@ -19,6 +19,7 @@
 - `Fix` - Inline Toolbar no longer overflows the content column by a classic scrollbar width in RTL (and similar tight layouts)
 - `Fix` - Backspace and Delete remove the line break between lines of a Tool with `enableLineBreaks` instead of moving the caret to another line
 - `Fix` - `isCaretAtStartOfInput` / `isCaretAtEndOfInput` measure from the caret to the enclosing contenteditable boundary and treat line breaks as content, so Backspace, Delete and arrow keys leave intra-block lines to the browser
+- `Fix` - Regular spaces are treated as visible characters: Backspace and Delete next to a space remove the space first, and arrows move across it before leaving the block
 - `Fix` - Delete at the end of a multi-line block merges with the next block even after you clicked a middle or last line
 - `Fix` - Backspace/Delete between blocks keeps line breaks, fills a trailing empty line (including one that only has spaces), and puts the caret where the text joined
 - `Fix` - Delete at the end of a block pulls up only the first line of the next block

@@ -1,4 +1,4 @@
-import Dom, { isCollapsedWhitespaces } from '../dom';
+import Dom, { isCollapsedWhitespaces, isWhitespaceOnly } from '../dom';
 
 /**
  * One visible line inside a contenteditable.
@@ -435,7 +435,7 @@ export function normalizeTrailingEmptyLineAfterSoftBreak(root: HTMLElement): voi
    */
   if (first !== null &&
     first.nodeType === Node.TEXT_NODE &&
-    isCollapsedWhitespaces(first.textContent ?? '')) {
+    isWhitespaceOnly(first.textContent ?? '')) {
     const next = first.nextSibling;
 
     if (next !== null &&
@@ -451,7 +451,7 @@ export function normalizeTrailingEmptyLineAfterSoftBreak(root: HTMLElement): voi
     return;
   }
 
-  if (!isCollapsedWhitespaces(last.textContent ?? '')) {
+  if (!isWhitespaceOnly(last.textContent ?? '')) {
     return;
   }
 

@@ -33,7 +33,7 @@ describe('Arrow Left', function () {
             });
         });
     });
-    it(' | — should ignore invisible space before caret and move caret to the prev block', function () {
+    it(' | — should not treat a leading regular space as a block boundary', function () {
       createEditorWithTextBlocks([
         '1',
         ' 2',
@@ -44,10 +44,11 @@ describe('Arrow Left', function () {
         .last() // select second block
         .click()
         .type('{leftArrow}') // set caret before "2"
-        .type('{leftArrow}'); // move to the prev block
+        .type('{leftArrow}');
 
       /**
-       * Caret is set to the end of the previous block
+       * Regular U+0020 is content, so ArrowLeft must not jump to the previous block.
+       * Cypress `.type()` cannot move across that collapsible space; LineBoundaries covers it.
        */
       cy.window()
         .then((window) => {
@@ -56,9 +57,9 @@ describe('Arrow Left', function () {
 
           cy.get('[data-cy=editorjs]')
             .find('.ce-paragraph')
+            .last()
             .should(($block) => {
               expect($block[0].contains(range.startContainer)).to.be.true;
-              expect(range.startOffset).to.eq(1);
             });
         });
     });
@@ -154,7 +155,7 @@ describe('Arrow Left', function () {
         });
     });
 
-    it(' &nbsp;| — should move caret over the visible space. Then move to the prev block', function () {
+    it(' &nbsp;| — should move caret over nbsp then stay for the leading regular space', function () {
       createEditorWithTextBlocks([
         '1',
         ' &nbsp;2',
@@ -165,11 +166,11 @@ describe('Arrow Left', function () {
         .last()
         .click()
         .type('{leftArrow}') // set caret before "2"
-        .type('{leftArrow}') // remove nbsp
-        .type('{leftArrow}'); // ignore regular space and move to the prev block
+        .type('{leftArrow}') // move caret over nbsp
+        .type('{leftArrow}'); // must not jump to the previous block over U+0020
 
       /**
-       * Caret is set to the end of the previous block
+       * After the nbsp, a leading regular space remains content — stay in this block.
        */
       cy.window()
         .then((window) => {
@@ -178,9 +179,9 @@ describe('Arrow Left', function () {
 
           cy.get('[data-cy=editorjs]')
             .find('.ce-paragraph')
+            .last()
             .should(($block) => {
               expect($block[0].contains(range.startContainer)).to.be.true;
-              expect(range.startOffset).to.eq(1);
             });
         });
     });

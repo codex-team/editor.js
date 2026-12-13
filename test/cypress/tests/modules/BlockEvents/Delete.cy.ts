@@ -22,7 +22,7 @@ describe('Delete keydown', function () {
 
         .should('have.text', '12');
     });
-    it('"| " — should ignore invisible space after caret and handle it like regular delete case (merge with next)', function () {
+    it('"| " — should not treat a trailing regular space as a block boundary (no merge)', function () {
       createEditorWithTextBlocks([
         '1 ',
         '2',
@@ -36,10 +36,17 @@ describe('Delete keydown', function () {
         .type('{rightArrow}') // set caret after "1";
         .type('{del}');
 
+      /**
+       * Regular U+0020 is content for caret boundaries, so Delete must not merge.
+       * Cypress `.type()` cannot delete that collapsible space in contenteditable; LineBoundaries
+       * covers native Delete next to spaces via programmatic caret + keydown.
+       */
       cy.get('[data-cy=editorjs]')
         .find('div.ce-block')
-        .last()
-        .should('have.text', '1 2');
+        .should('have.length', 2)
+        .first()
+        .invoke('text')
+        .should('match', /^1\s*$/);
     });
     it('|<b></b> — should ignore empty tags after caret and handle it like regular delete case (merge)', function () {
       createEditorWithTextBlocks([
@@ -102,7 +109,7 @@ describe('Delete keydown', function () {
         .should('have.text', '12');
     });
 
-    it('"|&nbsp; " — should remove visible space and ignore space', function () {
+    it('"|&nbsp; " — should remove trailing whitespace then merge', function () {
       createEditorWithTextBlocks([
         '1&nbsp; ',
         '2',
@@ -114,26 +121,13 @@ describe('Delete keydown', function () {
         .click()
         .type('{moveToStart}')
         .type('{rightArrow}') // set caret after "1";
-        .type('{del}') // remove nbsp
-        .type('{del}'); // ignore regular space and merge
+        .type('{del}') // remove nbsp (adjacent regular space collapses with it)
+        .type('{del}'); // merge
 
       cy.get('[data-cy=editorjs]')
         .find('div.ce-block')
         .last()
-        /**
-         * In current implementation, we have different behaviour in Firefox:
-         * - Safari, Chrome merge blocks and without whitespace - "12"
-         * - Firefox merge blocks and with whitespace - "1 2"
-         *
-         * So, we have to check both variants.
-         *
-         * @todo remove this check after fixing the Firefox merge behaviour
-         */
-        .should(($block) => {
-          const text = $block.text();
-
-          expect(text).to.match(/12|1 2/);
-        });
+        .should('have.text', '12');
     });
   });
   it('should just delete chars (native behaviour) when some fragment is selected', function () {
