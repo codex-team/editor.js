@@ -401,7 +401,7 @@ export function getNodeByLineAwareOffset(root: Node, totalOffset: number): { nod
  * Range.extractContents idea as Enter-split). Remaining lines stay in `root`.
  *
  * Callers must only use this when `root` has more than one visual line (see
- * BlockManager.mergeFirstVisualLine); single-line / empty roots are handled by a
+ * BlockManager.mergeBlocksForwards); single-line / empty roots are handled by a
  * full block merge instead.
  *
  * Soft-break terminators are not included in the fragment: the range ends before the

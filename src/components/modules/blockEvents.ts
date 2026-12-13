@@ -556,7 +556,7 @@ export default class BlockEvents extends Module {
     const glueOffset = getMergeGlueOffset(targetBlock.lastInput);
 
     const mergePromise = options.firstLineOnly === true
-      ? BlockManager.mergeFirstVisualLine(targetBlock, blockToMerge)
+      ? BlockManager.mergeBlocksForwards(targetBlock, blockToMerge)
       : BlockManager.mergeBlocks(targetBlock, blockToMerge);
 
     mergePromise
