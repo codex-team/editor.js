@@ -1110,7 +1110,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           title: 'should drop a soft-break terminator nested inside an inline tag',
           first: 'xyz',
           second: '<b>ab<br>c</b>d',
-          expectedFirst: 'xyzab',
+          expectedFirst: 'xyz<b>ab</b>',
           expectedSecond: '<b>c</b>d',
           before: 'xyz',
           after: 'ab',
