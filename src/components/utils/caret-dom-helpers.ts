@@ -199,7 +199,9 @@ function lineStartsAtBlock(block: Node, anchor: Node): boolean {
 
     while (sibling !== null) {
       if (sibling.nodeType === Node.TEXT_NODE) {
-        if ((sibling.textContent || '').length > 0 && !isCollapsedWhitespaces(sibling.textContent || '')) {
+        const text = sibling.textContent ?? '';
+
+        if (text.length > 0 && !isCollapsedWhitespaces(text)) {
           return false;
         }
       } else if (sibling.nodeType === Node.ELEMENT_NODE) {
@@ -405,7 +407,6 @@ export function getNodeByLineAwareOffset(root: Node, totalOffset: number): { nod
  * Soft-break terminators are not included in the fragment: the range ends before the
  * recorded `<br>`, then that `<br>` is removed from `root`. A fragment that is only an
  * empty line (`<br>`) keeps its placeholder.
- *
  * @param root - multi-line contenteditable
  */
 export function extractFirstVisualLine(root: HTMLElement): DocumentFragment {
