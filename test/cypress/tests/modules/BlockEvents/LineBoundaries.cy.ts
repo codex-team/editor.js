@@ -264,7 +264,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         });
       });
 
-      it('Delete at the end of the text merges Next into abc (HTML assert)', function () {
+      it('Delete at the end of the block should append the next block to the current block', function () {
         /**
          * Previously only checked block count via expectHandledByEditor(), which missed
          * a paragraph merge that left `abc<br>Next` (caret at glue, Next not glued into abc).
@@ -284,7 +284,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectCaretAtMergeGlue('abc');
       });
 
-      it('Backspace from Next removes trailing br and glues caret after abc', function () {
+      it('Backspace at the start of the next block should merge into the current block and place the caret at the join', function () {
         createEditor('paragraph', html);
         press(inText('Next', 0), 'Backspace', 2);
         cy.get('[data-cy=editorjs]')
@@ -300,9 +300,12 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectCaretAtMergeGlue('abc');
       });
 
-      it('P1 playground data: Backspace before Next block merges into abc', function () {
+      /**
+       * Playground P1.
+       */
+      it('Backspace at the start of the next block should merge its text into the current block', function () {
         /**
-         * Exact playground P1 sandwich labels (Previous block / Next block).
+         * Sandwich labels match the playground Previous / Next wording.
          */
         cy.createEditor({
           data: {
@@ -355,7 +358,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectNative();
       });
 
-      it('Backspace from Next fills the empty line with caret before Next', function () {
+      it('Backspace at the start of the next block should fill the trailing empty line of the current block', function () {
         createEditor('paragraph', html);
         press(inText('Next', 0), 'Backspace', 2);
         cy.get('[data-cy=editorjs]')
@@ -485,7 +488,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectHandledByEditor();
       });
 
-      it('Backspace from Next keeps one empty line (<br>Next)', function () {
+      it('Backspace at the start of the next block should leave one empty line when the previous block had two', function () {
         /**
          * Multi-line empty previous must merge (not delete-as-empty). Paragraph
          * merge strips one terminator <br> and keeps the other → <br>Next.
@@ -643,7 +646,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectHandledByEditor();
       });
 
-      it('Backspace from Next merges into last line', function () {
+      it('Backspace at the start of the next block should merge into the last visual line of the current block', function () {
         /**
          * Paragraph (pinned github tip) appends into the deepest last line div.
          */
@@ -686,7 +689,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectHandledByEditor();
       });
 
-      it('Backspace from Next merges into last line', function () {
+      it('Backspace at the start of the next block should merge into the last visual line of the current block', function () {
         createEditor('paragraph', html);
         press(inText('Next', 0), 'Backspace', 2);
         cy.get('[data-cy=editorjs]')
@@ -726,7 +729,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectHandledByEditor();
       });
 
-      it('Backspace from Next merges into deepest last line', function () {
+      it('Backspace at the start of the next block should merge into the deepest last visual line of the current block', function () {
         createEditor('paragraph', html);
         press(inText('Next', 0), 'Backspace', 2);
         cy.get('[data-cy=editorjs]')
@@ -766,7 +769,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectNative();
       });
 
-      it('Backspace from Next merges into last line', function () {
+      it('Backspace at the start of the next block should merge into the last visual line of the current block', function () {
         createEditor('paragraph', html);
         press(inText('Next', 0), 'Backspace', 2);
         cy.get('[data-cy=editorjs]')
@@ -812,10 +815,12 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectHandledByEditor();
       });
 
-      it('P13: Delete on last empty line merges Next block correctly', function () {
+      /**
+       * Playground P13.
+       */
+      it('Delete on the last empty line of the current block should merge the next block into that empty line', function () {
         /**
-         * Delete from last empty line should merge Next into that trailing empty line
-         * (paragraph tip appends into the deepest last visually-empty line).
+         * Paragraph tip appends into the deepest last visually-empty line.
          */
         createEditor('paragraph', html);
 
@@ -838,7 +843,10 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           });
       });
 
-      it('P13: currentInput updated on click (root cause test)', function () {
+      /**
+       * Playground P13 (currentInput / click).
+       */
+      it('Clicking the last empty line should make Delete at that line merge the next block', function () {
         /**
          * Root cause test: with findAllInputs returning only real inputs, clicking anywhere
          * in the multi-line paragraph should work correctly - currentInput will be the
@@ -855,7 +863,10 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           .should('have.length', 2);
       });
 
-      it('P13: Backspace from Next block merges correctly', function () {
+      /**
+       * Playground P13.
+       */
+      it('Backspace at the start of the next block should merge into the last empty line of the current block', function () {
         /**
          * Bug 2: Backspace from Next block should merge into the trailing empty line
          * (@editorjs/paragraph 2.11.10-rc.2). Caret must land at the glue before "Next".
@@ -899,7 +910,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectNative();
       });
 
-      it('Backspace from Next merges into last line', function () {
+      it('Backspace at the start of the next block should merge into the last visual line of the current block', function () {
         createEditor('paragraph', html);
         press(inText('Next', 0), 'Backspace', 2);
         cy.get('[data-cy=editorjs]')
@@ -918,40 +929,40 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
     });
 
-    describe('Trailing empty line: Backspace from Next fills deepest empty line', function () {
+    describe('Backspace at the start of the next block fills the deepest trailing empty line', function () {
       /**
        * Paragraph tip clears the deepest last visually-empty line and appends into it.
        */
       const cases: Array<{ title: string; html: string; expected: string }> = [
         {
-          title: 'flat trailing empty',
+          title: 'should fill a flat trailing empty line',
           html: '<div>abc</div><div><br></div>',
           expected: '<div>abc</div><div>Next</div>',
         },
         {
-          title: 'bare first line + trailing empty',
+          title: 'should fill a trailing empty line after a bare first line',
           html: 'abc<div><br></div>',
           expected: 'abc<div>Next</div>',
         },
         {
-          title: 'nested wrapper + trailing empty',
+          title: 'should fill a trailing empty line inside a nested wrapper',
           html: '<div><div>abc</div><div><br></div></div>',
           expected: '<div><div>abc</div><div>Next</div></div>',
         },
         {
-          title: 'whitespace text node before trailing empty',
+          title: 'should fill a trailing empty line after a whitespace text node',
           html: '<div>abc</div>\n<div><br></div>',
           expected: '<div>abc</div>\n<div>Next</div>',
         },
         {
-          title: 'two trailing empty lines — only the last is filled',
+          title: 'should fill only the last of two trailing empty lines',
           html: '<div>abc</div><div><br></div><div><br></div>',
           expected: '<div>abc</div><div><br></div><div>Next</div>',
         },
       ];
 
       cases.forEach(({ title, html, expected }) => {
-        it(`Backspace from Next: ${title}`, function () {
+        it(`Backspace at the start of the next block: ${title}`, function () {
           createEditor('paragraph', html);
           press(inText('Next', 0), 'Backspace', 2);
           cy.get('[data-cy=editorjs]')
@@ -969,7 +980,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
     });
 
-    describe('Merge: Delete at end of first block (first visual line only)', function () {
+    describe('Delete at the end of the current block merges only the first visual line of the next block', function () {
       /**
        * Delete at END of the first block merges ONLY the first visual line of the next
        * block; remaining lines stay in block 2. Single-line next still whole-merges.
@@ -986,7 +997,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         sameLine: boolean;
       }> = [
         {
-          title: 'leading br — empty first line only',
+          title: 'should pull only a leading empty line from the next block',
           first: 'xyz',
           second: '<br>abc',
           expectedFirst: 'xyz',
@@ -996,7 +1007,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           sameLine: false,
         },
         {
-          title: 'double leading br — one empty line consumed',
+          title: 'should consume one empty line when the next block starts with two',
           first: 'xyz',
           second: '<br><br>abc',
           expectedFirst: 'xyz',
@@ -1006,7 +1017,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           sameLine: false,
         },
         {
-          title: 'soft break abc<br>def — no leftover empty line',
+          title: 'should append the first soft-break line and leave the rest in the next block',
           first: 'xyz',
           second: 'abc<br>def',
           expectedFirst: 'xyzabc',
@@ -1016,7 +1027,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           sameLine: true,
         },
         {
-          title: 'formatted soft break abc<br><b>de</b>f — no leftover empty line',
+          title: 'should append the first soft-break line with inline markup and leave the rest',
           first: 'xyz',
           second: 'abc<br><b>de</b>f',
           expectedFirst: 'xyzabc',
@@ -1026,7 +1037,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           sameLine: true,
         },
         {
-          title: 'empty div line then abc — empty line only',
+          title: 'should pull only a leading empty div line from the next block',
           first: 'xyz',
           second: '<div><br></div><div>abc</div>',
           expectedFirst: 'xyz',
@@ -1036,7 +1047,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           sameLine: false,
         },
         {
-          title: 'flat div lines — abc merges, def stays',
+          title: 'should append the first div line and keep later div lines in the next block',
           first: 'xyz',
           second: '<div>abc</div><div>def</div>',
           expectedFirst: 'xyzabc',
@@ -1046,7 +1057,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           sameLine: true,
         },
         {
-          title: 'div first + flat div lines',
+          title: 'should append the first div line into a div-line current block',
           first: '<div>xyz</div>',
           second: '<div>abc</div><div>def</div>',
           expectedFirst: '<div>xyzabc</div>',
@@ -1056,7 +1067,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           sameLine: true,
         },
         {
-          title: 'whitespace node between next div lines',
+          title: 'should ignore whitespace between the next block\'s div lines',
           first: 'xyz',
           second: '<div>abc</div>\n<div>def</div>',
           expectedFirst: 'xyzabc',
@@ -1066,7 +1077,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           sameLine: true,
         },
         {
-          title: 'nested wrapper next',
+          title: 'should append the first nested line and leave the remaining nested lines',
           first: 'xyz',
           second: '<div><div>abc</div><div>def</div></div>',
           expectedFirst: 'xyzabc',
@@ -1076,7 +1087,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           sameLine: true,
         },
         {
-          title: 'soft break inside one div — a merges, b stays',
+          title: 'should cut before a soft-break terminator inside a shared div',
           first: 'xyz',
           second: '<div>a<br>b</div>',
           expectedFirst: 'xyza',
@@ -1086,7 +1097,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           sameLine: true,
         },
         {
-          title: 'soft break inside first div then another div',
+          title: 'should cut the first soft-break line inside a div before a following div',
           first: 'xyz',
           second: '<div>a<br>b</div><div>c</div>',
           expectedFirst: 'xyza',
@@ -1096,7 +1107,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           sameLine: true,
         },
         {
-          title: 'terminator br nested in inline tag',
+          title: 'should drop a soft-break terminator nested inside an inline tag',
           first: 'xyz',
           second: '<b>ab<br>c</b>d',
           expectedFirst: 'xyzab',
@@ -1108,7 +1119,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       ];
 
       cases.forEach(({ title, first, second, expectedFirst, expectedSecond, before, after, sameLine }) => {
-        it(`Delete at end: ${title}`, function () {
+        it(`Delete at the end of the current block: ${title}`, function () {
           createTwoBlockEditor(first, second);
           press(inText(before, 'end'), 'Delete', 0);
 
@@ -1161,7 +1172,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         });
       });
 
-      it('Delete at end: single-line next still whole-merges', function () {
+      it('Delete at the end of the current block should fully merge a single-line next block', function () {
         createTwoBlockEditor('xyz', 'abc');
         press(inText('xyz', 'end'), 'Delete', 0);
         cy.get('[data-cy=editorjs]')
@@ -1175,7 +1186,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectCaretAtMergeGlue('xyz', 'abc', 0);
       });
 
-      it('Backspace from div-line next: paragraph save normalizes to br lines', function () {
+      it('Backspace at the start of a next block with div lines should merge the whole next block into the current block', function () {
         /**
          * Whole-block Backspace merge still uses block.data → paragraph.save(), which
          * normalizeDivLines to abc<br>def so sanitize keeps the soft break.
@@ -1193,7 +1204,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         expectCaretAtMergeGlue('xyz', 'abc', 0);
       });
 
-      it('Delete at end: trailing empty first + leading empty next (first line only)', function () {
+      it('Delete at the end of a trailing empty line should pull only the leading empty line from the next block', function () {
         /**
          * End of the block is the trailing empty line. Next's first line is empty —
          * only that empty line is consumed (br-only fragment is empty for merge data);
@@ -1976,8 +1987,11 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
     });
 
-    describe('Q3: multi-field empty — Delete checks next firstInput', function () {
-      it('Delete at end does not drop a multi-input block whose first field is <br><br>', function () {
+    /**
+     * Playground Q3.
+     */
+    describe('Delete into an empty multi-input next block with several empty lines in the first input', function () {
+      it('Delete at the end of the current block should not remove a next block whose first input has several empty lines', function () {
         cy.createEditor({
           tools: {
             severalInputs: MergeableToolWithSeveralInputs,
@@ -2035,8 +2049,11 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
     });
 
-    describe('Q2: Backspace at caption start goes to end of last text line', function () {
-      it('caret lands after Second line, not First line', function () {
+    /**
+     * Playground Q2.
+     */
+    describe('Backspace at the start of a caption input in a multi-input block', function () {
+      it('Backspace at the start of the caption should move the caret to the end of the last line of the previous input', function () {
         cy.createEditor({
           tools: {
             severalInputs: ToolWithSeveralInputs,
@@ -2096,7 +2113,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
     });
 
-    describe('Quote-like Backspace/Delete asymmetry via conversionConfig', function () {
+    describe('Backspace/Delete asymmetry when the quote-like block has no merge()', function () {
       /**
        * For now we allow Delete in the previous block to merge a non-mergeable next block
        * (no merge()) through conversionConfig, because that is the more expected behaviour
@@ -2104,7 +2121,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
        * Delete could skip the merge when the next block has no merge() and just move the
        * caret, mirroring Backspace.
        */
-      it('Backspace at start of paragraph after quote-like only moves the caret', function () {
+      it('Backspace at the start of the next block should only move the caret when the previous block is not mergeable', function () {
         cy.createEditor({
           tools: {
             severalInputs: ToolWithSeveralInputs,
@@ -2145,7 +2162,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           });
       });
 
-      it('Delete at end of paragraph before quote-like merges via conversionConfig', function () {
+      it('Delete at the end of the current block should merge a non-mergeable next block through conversionConfig', function () {
         cy.createEditor({
           tools: {
             severalInputs: ToolWithSeveralInputs,
