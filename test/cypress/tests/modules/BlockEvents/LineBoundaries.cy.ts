@@ -47,18 +47,40 @@ function requireSelection(docOrWin: Document | Window): Selection {
 }
 
 /**
- * Point at the passed offset inside the passed text node, found by its text
- * @param text - text of the node
- * @param offset - offset inside the node, 'end' for its length
+ * Point at the passed offset inside a text node that equals or contains `text`.
+ * Exact node text wins; otherwise the first substring match is used (for nodes like " abc").
+ * @param text - exact text, or a substring of the text node
+ * @param offset - offset inside `text` ('end' for its length); added to the substring start when matched
  */
 function inText(text: string, offset: number | 'end'): CaretPoint {
   return (contenteditable) => {
     const walker = contenteditable.ownerDocument.createTreeWalker(contenteditable, NodeFilter.SHOW_TEXT);
+    let substringMatch: [Node, number] | null = null;
 
     while (walker.nextNode()) {
-      if (walker.currentNode.textContent === text) {
+      const content = walker.currentNode.textContent ?? '';
+
+      if (content === text) {
         return [walker.currentNode, offset === 'end' ? text.length : offset];
       }
+
+      /**
+       * Adjacent spaces often live in the same text node (" abc", "abc ", "abc  def").
+       * Prefer an exact node match above; otherwise place relative to the substring.
+       */
+      if (substringMatch === null) {
+        const index = content.indexOf(text);
+
+        if (index !== -1) {
+          const localOffset = offset === 'end' ? text.length : offset;
+
+          substringMatch = [walker.currentNode, index + localOffset];
+        }
+      }
+    }
+
+    if (substringMatch !== null) {
+      return substringMatch;
     }
 
     throw new Error(`No text node "${text}"`);
@@ -932,7 +954,10 @@ describe('Caret at the boundaries of an input with line breaks', function () {
             expectedSecond: '<b>c</b>d',
             before: 'xyz',
             after: 'ab',
-            sameLine: true,
+            /**
+             * Merged "ab" sits in a nested <b> text node, not in the same node as "xyz".
+             */
+            sameLine: false,
           },
         ];
 
