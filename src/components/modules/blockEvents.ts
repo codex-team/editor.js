@@ -9,7 +9,11 @@ import Flipper from '../flipper';
 import type Block from '../block';
 import { areBlocksMergeable } from '../utils/blocks';
 import * as caretUtils from '../utils/caret';
-import { getMergeGlueOffset, getVisualLines } from '../utils/caret-dom-helpers';
+import {
+  getMergeGlueOffset,
+  getVisualLines,
+  normalizeTrailingEmptyLineAfterSoftBreak
+} from '../utils/caret-dom-helpers';
 
 /**
  *
@@ -552,8 +556,16 @@ export default class BlockEvents extends Module {
      * prevLast, before nextFirst) — whether that boundary is a soft `<br>`, a div-line
      * edge, or adjacent text in one line. Plain getContentLength cannot disambiguate
      * those cases (`xyz` + leading `<br>` next both have textOffset 3).
+     *
+     * Normalize first so a spaced empty last line (`□<br>□`) is measured like `<br><br>`.
      */
-    const glueOffset = getMergeGlueOffset(targetBlock.lastInput);
+    const mergeInput = targetBlock.lastInput;
+
+    if (!$.isNativeInput(mergeInput)) {
+      normalizeTrailingEmptyLineAfterSoftBreak(mergeInput);
+    }
+
+    const glueOffset = getMergeGlueOffset(mergeInput);
 
     const mergePromise = options.firstLineOnly === true
       ? BlockManager.mergeBlocksForwards(targetBlock, blockToMerge)
