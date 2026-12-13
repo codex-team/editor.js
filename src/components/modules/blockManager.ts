@@ -528,8 +528,8 @@ export default class BlockManager extends Module {
     }
 
     /**
-     * Empty last visual line after a soft break may be only spaces (`□<br>□`). Tools
-     * fill empty last lines by stripping a trailing `<br>` — normalize so that works.
+     * Spaced soft-break empty lines (`□<br>□`) must become real `<br>` placeholders so
+     * tools that strip one trailing `<br>` fill the last empty line like `<br><br>`.
      */
     const mergeInput = targetBlock.lastInput;
 
@@ -564,6 +564,14 @@ export default class BlockManager extends Module {
       return this.mergeBlocks(targetBlock, blockToMerge);
     }
 
+    /**
+     * Spaced empty soft-break lines (`□<br>□`) must match `<br><br>` before we count or
+     * extract the first visual line — otherwise Delete only eats an invisible space.
+     */
+    if (!$.isNativeInput(nextInput)) {
+      normalizeTrailingEmptyLineAfterSoftBreak(nextInput as HTMLElement);
+    }
+
     const lines = getVisualLines(nextInput as HTMLElement);
 
     if (lines.length <= 1) {
@@ -596,9 +604,11 @@ export default class BlockManager extends Module {
     await targetBlock.mergeWith(cleanData);
 
     /**
-     * First line was empty / sanitized to nothing and next may now be empty — drop it.
+     * Drop the next block only when the remainder has no nodes left. A leftover sole
+     * `<br>` (after consuming one empty line from `<br><br>` / `□<br>□`) isEmpty but must
+     * stay — that empty line is the remaining content.
      */
-    if (blockToMerge.isEmpty) {
+    if ((nextInput as HTMLElement).childNodes.length === 0) {
       this.removeBlock(blockToMerge);
     }
 

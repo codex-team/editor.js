@@ -860,6 +860,16 @@ describe('Caret at the boundaries of an input with line breaks', function () {
             sameLine: false,
           },
           {
+            title: 'should consume one spaced empty line the same way as a soft-break empty line',
+            first: 'xyz',
+            second: ' <br> ',
+            expectedFirst: 'xyz',
+            expectedSecond: '<br>',
+            before: 'xyz',
+            after: '',
+            sameLine: false,
+          },
+          {
             title: 'should append the first soft-break line and leave the rest in the next block',
             first: 'xyz',
             second: 'abc<br>def',
@@ -1224,7 +1234,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       /**
        * P22: <p>□<br>□</p>
-       * Fill the trailing empty line the same way as Backspace from Next (`□<br>Next`).
+       * Same as `<br><br>`: fill the trailing empty line → `<br>Next`.
        */
       describe('spaces with only a soft break between them', function () {
         const html = ' <br> ';
@@ -1239,8 +1249,30 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           };
 
           press(point, 'Delete');
-          expectBlocks(['Previous', ' <br>Next']);
-          expectCaretAtMergeGlue(' ');
+          expectBlocks(['Previous', '<br>Next']);
+          expectCaretAtMergeGlue('', 'Next');
+        });
+      });
+
+      /**
+       * P22: <p>Previous|</p><p>□<br>□</p>
+       * Delete at the end of Previous consumes one empty line (leaves `<br>`), same as
+       * Delete into `<br><br>`. Must not be a no-op that only deletes invisible spaces.
+       */
+      describe('previous block facing spaced soft-break empty lines', function () {
+        const html = ' <br> ';
+
+        it('should consume one empty line from the next block', function () {
+          createEditor('paragraph', html);
+          press(inText('Previous', 'end'), 'Delete', 0);
+          expectBlocks(['Previous', '<br>', 'Next']);
+          cy.window()
+            .then((win) => {
+              const selection = requireSelection(win);
+
+              expect(selection.anchorNode?.textContent).to.equal('Previous');
+              expect(selection.anchorOffset).to.equal('Previous'.length);
+            });
         });
       });
     });
@@ -2377,7 +2409,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       /**
        * P22: <p>□<br>□</p><p>|Next</p>
-       * Fill the trailing empty line the same way as abc<br><br> — spaces must not keep the empty line.
+       * Same as `<br><br>`: spaces must not keep an extra empty line — result `<br>Next`.
        */
       describe('spaces with br only (empty last line after soft break)', function () {
         const html = ' <br> ';
@@ -2385,7 +2417,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         it('should fill the trailing empty line of the current block', function () {
           createEditor('paragraph', html);
           press(inText('Next', 0), 'Backspace', 2);
-          expectBlocks(['Previous', ' <br>Next']);
+          expectBlocks(['Previous', '<br>Next']);
           expectCaretAtMergeGlue('', 'Next', 1);
         });
       });

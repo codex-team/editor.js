@@ -416,13 +416,35 @@ export function extractFirstVisualLine(root: HTMLElement): DocumentFragment {
 }
 
 /**
- * Soft-break empty last line that is only collapsed spaces (e.g. `□<br>□`) ends with a
- * whitespace text node after a `<br>`, not with a placeholder `<br>`. Tool merge strips
- * one trailing `<br>` to fill an empty last line — so replace that trailing whitespace
- * with a placeholder `<br>` first. Result for ` <br> ` + Next becomes ` <br>Next`.
- * @param root - contenteditable that will receive a merge
+ * Soft-break empty lines that are only collapsed spaces (e.g. `□<br>□`) use whitespace
+ * text nodes instead of placeholder `<br>`s. Convert them so merge and first-line extract
+ * match the non-spaced equivalents (`<br><br>`):
+ * - leading `□<br>…` (first child is only collapsed spaces) → `<br>…`
+ * - trailing `…<br>□` → `…<br><br>`
+ *
+ * Examples: ` <br> ` becomes `<br><br>`; Backspace from Next then yields `<br>Next`
+ * (same as P5). Delete at the end of the previous block consumes one empty line and
+ * leaves `<br>`.
+ * @param root - contenteditable about to merge or lose its first visual line
  */
 export function normalizeTrailingEmptyLineAfterSoftBreak(root: HTMLElement): void {
+  const first = root.firstChild;
+
+  /**
+   * Leading `□<br>…`: the space is a collapsed empty first line, not real content.
+   */
+  if (first !== null &&
+    first.nodeType === Node.TEXT_NODE &&
+    isCollapsedWhitespaces(first.textContent ?? '')) {
+    const next = first.nextSibling;
+
+    if (next !== null &&
+      next.nodeType === Node.ELEMENT_NODE &&
+      (next as HTMLElement).tagName === 'BR') {
+      root.removeChild(first);
+    }
+  }
+
   const last = root.lastChild;
 
   if (last === null || last.nodeType !== Node.TEXT_NODE) {
@@ -441,6 +463,9 @@ export function normalizeTrailingEmptyLineAfterSoftBreak(root: HTMLElement): voi
     return;
   }
 
+  /**
+   * Trailing `…<br>□`: tool merge strips one trailing `<br>` to fill an empty last line.
+   */
   root.removeChild(last);
   root.appendChild(root.ownerDocument.createElement('br'));
 }
