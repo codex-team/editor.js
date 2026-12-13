@@ -10,7 +10,7 @@ import {
  */
 
 describe('getMergeGlueOffset', function () {
-  it('should count visible text plus one per visual line break before the last line when measuring the merge glue offset', function () {
+  it('should count visible text plus one per visual line break before the last line', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<br><br>';
@@ -79,7 +79,7 @@ describe('getNodeByOffset', function () {
 });
 
 describe('extractVisualLinesPrefix', function () {
-  it('should take the first div visual line and leave later lines in the root when extracting one visual line', function () {
+  it('should take the first div visual line and leave later lines in the root', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<div>abc</div><div>def</div>';
@@ -107,7 +107,7 @@ describe('extractVisualLinesPrefix', function () {
     expect(root.innerHTML).to.equal('<div>def</div>');
   });
 
-  it('should remove only a leading empty line and leave the following text when extracting one visual line', function () {
+  it('should remove only a leading empty line and leave the following text', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<br>abc';
@@ -121,7 +121,7 @@ describe('extractVisualLinesPrefix', function () {
     expect(root.innerHTML).to.equal('abc');
   });
 
-  it('should omit the soft-break terminator from the extracted first line when cutting at a soft break', function () {
+  it('should omit the soft-break terminator from the extracted first line', function () {
     const root = document.createElement('div');
 
     root.innerHTML = 'abc<br>def';
@@ -163,7 +163,7 @@ describe('extractVisualLinesPrefix', function () {
     expect(root.innerHTML).to.equal('<div>b</div>');
   });
 
-  it('should take the first soft-break line inside a div and leave later lines when extracting one visual line', function () {
+  it('should take the first soft-break line inside a div and leave later lines', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<div>a<br>b</div><div>c</div>';
@@ -177,7 +177,7 @@ describe('extractVisualLinesPrefix', function () {
     expect(root.innerHTML).to.equal('<div>b</div><div>c</div>');
   });
 
-  it('should drop a soft-break terminator nested inside an inline tag when extracting the first visual line', function () {
+  it('should drop a soft-break terminator nested inside an inline tag', function () {
     const root = document.createElement('div');
 
     root.innerHTML = '<b>ab<br>c</b>d';
