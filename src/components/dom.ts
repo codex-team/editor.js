@@ -655,30 +655,25 @@ export default class Dom {
 }
 
 /**
- * True when text is only layout whitespace that the editor treats as invisible for caret
- * boundaries: tabs and newlines (e.g. `"\n"` between div lines).
+ * Determine whether a passed text content is a collapsed whitespace.
  *
- * Regular spaces (` `) are visible to the user — Backspace/Delete next to a space must
- * delete that space, not merge or leave the block. Use {@link isWhitespaceOnly} when you
- * need to match spaces as well (soft-break empty lines like `□<br>□`).
+ * In HTML, whitespaces at the start and end of elements and outside elements are ignored.
+ * There are two types of whitespaces in HTML:
+ * - Visible (&nbsp;)
+ * - Invisible (regular trailing spaces, tabs, etc)
+ * @see https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Whitespace
+ * @see https://www.w3.org/TR/css-text-3/#white-space-processing
  * @param textContent — any string, for ex a textContent of a node
- * @returns True if the string has no non-tab/newline characters
+ * @returns True if passed text content is whitespace which is collapsed (invisible) in browser
  */
 export function isCollapsedWhitespaces(textContent: string): boolean {
   /**
-   * "\t" TAB \u0009
-   * "\n" LF  \u000A
-   * "\r" CR  \u000D
+   *  Throughout, whitespace is defined as one of the characters
+   *  "\t" TAB \u0009
+   *  "\n" LF  \u000A
+   *  "\r" CR  \u000D
+   *  " "  SPC \u0020
    */
-  return !/[^\t\n\r]/.test(textContent);
-}
-
-/**
- * True when text is only HTML whitespace including regular spaces (` `, tabs, newlines).
- * Used for soft-break empty lines authored as `□<br>□`, not for caret boundary checks.
- * @param textContent — any string, for ex a textContent of a node
- */
-export function isWhitespaceOnly(textContent: string): boolean {
   return !/[^\t\n\r ]/.test(textContent);
 }
 

@@ -216,8 +216,11 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
   const textContent = tempDiv.textContent || '';
 
   /**
-   * Only tabs/newlines are invisible for caret boundaries. Regular spaces are visible
-   * content: Backspace/Delete next to a space delete the space first.
+   * In HTML there are two types of whitespaces:
+   * - visible (&nbsp;)
+   * - invisible (trailing spaces, tabs, etc.)
+   *
+   * If text contains only invisible whitespaces, it is considered to be empty
    */
   return isCollapsedWhitespaces(textContent);
 }
@@ -231,8 +234,8 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
  *  Contenteditable:
  *   - caret at the first text node and offset is 0 — caret is at the start
  *   - caret not at the first text node — we need to check left siblings for emptiness
- *   - caret offset > 0, but all left part is visible (spaces, nbsp) — caret is not at the start
- *   - caret offset > 0, but all left part is only tabs/newlines — caret is at the start
+ *   - caret offset > 0, but all left part is visible (nbsp) — caret is not at the start
+ *   - caret offset > 0, but all left part is invisible (whitespaces) — caret is at the start
  *
  * @param input - input where caret should be checked
  */
@@ -283,8 +286,8 @@ export function isCaretAtStartOfInput(input: HTMLElement): boolean {
  * Contenteditable:
  * - caret at the last text node and offset is equal to text length — caret is at the end
  * - caret not at the last text node — we need to check right siblings for emptiness
- * - caret offset < text length, but all right part is visible (spaces, nbsp) — not at the end
- * - caret offset < text length, but all right part is only tabs/newlines — caret is at the end
+ * - caret offset < text length, but all right part is visible (nbsp) — caret is at the end
+ * - caret offset < text length, but all right part is invisible (whitespaces) — caret is at the end
  *
  * @param input - input where caret should be checked
  */
