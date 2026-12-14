@@ -1,4 +1,4 @@
-import $, { rangeHasRenderedContent } from '../dom';
+import $, { isCollapsedWhitespaces } from '../dom';
 import { isNodeInsideRange } from './range';
 
 /**
@@ -176,6 +176,14 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
     range.setEnd(contenteditable, contenteditable.childNodes.length);
   }
 
+  /**
+   * Clone the range's content and check its text content
+   */
+  const clonedContent = range.cloneContents();
+  const tempDiv = document.createElement('div');
+
+  tempDiv.appendChild(clonedContent);
+
   const lineBreaks = Array.from(contenteditable.querySelectorAll('br'))
     .filter((lineBreak) => isNodeInsideRange(lineBreak, range));
 
@@ -187,9 +195,7 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
   }
 
   /**
-   * Direction "right": the first <br> is ignored when it is only a trailing terminator after
-   * content (e.g. `abc|<br>`). A soft break that still has nodes after it — including a
-   * collapsed space that stands for an empty next line (`□|<br>□` ≈ `<br><br>`) — is content.
+   * Direction "right": the first <br> is ignored if no block element lies between the caret and it
    */
   if (direction === 'right' && lineBreaks.length > 0) {
     const [firstLineBreak, ...nextLineBreaks] = lineBreaks;
@@ -198,7 +204,6 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
     toFirstLineBreak.setEndBefore(firstLineBreak);
 
     const hasBlockBefore = toFirstLineBreak.cloneContents().querySelector($.blockElements.join(',')) !== null;
-    const emptyBeforeBr = !rangeHasRenderedContent(toFirstLineBreak);
 
     /**
      * If there are more <br>s after the first, or a block element before it, there is content to the right
@@ -206,22 +211,15 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
     if (nextLineBreaks.length > 0 || hasBlockBefore) {
       return false;
     }
-
-    /**
-     * Caret on an empty line before a soft break that still has siblings (e.g. `□|<br>□`):
-     * the break starts another visual line — not at the end of the input.
-     */
-    if (emptyBeforeBr && firstLineBreak.nextSibling !== null) {
-      return false;
-    }
   }
 
+  const textContent = tempDiv.textContent || '';
+
   /**
-   * Only characters that actually paint count as content. Collapsed U+0020 (leading /
-   * trailing / next to a soft break under white-space:normal) is treated as absent so the
-   * first Backspace/Delete/Arrow acts at the block boundary; rendered spaces and &nbsp; do not.
+   * Only tabs/newlines are invisible for caret boundaries. Regular spaces are visible
+   * content: Backspace/Delete next to a space delete the space first.
    */
-  return !rangeHasRenderedContent(range);
+  return isCollapsedWhitespaces(textContent);
 }
 
 /**
@@ -233,8 +231,8 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
  *  Contenteditable:
  *   - caret at the first text node and offset is 0 — caret is at the start
  *   - caret not at the first text node — we need to check left siblings for emptiness
- *   - caret offset > 0, but all left part is rendered (text, nbsp, visible spaces) — not at the start
- *   - caret offset > 0, but all left part is only tabs/newlines/collapsed spaces — caret is at the start
+ *   - caret offset > 0, but all left part is visible (spaces, nbsp) — caret is not at the start
+ *   - caret offset > 0, but all left part is only tabs/newlines — caret is at the start
  *
  * @param input - input where caret should be checked
  */
@@ -285,8 +283,8 @@ export function isCaretAtStartOfInput(input: HTMLElement): boolean {
  * Contenteditable:
  * - caret at the last text node and offset is equal to text length — caret is at the end
  * - caret not at the last text node — we need to check right siblings for emptiness
- * - caret offset < text length, but all right part is rendered (text, nbsp, visible spaces) — not at the end
- * - caret offset < text length, but all right part is only tabs/newlines/collapsed spaces — caret is at the end
+ * - caret offset < text length, but all right part is visible (spaces, nbsp) — not at the end
+ * - caret offset < text length, but all right part is only tabs/newlines — caret is at the end
  *
  * @param input - input where caret should be checked
  */
