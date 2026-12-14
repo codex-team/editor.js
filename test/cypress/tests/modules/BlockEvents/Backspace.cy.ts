@@ -1187,12 +1187,12 @@ describe('Backspace keydown', function () {
     });
   });
 
-  describe('Backspace before text after a collapsed leading space', function () {
+  describe('Backspace □|abc', function () {
     /**
      * P15: <p>□|abc</p>
      * Collapsed leading space is absent — first Backspace merges with Previous.
      */
-    it('should merge with the previous block when the caret is before abc in □abc', function () {
+    it('should merge with the previous block when the leading space is collapsed', function () {
       createPlaygroundCase(' abc');
       press(inText('abc', 0), 'Backspace');
       expectBlocks([
@@ -1201,12 +1201,14 @@ describe('Backspace keydown', function () {
       ]);
       expectCaret(0, 'Previousabc', 'Previous'.length);
     });
+  });
 
+  describe('Backspace □|abc□', function () {
     /**
      * P17: <p>□|abc□</p>
      * Collapsed leading space is absent — first Backspace merges with Previous.
      */
-    it('should merge with the previous block when the caret is before abc in □abc□', function () {
+    it('should merge with the previous block when the leading space is collapsed', function () {
       createPlaygroundCase(' abc ');
       press(inFirstChild(1), 'Backspace');
       expectBlocks([
@@ -1217,12 +1219,12 @@ describe('Backspace keydown', function () {
     });
   });
 
-  describe('Backspace in a collapsed-space empty block', function () {
+  describe('Backspace □|<br>□', function () {
     /**
      * P22: <p>□|<br>□</p>
      * Same as P5 first empty line — first Backspace merges with Previous and keeps one empty line.
      */
-    it('should merge on the first press when the caret is on the first empty line of □&lt;br&gt;□', function () {
+    it('should merge with the previous block on the first press', function () {
       createPlaygroundCase(' <br> ');
       press(inFirstChild(0), 'Backspace');
       expectBlocks([

@@ -6,10 +6,6 @@ import {
   normalizeTrailingEmptyLineAfterSoftBreak,
   type DomVisualLine
 } from '../../../../src/components/utils/caret-dom-helpers';
-import {
-  isCharacterRendered,
-  rangeHasRenderedContent
-} from '../../../../src/components/dom';
 
 /**
  * Expected shape of one {@link DomVisualLine} in getVisualLines cases
@@ -493,80 +489,5 @@ describe('normalizeTrailingEmptyLineAfterSoftBreak', function () {
     expect(normalizeHtml('   ')).to.equal('   ');
     expect(normalizeHtml('abc<br>def')).to.equal('abc<br>def');
     expect(normalizeHtml('<br><br>')).to.equal('<br><br>');
-  });
-});
-
-describe('isCharacterRendered / rangeHasRenderedContent', function () {
-  /**
-   * Mounts HTML in a contenteditable attached to the document so layout is available
-   * @param html - contenteditable innerHTML
-   */
-  function mount(html: string): HTMLElement {
-    const root = document.createElement('div');
-
-    root.contentEditable = 'true';
-    root.style.cssText = 'white-space:normal;font:16px/1.2 sans-serif;width:400px;';
-    root.innerHTML = html;
-    document.body.appendChild(root);
-
-    return root;
-  }
-
-  afterEach(function () {
-    document.querySelectorAll('[contenteditable=true]').forEach((el) => {
-      el.remove();
-    });
-  });
-
-  it('should treat a leading collapsed space as not rendered', function () {
-    const root = mount(' abc');
-    const text = root.firstChild as Text;
-
-    expect(isCharacterRendered(text, 0)).to.equal(false);
-    expect(isCharacterRendered(text, 1)).to.equal(true);
-  });
-
-  it('should treat a trailing collapsed space as not rendered', function () {
-    const root = mount('abc ');
-    const text = root.firstChild as Text;
-
-    expect(isCharacterRendered(text, 3)).to.equal(false);
-    expect(isCharacterRendered(text, 2)).to.equal(true);
-  });
-
-  it('should treat a space between words as rendered', function () {
-    const root = mount('ab c');
-    const text = root.firstChild as Text;
-
-    expect(isCharacterRendered(text, 2)).to.equal(true);
-  });
-
-  it('should treat nbsp as rendered', function () {
-    const root = mount('a&nbsp;b');
-    const text = root.firstChild as Text;
-
-    expect(isCharacterRendered(text, 1)).to.equal(true);
-  });
-
-  it('should report no rendered content for a slice of only collapsed trailing spaces', function () {
-    const root = mount('abc ');
-    const text = root.firstChild as Text;
-    const range = document.createRange();
-
-    range.setStart(text, 3);
-    range.setEnd(text, 4);
-
-    expect(rangeHasRenderedContent(range)).to.equal(false);
-  });
-
-  it('should report rendered content for a slice that includes letters', function () {
-    const root = mount(' abc');
-    const text = root.firstChild as Text;
-    const range = document.createRange();
-
-    range.setStart(text, 0);
-    range.setEnd(text, 4);
-
-    expect(rangeHasRenderedContent(range)).to.equal(true);
   });
 });

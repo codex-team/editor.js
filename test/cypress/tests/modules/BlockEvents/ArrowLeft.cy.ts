@@ -282,12 +282,12 @@ describe('Arrow Left', function () {
       });
   });
 
-  describe('ArrowLeft before text after a collapsed leading space', function () {
+  describe('ArrowLeft □|abc', function () {
     /**
      * P15: <p>□|abc</p>
      * Collapsed leading space is absent — first ArrowLeft leaves to Previous.
      */
-    it('should move to the previous block when the caret is before abc in □abc', function () {
+    it('should move to the previous block when the leading space is collapsed', function () {
       createPlaygroundCase(' abc');
       press(inText('abc', 0), 'ArrowLeft');
       expectBlocks([
@@ -297,12 +297,14 @@ describe('Arrow Left', function () {
       ]);
       expectCaret(0, 'Previous', 'Previous'.length);
     });
+  });
 
+  describe('ArrowLeft □|abc□', function () {
     /**
      * P17: <p>□|abc□</p>
      * Collapsed leading space is absent — first ArrowLeft leaves to Previous.
      */
-    it('should move to the previous block when the caret is before abc in □abc□', function () {
+    it('should move to the previous block when the leading space is collapsed', function () {
       createPlaygroundCase(' abc ');
       press(inFirstChild(1), 'ArrowLeft');
       expectBlocks([
@@ -314,12 +316,12 @@ describe('Arrow Left', function () {
     });
   });
 
-  describe('ArrowLeft in a collapsed-space empty block', function () {
+  describe('ArrowLeft □|<br>□', function () {
     /**
      * P22: <p>□|<br>□</p>
      * First empty line — first ArrowLeft leaves to Previous.
      */
-    it('should move to the previous block when the caret is on the first empty line of □&lt;br&gt;□', function () {
+    it('should move to the previous block on the first press', function () {
       createPlaygroundCase(' <br> ');
       press(inFirstChild(0), 'ArrowLeft');
       expectBlocks([

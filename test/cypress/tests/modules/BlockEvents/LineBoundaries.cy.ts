@@ -2897,16 +2897,29 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P22: <p> <br> </p>
-       * Keep the native behaviour (move down within the block).
+       * P22: <p>□|<br>□</p>
+       * Collapsed spaces make both sides empty after the trailing soft-break rule, so the
+       * caret is at the end of the input — ArrowDown leaves to Next on the first press.
        */
       describe('spaces with only a soft break between them', function () {
         const html = ' <br> ';
 
-        it('should keep the native behaviour (move down within the block)', function () {
+        it('should move to the next block when collapsed spaces surround the soft break', function () {
           createEditor('paragraph', html);
           press(inFirstChild(1), 'ArrowDown');
-          expectNative();
+          expectCaretInBlock(2);
+          expectBlocks([
+            'Previous',
+            ' <br> ',
+            'Next',
+          ]);
+          cy.window()
+            .then((win) => {
+              const selection = requireSelection(win);
+
+              expect(selection.anchorNode?.textContent).to.equal('Next');
+              expect(selection.anchorOffset).to.equal(0);
+            });
         });
       });
 

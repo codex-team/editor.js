@@ -293,12 +293,12 @@ describe('Arrow Right', function () {
       });
   });
 
-  describe('ArrowRight after text before a collapsed trailing space', function () {
+  describe('ArrowRight abc|□', function () {
     /**
      * P16: <p>abc|□</p>
      * Collapsed trailing space is absent — first ArrowRight leaves to Next.
      */
-    it('should move to the next block when the caret is after abc in abc□', function () {
+    it('should move to the next block when the trailing space is collapsed', function () {
       createPlaygroundCase('abc ');
       press(inText('abc', 'end'), 'ArrowRight');
       expectBlocks([
@@ -308,12 +308,14 @@ describe('Arrow Right', function () {
       ]);
       expectCaret(2, 'Next', 0);
     });
+  });
 
+  describe('ArrowRight □abc|□', function () {
     /**
      * P17: <p>□abc|□</p>
      * Collapsed trailing space is absent — first ArrowRight leaves to Next.
      */
-    it('should move to the next block when the caret is after abc in □abc□', function () {
+    it('should move to the next block when the trailing space is collapsed', function () {
       createPlaygroundCase(' abc ');
       press(inText('abc', 'end'), 'ArrowRight');
       expectBlocks([
@@ -325,12 +327,12 @@ describe('Arrow Right', function () {
     });
   });
 
-  describe('ArrowRight in a collapsed-space empty block', function () {
+  describe('ArrowRight □|□□', function () {
     /**
      * P21: <p>□|□□</p>
      * Space-only content is collapsed — first ArrowRight leaves to Next.
      */
-    it('should move to the next block when the caret is inside □□□', function () {
+    it('should move to the next block when the content is only collapsed spaces', function () {
       createPlaygroundCase('   ');
       press(inFirstChild(1), 'ArrowRight');
       expectBlocks([
@@ -340,12 +342,14 @@ describe('Arrow Right', function () {
       ]);
       expectCaret(2, 'Next', 0);
     });
+  });
 
+  describe('ArrowRight □<br>□|', function () {
     /**
      * P22: <p>□<br>□|</p>
      * Last empty line — first ArrowRight leaves to Next.
      */
-    it('should move to the next block when the caret is on the last empty line of □&lt;br&gt;□', function () {
+    it('should move to the next block on the first press', function () {
       createPlaygroundCase(' <br> ');
       press((el) => {
         const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);

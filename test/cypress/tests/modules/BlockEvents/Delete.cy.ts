@@ -665,12 +665,12 @@ describe('Delete keydown', function () {
     });
   });
 
-  describe('Delete after text before a collapsed trailing space', function () {
+  describe('Delete abc|□', function () {
     /**
      * P16: <p>abc|□</p>
      * Collapsed trailing space is absent — first Delete merges with Next.
      */
-    it('should merge with the next block when the caret is after abc in abc□', function () {
+    it('should merge with the next block when the trailing space is collapsed', function () {
       createPlaygroundCase('abc ');
       press(inText('abc', 'end'), 'Delete');
       expectBlocks([
@@ -679,12 +679,14 @@ describe('Delete keydown', function () {
       ]);
       expectCaret(1, 'abc Next', 'abc '.length);
     });
+  });
 
+  describe('Delete □abc|□', function () {
     /**
      * P17: <p>□abc|□</p>
      * Collapsed trailing space is absent — first Delete merges with Next.
      */
-    it('should merge with the next block when the caret is after abc in □abc□', function () {
+    it('should merge with the next block when the trailing space is collapsed', function () {
       createPlaygroundCase(' abc ');
       press(inText('abc', 'end'), 'Delete');
       expectBlocks([
@@ -695,12 +697,12 @@ describe('Delete keydown', function () {
     });
   });
 
-  describe('Delete in a collapsed-space empty block', function () {
+  describe('Delete □|□□', function () {
     /**
      * P21: <p>□|□□</p>
      * Space-only content is collapsed — first Delete merges with Next.
      */
-    it('should merge with the next block when the caret is inside □□□', function () {
+    it('should merge with the next block when the content is only collapsed spaces', function () {
       createPlaygroundCase('   ');
       press(inFirstChild(1), 'Delete');
       expectBlocks([
@@ -709,12 +711,14 @@ describe('Delete keydown', function () {
       ]);
       expectCaret(1, '   Next', 3);
     });
+  });
 
+  describe('Delete □<br>□|', function () {
     /**
      * P22: <p>□<br>□|</p>
      * Same as P5 last empty line — first Delete fills the empty last line with Next.
      */
-    it('should fill the trailing empty line on the first press in □&lt;br&gt;□', function () {
+    it('should fill the trailing empty line on the first press', function () {
       createPlaygroundCase(' <br> ');
       press((el) => {
         const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
