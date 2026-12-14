@@ -655,12 +655,10 @@ export default class Dom {
 }
 
 /**
- * True when text is only layout whitespace that the editor treats as invisible for caret
- * boundaries: tabs and newlines (e.g. `"\n"` between div lines).
- *
- * Regular spaces (` `) are visible to the user — Backspace/Delete next to a space must
- * delete that space, not merge or leave the block. Use {@link isWhitespaceOnly} when you
- * need to match spaces as well (soft-break empty lines like `□<br>□`).
+ * True when text is only layout whitespace that never paints on its own: tabs and
+ * newlines (e.g. `"\n"` between div lines). Regular spaces are not included — use
+ * {@link isCharacterRendered} / {@link rangeHasRenderedContent} for caret boundaries,
+ * and {@link isWhitespaceOnly} for soft-break empty lines like `□<br>□`.
  * @param textContent — any string, for ex a textContent of a node
  * @returns True if the string has no non-tab/newline characters
  */
@@ -680,6 +678,121 @@ export function isCollapsedWhitespaces(textContent: string): boolean {
  */
 export function isWhitespaceOnly(textContent: string): boolean {
   return !/[^\t\n\r ]/.test(textContent);
+}
+
+/**
+ * True when the character at `offset` in a text node paints with non-zero width.
+ *
+ * Under CSS `white-space: normal`, a leading/trailing U+0020 (or a space next to a
+ * soft break) is collapsed and has no client rects — it must not count as caret-boundary
+ * content. A space between words, or `&nbsp;` (`\u00A0`), is rendered and does.
+ * @param textNode — text node that owns the character
+ * @param offset — 0-based index into `textNode.data`
+ */
+export function isCharacterRendered(textNode: Text, offset: number): boolean {
+  const text = textNode.data;
+
+  if (offset < 0 || offset >= text.length) {
+    return false;
+  }
+
+  const ch = text.charAt(offset);
+
+  /**
+   * NBSP always counts as visible content for caret boundaries
+   */
+  if (ch === '\u00A0') {
+    return true;
+  }
+
+  /**
+   * Tabs and newlines are layout-only
+   */
+  if (ch === '\t' || ch === '\n' || ch === '\r') {
+    return false;
+  }
+
+  /**
+   * Non-space characters are content
+   */
+  if (ch !== ' ') {
+    return true;
+  }
+
+  const doc = textNode.ownerDocument;
+  const range = doc.createRange();
+
+  range.setStart(textNode, offset);
+  range.setEnd(textNode, offset + 1);
+
+  const rects = range.getClientRects();
+
+  for (let i = 0; i < rects.length; i++) {
+    if (rects[i].width > 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * True when any text character inside `range` is rendered content for caret boundaries
+ * (letters, `&nbsp;`, or a regular space that takes width). Collapsed U+0020, tabs, and
+ * newlines do not count.
+ * @param range — live DOM range (layout must be available)
+ */
+export function rangeHasRenderedContent(range: Range): boolean {
+  const ancestor = range.commonAncestorContainer;
+  const root = ancestor.nodeType === Node.ELEMENT_NODE
+    ? ancestor
+    : ancestor.parentNode;
+
+  if (root === null) {
+    return false;
+  }
+
+  const doc = root.ownerDocument;
+
+  if (doc === null) {
+    return false;
+  }
+
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node: Node | null = walker.nextNode();
+
+  while (node !== null) {
+    const textNode = node as Text;
+    const text = textNode.data;
+    const entirelyBefore = range.comparePoint(textNode, text.length) < 0;
+    const entirelyAfter = range.comparePoint(textNode, 0) > 0;
+
+    if (entirelyBefore || entirelyAfter) {
+      node = walker.nextNode();
+      continue;
+    }
+
+    let from = 0;
+    let to = text.length;
+
+    if (textNode === range.startContainer) {
+      from = range.startOffset;
+    }
+
+    if (textNode === range.endContainer) {
+      to = range.endOffset;
+    }
+
+    for (let i = from; i < to; i++) {
+      if (isCharacterRendered(textNode, i)) {
+        return true;
+      }
+    }
+
+    node = walker.nextNode();
+  }
+
+  return false;
 }
 
 /**
