@@ -2,6 +2,14 @@ import type EditorJS from '../../../../../types/index';
 import { createEditorWithTextBlocks } from '../../../support/utils/createEditorWithTextBlocks';
 import ToolWithLineBreaks from '../../../fixtures/tools/ToolWithLineBreaks';
 import ToolMock from '../../../fixtures/tools/ToolMock';
+import {
+  createPlaygroundCase,
+  expectBlocks,
+  expectCaret,
+  inFirstChild,
+  inText,
+  press
+} from '../../../support/utils/playgroundWhitespacePress';
 
 describe('Delete keydown', function () {
   describe('ending whitespaces handling', function () {
@@ -22,7 +30,7 @@ describe('Delete keydown', function () {
 
         .should('have.text', '12');
     });
-    it('"| " — should not treat a trailing regular space as a block boundary (no merge)', function () {
+    it('"| " — should ignore a collapsed trailing space and merge with next', function () {
       createEditorWithTextBlocks([
         '1 ',
         '2',
@@ -36,17 +44,14 @@ describe('Delete keydown', function () {
         .type('{rightArrow}') // set caret after "1";
         .type('{del}');
 
-      /**
-       * Regular U+0020 is content for caret boundaries, so Delete must not merge.
-       * Cypress `.type()` cannot delete that collapsible space in contenteditable; LineBoundaries
-       * covers native Delete next to spaces via programmatic caret + keydown.
-       */
       cy.get('[data-cy=editorjs]')
         .find('div.ce-block')
-        .should('have.length', 2)
+        .should('have.length', 1)
         .first()
-        .invoke('text')
-        .should('match', /^1\s*$/);
+        .find('[contenteditable=true]')
+        .should(($el) => {
+          expect($el[0].innerHTML.replace(/ data-empty="(true|false)"/g, '')).to.equal('1 2');
+        });
     });
     it('|<b></b> — should ignore empty tags after caret and handle it like regular delete case (merge)', function () {
       createEditorWithTextBlocks([
@@ -657,6 +662,70 @@ describe('Delete keydown', function () {
         .find('.ce-paragraph')
         .should('have.length', 1)
         .should('have.text', 'The only block. Not empty');
+    });
+  });
+
+  describe('Delete after text before a collapsed trailing space', function () {
+    /**
+     * P16: <p>abc|□</p>
+     * Collapsed trailing space is absent — first Delete merges with Next.
+     */
+    it('should merge with the next block when the caret is after abc in abc□', function () {
+      createPlaygroundCase('abc ');
+      press(inText('abc', 'end'), 'Delete');
+      expectBlocks([
+        'Previous',
+        'abc Next',
+      ]);
+      expectCaret(1, 'abc Next', 'abc '.length);
+    });
+
+    /**
+     * P17: <p>□abc|□</p>
+     * Collapsed trailing space is absent — first Delete merges with Next.
+     */
+    it('should merge with the next block when the caret is after abc in □abc□', function () {
+      createPlaygroundCase(' abc ');
+      press(inText('abc', 'end'), 'Delete');
+      expectBlocks([
+        'Previous',
+        ' abc Next',
+      ]);
+      expectCaret(1, ' abc Next', ' abc '.length);
+    });
+  });
+
+  describe('Delete in a collapsed-space empty block', function () {
+    /**
+     * P21: <p>□|□□</p>
+     * Space-only content is collapsed — first Delete merges with Next.
+     */
+    it('should merge with the next block when the caret is inside □□□', function () {
+      createPlaygroundCase('   ');
+      press(inFirstChild(1), 'Delete');
+      expectBlocks([
+        'Previous',
+        '   Next',
+      ]);
+      expectCaret(1, '   Next', 3);
+    });
+
+    /**
+     * P22: <p>□<br>□|</p>
+     * Same as P5 last empty line — first Delete fills the empty last line with Next.
+     */
+    it('should fill the trailing empty line on the first press in □&lt;br&gt;□', function () {
+      createPlaygroundCase(' <br> ');
+      press((el) => {
+        const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+
+        return [textNodes[1], 1];
+      }, 'Delete');
+      expectBlocks([
+        'Previous',
+        '<br>Next',
+      ]);
+      expectCaret(1, 'Next', 0);
     });
   });
 });

@@ -4,6 +4,14 @@ import type { ConversionConfig, SanitizerConfig } from '../../../../../types/ind
 import ToolMock, { type MockToolData } from '../../../fixtures/tools/ToolMock';
 import { createEditorWithTextBlocks } from '../../../support/utils/createEditorWithTextBlocks';
 import ToolWithLineBreaks from '../../../fixtures/tools/ToolWithLineBreaks';
+import {
+  createPlaygroundCase,
+  expectBlocks,
+  expectCaret,
+  inFirstChild,
+  inText,
+  press
+} from '../../../support/utils/playgroundWhitespacePress';
 
 describe('Backspace keydown', function () {
   describe('starting whitespaces handling', function () {
@@ -25,7 +33,7 @@ describe('Backspace keydown', function () {
         .last()
         .should('have.text', '2');
     });
-    it(' | — should not treat a leading regular space as a block boundary (no merge)', function () {
+    it(' | — should ignore a collapsed leading space and merge with previous', function () {
       createEditorWithTextBlocks([
         '1',
         ' 2',
@@ -38,17 +46,14 @@ describe('Backspace keydown', function () {
         .type('{leftArrow}') // set caret before "2"
         .type('{backspace}');
 
-      /**
-       * Regular U+0020 is content for caret boundaries, so Backspace must not merge.
-       * Cypress `.type()` cannot delete that collapsible space in contenteditable; LineBoundaries
-       * covers native Delete/Backspace next to spaces via programmatic caret + keydown.
-       */
       cy.get('[data-cy=editorjs]')
         .find('div.ce-block')
-        .should('have.length', 2)
-        .last()
-        .invoke('text')
-        .should('match', /^\s*2$/);
+        .should('have.length', 1)
+        .first()
+        .find('[contenteditable=true]')
+        .should(($el) => {
+          expect($el[0].innerHTML.replace(/ data-empty="(true|false)"/g, '')).to.equal('12');
+        });
     });
     it('<b></b>| — should ignore empty tags before caret and handle it like regular backspace case (merge with previous)', function () {
       createEditorWithTextBlocks([
@@ -1179,6 +1184,52 @@ describe('Backspace keydown', function () {
         .find('.ce-paragraph')
         .should('have.length', 1)
         .should('have.text', 'The only block. Not empty');
+    });
+  });
+
+  describe('Backspace before text after a collapsed leading space', function () {
+    /**
+     * P15: <p>□|abc</p>
+     * Collapsed leading space is absent — first Backspace merges with Previous.
+     */
+    it('should merge with the previous block when the caret is before abc in □abc', function () {
+      createPlaygroundCase(' abc');
+      press(inText('abc', 0), 'Backspace');
+      expectBlocks([
+        'Previousabc',
+        'Next',
+      ]);
+      expectCaret(0, 'Previousabc', 'Previous'.length);
+    });
+
+    /**
+     * P17: <p>□|abc□</p>
+     * Collapsed leading space is absent — first Backspace merges with Previous.
+     */
+    it('should merge with the previous block when the caret is before abc in □abc□', function () {
+      createPlaygroundCase(' abc ');
+      press(inFirstChild(1), 'Backspace');
+      expectBlocks([
+        'Previousabc',
+        'Next',
+      ]);
+      expectCaret(0, 'Previousabc', 'Previous'.length);
+    });
+  });
+
+  describe('Backspace in a collapsed-space empty block', function () {
+    /**
+     * P22: <p>□|<br>□</p>
+     * Same as P5 first empty line — first Backspace merges with Previous and keeps one empty line.
+     */
+    it('should merge on the first press when the caret is on the first empty line of □&lt;br&gt;□', function () {
+      createPlaygroundCase(' <br> ');
+      press(inFirstChild(0), 'Backspace');
+      expectBlocks([
+        'Previous<br>',
+        'Next',
+      ]);
+      expectCaret(0, 'Previous', 'Previous'.length);
     });
   });
 });

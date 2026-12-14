@@ -1,5 +1,13 @@
 import { createEditorWithTextBlocks } from '../../../support/utils/createEditorWithTextBlocks';
 import ContentlessToolMock from '../../../fixtures/tools/ContentlessTool';
+import {
+  createPlaygroundCase,
+  expectBlocks,
+  expectCaret,
+  inFirstChild,
+  inText,
+  press
+} from '../../../support/utils/playgroundWhitespacePress';
 
 describe('Arrow Right', function () {
   describe('starting whitespaces handling', function () {
@@ -37,7 +45,7 @@ describe('Arrow Right', function () {
         });
     });
 
-    it('"| " — should not treat a trailing regular space as a block boundary', function () {
+    it('"| " — should ignore a collapsed trailing space and move to the next block', function () {
       createEditorWithTextBlocks([
         '1 ',
         '2',
@@ -49,12 +57,8 @@ describe('Arrow Right', function () {
         .click()
         .type('{moveToStart}')
         .type('{rightArrow}') // set caret after "1"
-        .type('{rightArrow}');
+        .type('{rightArrow}'); // collapsed space → at end → next block
 
-      /**
-       * Regular U+0020 is content, so ArrowRight must not jump to the next block.
-       * Cypress `.type()` cannot move across that collapsible space; LineBoundaries covers it.
-       */
       cy.window()
         .then((window) => {
           const selection = window.getSelection();
@@ -62,9 +66,10 @@ describe('Arrow Right', function () {
 
           cy.get('[data-cy=editorjs]')
             .find('.ce-paragraph')
-            .first()
+            .last()
             .should(($block) => {
               expect($block[0].contains(range.startContainer)).to.be.true;
+              expect(range.startOffset).to.eq(0);
             });
         });
     });
@@ -166,7 +171,7 @@ describe('Arrow Right', function () {
         });
     });
 
-    it('"|&nbsp; " — should move caret over nbsp then stay for the trailing regular space', function () {
+    it('"|&nbsp; " — should move over nbsp then ignore collapsed space and go to the next block', function () {
       createEditorWithTextBlocks([
         '1&nbsp; ',
         '2',
@@ -179,11 +184,8 @@ describe('Arrow Right', function () {
         .type('{moveToStart}')
         .type('{rightArrow}') // set caret after "1"
         .type('{rightArrow}') // move caret over nbsp
-        .type('{rightArrow}'); // must not jump to the next block over U+0020
+        .type('{rightArrow}'); // collapsed trailing space → next block
 
-      /**
-       * After the nbsp, a trailing regular space remains content — stay in this block.
-       */
       cy.window()
         .then((window) => {
           const selection = window.getSelection();
@@ -191,9 +193,10 @@ describe('Arrow Right', function () {
 
           cy.get('[data-cy=editorjs]')
             .find('.ce-paragraph')
-            .first()
+            .last()
             .should(($block) => {
               expect($block[0].contains(range.startContainer)).to.be.true;
+              expect(range.startOffset).to.eq(0);
             });
         });
     });
@@ -288,5 +291,73 @@ describe('Arrow Right', function () {
             expect(range.startOffset).to.eq(0);
           });
       });
+  });
+
+  describe('ArrowRight after text before a collapsed trailing space', function () {
+    /**
+     * P16: <p>abc|□</p>
+     * Collapsed trailing space is absent — first ArrowRight leaves to Next.
+     */
+    it('should move to the next block when the caret is after abc in abc□', function () {
+      createPlaygroundCase('abc ');
+      press(inText('abc', 'end'), 'ArrowRight');
+      expectBlocks([
+        'Previous',
+        'abc ',
+        'Next',
+      ]);
+      expectCaret(2, 'Next', 0);
+    });
+
+    /**
+     * P17: <p>□abc|□</p>
+     * Collapsed trailing space is absent — first ArrowRight leaves to Next.
+     */
+    it('should move to the next block when the caret is after abc in □abc□', function () {
+      createPlaygroundCase(' abc ');
+      press(inText('abc', 'end'), 'ArrowRight');
+      expectBlocks([
+        'Previous',
+        ' abc ',
+        'Next',
+      ]);
+      expectCaret(2, 'Next', 0);
+    });
+  });
+
+  describe('ArrowRight in a collapsed-space empty block', function () {
+    /**
+     * P21: <p>□|□□</p>
+     * Space-only content is collapsed — first ArrowRight leaves to Next.
+     */
+    it('should move to the next block when the caret is inside □□□', function () {
+      createPlaygroundCase('   ');
+      press(inFirstChild(1), 'ArrowRight');
+      expectBlocks([
+        'Previous',
+        '   ',
+        'Next',
+      ]);
+      expectCaret(2, 'Next', 0);
+    });
+
+    /**
+     * P22: <p>□<br>□|</p>
+     * Last empty line — first ArrowRight leaves to Next.
+     */
+    it('should move to the next block when the caret is on the last empty line of □&lt;br&gt;□', function () {
+      createPlaygroundCase(' <br> ');
+      press((el) => {
+        const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+
+        return [textNodes[1], 1];
+      }, 'ArrowRight');
+      expectBlocks([
+        'Previous',
+        ' <br> ',
+        'Next',
+      ]);
+      expectCaret(2, 'Next', 0);
+    });
   });
 });

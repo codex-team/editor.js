@@ -500,30 +500,32 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P16: <p>abc| </p>
-       * Keep the native behaviour (remove the trailing space).
+       * P16: <p>abc|□</p>
+       * Collapsed trailing space is absent — Delete merges with Next on the first press.
        */
       describe('trailing space after text', function () {
         const html = 'abc ';
 
-        it('should keep the native behaviour (remove the trailing space)', function () {
+        it('should merge with the next block when the trailing space is collapsed', function () {
           createEditor('paragraph', html);
           press(inText('abc', 'end'), 'Delete');
-          expectNative();
+          expectBlocks(['Previous', 'abc Next']);
+          expectCaretAtMergeGlue('abc ');
         });
       });
 
       /**
-       * P17: <p> abc| </p>
-       * Keep the native behaviour (remove the trailing space).
+       * P17: <p>□abc|□</p>
+       * Collapsed trailing space is absent — Delete merges with Next on the first press.
        */
       describe('leading and trailing spaces around text', function () {
         const html = ' abc ';
 
-        it('should keep the native behaviour (remove the trailing space)', function () {
+        it('should merge with the next block when the trailing space is collapsed', function () {
           createEditor('paragraph', html);
           press(inText('abc', 'end'), 'Delete');
-          expectNative();
+          expectBlocks(['Previous', ' abc Next']);
+          expectCaretAtMergeGlue(' abc ');
         });
       });
 
@@ -2083,30 +2085,32 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P15: <p> |abc</p>
-       * Keep the native behaviour (remove the leading space).
+       * P15: <p>□|abc</p>
+       * Collapsed leading space is absent — Backspace merges with Previous on the first press.
        */
       describe('leading space before text', function () {
         const html = ' abc';
 
-        it('should keep the native behaviour (remove the leading space)', function () {
+        it('should merge with the previous block when the leading space is collapsed', function () {
           createEditor('paragraph', html);
           press(inText('abc', 0), 'Backspace');
-          expectNative();
+          expectBlocks(['Previousabc', 'Next']);
+          expectCaretAtMergeGlue('Previous', 'abc', 0);
         });
       });
 
       /**
-       * P17: <p> abc </p>
-       * Keep the native behaviour (remove the leading space).
+       * P17: <p>□|abc□</p>
+       * Collapsed leading space is absent — Backspace merges with Previous on the first press.
        */
       describe('leading and trailing spaces around text', function () {
         const html = ' abc ';
 
-        it('should keep the native behaviour (remove the leading space)', function () {
+        it('should merge with the previous block when the leading space is collapsed', function () {
           createEditor('paragraph', html);
           press(inFirstChild(1), 'Backspace');
-          expectNative();
+          expectBlocks(['Previousabc', 'Next']);
+          expectCaretAtMergeGlue('Previous', 'abc', 0);
         });
       });
 
@@ -2153,16 +2157,17 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P21: <p>   </p>
-       * Keep the native behaviour (remove a space).
+       * P21: <p>□|□□</p>
+       * Space-only line is collapsed — Backspace removes the empty block on the first press.
        */
       describe('space-only content', function () {
         const html = '   ';
 
-        it('should keep the native behaviour (remove a space)', function () {
+        it('should remove the empty block when spaces are collapsed', function () {
           createEditor('paragraph', html);
           press(inFirstChild(1), 'Backspace');
-          expectNative();
+          expectBlocks(['Previous', 'Next']);
+          expectCaretAfter('Previous', 0);
         });
       });
     });
