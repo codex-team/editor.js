@@ -1234,4 +1234,20 @@ describe('Backspace keydown', function () {
       expectCaret(0, 'Previous', 'Previous'.length);
     });
   });
+
+  describe('Backspace |Next after □<br>□', function () {
+    /**
+     * P22: <p>□<br>□</p><p>|Next</p>
+     * Same as Backspace after `<br><br>` — fill the trailing empty line → `<br>Next`.
+     */
+    it('should fill the trailing empty line when the previous block is spaced soft-break empty lines', function () {
+      createPlaygroundCase(' <br> ');
+      press(inText('Next', 0), 'Backspace', 2);
+      expectBlocks([
+        'Previous',
+        '<br>Next',
+      ]);
+      expectCaret(1, 'Next', 0);
+    });
+  });
 });

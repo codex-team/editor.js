@@ -732,4 +732,21 @@ describe('Delete keydown', function () {
       expectCaret(1, 'Next', 0);
     });
   });
+
+  describe('Delete Previous| before □<br>□', function () {
+    /**
+     * P22: <p>Previous|</p><p>□<br>□</p><p>Next</p>
+     * Same as Delete into `<br><br>` — consume one empty line, leave `<br>`.
+     */
+    it('should consume one empty line when the next block is spaced soft-break empty lines', function () {
+      createPlaygroundCase(' <br> ');
+      press(inText('Previous', 'end'), 'Delete', 0);
+      expectBlocks([
+        'Previous',
+        '<br>',
+        'Next',
+      ]);
+      expectCaret(0, 'Previous', 'Previous'.length);
+    });
+  });
 });

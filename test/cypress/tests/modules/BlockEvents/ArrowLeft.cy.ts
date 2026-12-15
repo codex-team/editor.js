@@ -6,7 +6,8 @@ import {
   expectCaret,
   inFirstChild,
   inText,
-  press
+  press,
+  pressArrowLeftWithNativeMove
 } from '../../../support/utils/playgroundWhitespacePress';
 
 describe('Arrow Left', function () {
@@ -324,6 +325,42 @@ describe('Arrow Left', function () {
     it('should move to the previous block on the first press', function () {
       createPlaygroundCase(' <br> ');
       press(inFirstChild(0), 'ArrowLeft');
+      expectBlocks([
+        'Previous',
+        ' <br> ',
+        'Next',
+      ]);
+      expectCaret(0, 'Previous', 'Previous'.length);
+    });
+  });
+
+  describe('ArrowLeft |Next after □<br>□', function () {
+    /**
+     * P22: <p>Previous</p><p>□<br>□</p><p>|Next</p>
+     * First ArrowLeft enters P22; further presses must cross both empty lines (like `<br><br>`)
+     * and land at the end of Previous — not get stuck in the collapsed trailing space.
+     */
+    it('should travel through the spaced soft-break block to the end of Previous', function () {
+      createPlaygroundCase(' <br> ');
+      press(inText('Next', 0), 'ArrowLeft', 2);
+      expectBlocks([
+        'Previous',
+        ' <br> ',
+        'Next',
+      ]);
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .eq(1)
+        .should(($block) => {
+          const selection = $block[0].ownerDocument.getSelection();
+
+          expect($block[0].contains(selection.anchorNode)).to.be.true;
+        });
+
+      for (let i = 0; i < 6; i++) {
+        pressArrowLeftWithNativeMove();
+      }
+
       expectBlocks([
         'Previous',
         ' <br> ',

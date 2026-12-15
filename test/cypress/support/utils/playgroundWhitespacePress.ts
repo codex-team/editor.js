@@ -214,3 +214,52 @@ export function expectCaret(blockIndex: number, text: string, offset: number): v
       expect(selection.anchorOffset).to.equal(offset);
     });
 }
+
+/**
+ * Fire ArrowLeft on the focused contenteditable. If the editor does not preventDefault,
+ * apply a native-like caret move via Selection.modify (synthetic keydown has no browser default).
+ */
+export function pressArrowLeftWithNativeMove(): void {
+  cy.window()
+    .then((win) => {
+      const selection = requireSelection(win);
+      const anchor = selection.anchorNode;
+
+      if (anchor === null) {
+        throw new Error('Expected a caret');
+      }
+
+      const parent = anchor.nodeType === Node.ELEMENT_NODE
+        ? anchor as HTMLElement
+        : anchor.parentElement;
+
+      if (parent === null) {
+        throw new Error('Expected a caret parent');
+      }
+
+      const contenteditable = parent.closest('[contenteditable=true]') as HTMLElement | null;
+
+      if (contenteditable === null) {
+        throw new Error('Expected a contenteditable');
+      }
+
+      let prevented = false;
+
+      win.addEventListener('keydown', (event) => {
+        prevented = event.defaultPrevented;
+      }, {
+        once: true,
+      });
+
+      contenteditable.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        keyCode: PLAYGROUND_KEYS.ArrowLeft,
+        bubbles: true,
+        cancelable: true,
+      }));
+
+      if (!prevented) {
+        selection.modify('move', 'backward', 'character');
+      }
+    });
+}
