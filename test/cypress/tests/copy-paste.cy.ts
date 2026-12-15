@@ -38,6 +38,31 @@ describe('Copy pasting from Editor', function () {
       cy.get('@block').should('contain.html', '<b>Some text</b>');
     });
 
+    it('should replace line breaks in pasted html with spaces', function () {
+      cy.createEditor({}).as('editorInstance');
+
+      const htmlType = 'text/html';
+      const plainType = 'text/plain';
+
+      cy.get('[data-cy=editorjs]')
+        .get('div.ce-block')
+        .as('block')
+        .click()
+        .paste({
+          [htmlType]: '<p>First line\nsecond line</p>',
+          [plainType]: 'First line\nsecond line',
+        });
+
+      cy.get('@block').should('contain', 'First line second line');
+
+      cy.get<EditorJS>('@editorInstance').then(async (editor) => {
+        const { blocks } = await editor.save();
+
+        expect(blocks).to.have.length(1);
+        expect(blocks[0].data.text).to.eq('First line second line');
+      });
+    });
+
     it('should paste several blocks if plain text contains new lines', function () {
       cy.createEditor({});
 
