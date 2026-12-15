@@ -1222,13 +1222,13 @@ describe('Backspace keydown', function () {
   describe('Backspace □|<br>□', function () {
     /**
      * P22: <p>□|<br>□</p>
-     * Same as P5 first empty line — first Backspace merges with Previous and keeps one empty line.
+     * Visually empty single-line block — Backspace removes it entirely.
      */
-    it('should merge with the previous block on the first press', function () {
+    it('should remove the visually empty spaced soft-break block', function () {
       createPlaygroundCase(' <br> ');
       press(inFirstChild(0), 'Backspace');
       expectBlocks([
-        'Previous<br>',
+        'Previous',
         'Next',
       ]);
       expectCaret(0, 'Previous', 'Previous'.length);

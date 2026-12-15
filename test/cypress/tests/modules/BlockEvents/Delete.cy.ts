@@ -700,25 +700,25 @@ describe('Delete keydown', function () {
   describe('Delete □|□□', function () {
     /**
      * P21: <p>□|□□</p>
-     * Space-only content is collapsed — first Delete merges with Next.
+     * Space-only content is visually empty — Delete removes the block (like an empty block).
      */
-    it('should merge with the next block when the content is only collapsed spaces', function () {
+    it('should remove the visually empty spaces-only block', function () {
       createPlaygroundCase('   ');
       press(inFirstChild(1), 'Delete');
       expectBlocks([
         'Previous',
-        '   Next',
+        'Next',
       ]);
-      expectCaret(1, '   Next', 3);
+      expectCaret(1, 'Next', 0);
     });
   });
 
   describe('Delete □<br>□|', function () {
     /**
      * P22: <p>□<br>□|</p>
-     * Same as P5 last empty line — first Delete fills the empty last line with Next.
+     * Visually empty single-line block — Delete removes it entirely.
      */
-    it('should fill the trailing empty line on the first press', function () {
+    it('should remove the visually empty spaced soft-break block', function () {
       createPlaygroundCase(' <br> ');
       press((el) => {
         const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
@@ -727,7 +727,7 @@ describe('Delete keydown', function () {
       }, 'Delete');
       expectBlocks([
         'Previous',
-        '<br>Next',
+        'Next',
       ]);
       expectCaret(1, 'Next', 0);
     });

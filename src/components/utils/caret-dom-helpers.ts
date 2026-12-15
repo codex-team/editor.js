@@ -52,12 +52,16 @@ function splitInlineNodesByBr(nodes: Node[], fallbackAnchor: Node): Array<DomVis
      * Text: `abc` is appended to the current line's textNodes.
      */
     if (node.nodeType === Node.TEXT_NODE) {
-      const length = node.textContent === null ? 0 : node.textContent.length;
+      const text = node.textContent ?? '';
 
-      if (length > 0) {
+      /**
+       * Collapsed whitespace alone is not a visual line (e.g. spaces around `<br>` in
+       * `□<br>□`). Skip it so that block counts as one empty line, like a sole `<br>`.
+       */
+      if (text.length > 0 && !isCollapsedWhitespaces(text)) {
         current.textNodes.push({
           node: node as Text,
-          length,
+          length: text.length,
         });
       }
 

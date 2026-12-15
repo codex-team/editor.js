@@ -371,7 +371,11 @@ export default class Dom {
       nodeText = nodeText.replace(new RegExp(ignoreChars, 'g'), '');
     }
 
-    return nodeText.length === 0;
+    /**
+     * Collapsed whitespace (spaces/tabs/newlines) is invisible in a contenteditable,
+     * so treat it like an empty text node — e.g. P22 `□<br>□` is an empty block.
+     */
+    return nodeText.length === 0 || isCollapsedWhitespaces(nodeText);
   }
 
   /**

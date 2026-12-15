@@ -862,11 +862,11 @@ describe('Caret at the boundaries of an input with line breaks', function () {
             sameLine: false,
           },
           {
-            title: 'should consume one spaced empty line the same way as a soft-break empty line',
+            title: 'should remove a visually empty spaced soft-break next block entirely',
             first: 'xyz',
             second: ' <br> ',
             expectedFirst: 'xyz',
-            expectedSecond: '<br>',
+            expectedSecond: null,
             before: 'xyz',
             after: '',
             sameLine: false,
@@ -1221,27 +1221,33 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       /**
        * P21: <p>   </p>
-       * Merge the next block into the current block.
+       * Visually empty spaces-only block: Delete removes it entirely.
        */
       describe('space-only content', function () {
         const html = '   ';
 
-        it('should merge the next block into the current block', function () {
+        it('should remove the visually empty spaces-only block', function () {
           createEditor('paragraph', html);
           press(inFirstChild(3), 'Delete');
-          expectBlocks(['Previous', '   Next']);
-          expectCaretAtMergeGlue('', 'Next');
+          expectBlocks(['Previous', 'Next']);
+          cy.window()
+            .then((win) => {
+              const selection = requireSelection(win);
+
+              expect(selection.anchorNode?.textContent).to.equal('Next');
+              expect(selection.anchorOffset).to.equal(0);
+            });
         });
       });
 
       /**
        * P22: <p>□<br>□</p>
-       * Same as `<br><br>`: fill the trailing empty line → `<br>Next`.
+       * Visually empty single-line block: Delete at its end removes it entirely.
        */
       describe('spaces with only a soft break between them', function () {
         const html = ' <br> ';
 
-        it('should fill the trailing empty line of the current block', function () {
+        it('should remove the visually empty spaced soft-break block', function () {
           createEditor('paragraph', html);
           const point = (el: HTMLElement): [Node, number] => {
             const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
@@ -1251,23 +1257,28 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           };
 
           press(point, 'Delete');
-          expectBlocks(['Previous', '<br>Next']);
-          expectCaretAtMergeGlue('', 'Next');
+          expectBlocks(['Previous', 'Next']);
+          cy.window()
+            .then((win) => {
+              const selection = requireSelection(win);
+
+              expect(selection.anchorNode?.textContent).to.equal('Next');
+              expect(selection.anchorOffset).to.equal(0);
+            });
         });
       });
 
       /**
        * P22: <p>Previous|</p><p>□<br>□</p>
-       * Delete at the end of Previous consumes one empty line (leaves `<br>`), same as
-       * Delete into `<br><br>`. Must not be a no-op that only deletes invisible spaces.
+       * Delete at the end of Previous removes the visually empty next block entirely.
        */
       describe('previous block facing spaced soft-break empty lines', function () {
         const html = ' <br> ';
 
-        it('should consume one empty line from the next block', function () {
+        it('should remove the visually empty next block', function () {
           createEditor('paragraph', html);
           press(inText('Previous', 'end'), 'Delete', 0);
-          expectBlocks(['Previous', '<br>', 'Next']);
+          expectBlocks(['Previous', 'Next']);
           cy.window()
             .then((win) => {
               const selection = requireSelection(win);
@@ -1378,15 +1389,16 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       /**
        * L23: <p>   </p>
-       * Move the caret to the next block.
+       * Visually empty spaces-only block: Delete removes it and lands on Next.
        */
       describe('space-only content in a line-breaks tool', function () {
         const html = '   ';
 
-        it('should move the caret to the next block', function () {
+        it('should remove the visually empty block and land on Next', function () {
           createEditor('lineBreaksTool', html);
           press(inFirstChild(3), 'Delete');
-          expectCaretInBlock(2);
+          expectBlocks(['Previous', 'Next']);
+          expectCaretInBlock(1);
         });
       });
 
@@ -1815,12 +1827,12 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       /**
        * P21: <p>   </p>
-       * Merge with the previous block.
+       * Visually empty spaces-only block: Backspace removes it entirely.
        */
       describe('space-only content', function () {
         const html = '   ';
 
-        it('should merge with the previous block', function () {
+        it('should remove the visually empty spaces-only block', function () {
           createEditor('paragraph', html);
           press(inFirstChild(0), 'Backspace');
           expectBlocks(['Previous', 'Next']);
@@ -1830,15 +1842,15 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       /**
        * P22: <p> <br> </p>
-       * Merge with the previous block.
+       * Visually empty single-line block: Backspace removes it entirely.
        */
       describe('spaces with only a soft break between them', function () {
         const html = ' <br> ';
 
-        it('should merge with the previous block', function () {
+        it('should remove the visually empty spaced soft-break block', function () {
           createEditor('paragraph', html);
           press(inFirstChild(0), 'Backspace');
-          expectBlocks(['Previous<br>', 'Next']);
+          expectBlocks(['Previous', 'Next']);
           expectCaretAfter('Previous', 0);
         });
       });
@@ -1927,14 +1939,15 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       /**
        * L23: <p>   </p>
-       * Move the caret to the previous block.
+       * Visually empty spaces-only block: Backspace removes it and lands on Previous.
        */
       describe('space-only content in a line-breaks tool', function () {
         const html = '   ';
 
-        it('should move the caret to the previous block', function () {
+        it('should remove the visually empty block and land on Previous', function () {
           createEditor('lineBreaksTool', html);
           press(inFirstChild(0), 'Backspace');
+          expectBlocks(['Previous', 'Next']);
           expectCaretInBlock(0);
         });
       });
@@ -2414,16 +2427,22 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       /**
        * P22: <p>□<br>□</p><p>|Next</p>
-       * Same as `<br><br>`: spaces must not keep an extra empty line — result `<br>Next`.
+       * Visually empty single-line previous block: Backspace removes it entirely.
        */
       describe('spaces with br only (empty last line after soft break)', function () {
         const html = ' <br> ';
 
-        it('should fill the trailing empty line of the current block', function () {
+        it('should remove the visually empty spaced soft-break block', function () {
           createEditor('paragraph', html);
           press(inText('Next', 0), 'Backspace', 2);
-          expectBlocks(['Previous', '<br>Next']);
-          expectCaretAtMergeGlue('', 'Next', 1);
+          expectBlocks(['Previous', 'Next']);
+          cy.window()
+            .then((win) => {
+              const selection = requireSelection(win);
+
+              expect(selection.anchorNode?.textContent).to.equal('Next');
+              expect(selection.anchorOffset).to.equal(0);
+            });
         });
       });
 
