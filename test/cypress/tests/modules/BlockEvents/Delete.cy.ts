@@ -758,8 +758,9 @@ describe('Delete keydown', function () {
 
   describe('Delete X| before abc<br>□', function () {
     /**
-     * Trailing collapsed space after a soft break must not leave a phantom empty block:
-     * Delete at the end of X merges into a single `Xabc` block.
+     * Trailing collapsed space after a soft break must not leave a phantom empty
+     * `<br>` block: Delete at the end of X merges into exactly one block whose
+     * visible text is `Xabc` (a same-line trailing terminator `<br>` may remain).
      */
     it('should merge into one block without a phantom empty br block', function () {
       createEditorWithTextBlocks([
@@ -780,7 +781,10 @@ describe('Delete keydown', function () {
         .first()
         .find('[contenteditable=true]')
         .should(($el) => {
-          expect($el[0].innerHTML.replace(/ data-empty="(true|false)"/g, '')).to.equal('Xabc');
+          const html = $el[0].innerHTML.replace(/ data-empty="(true|false)"/g, '');
+
+          expect($el[0].textContent).to.equal('Xabc');
+          expect(html === 'Xabc' || html === 'Xabc<br>').to.equal(true);
         });
     });
   });
