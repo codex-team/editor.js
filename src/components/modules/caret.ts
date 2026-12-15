@@ -5,7 +5,7 @@ import * as caretUtils from '../utils/caret';
 import $ from '../dom';
 import {
   getNodeByLineAwareOffset,
-  normalizeTrailingEmptyLineAfterSoftBreak
+  resolveInputEdgePlacement,
 } from '../utils/caret-dom-helpers';
 
 /**
@@ -92,23 +92,18 @@ export default class Caret extends Module {
       return;
     }
 
-    /**
-     * Spaced soft-break empty lines (`□<br>□`) must match `<br><br>` before we place the
-     * caret — otherwise END lands in a collapsed trailing space and ArrowLeft gets stuck.
-     */
-    if (!$.isNativeInput(element)) {
-      normalizeTrailingEmptyLineAfterSoftBreak(element);
-    }
-
     let nodeToSet: Node;
     let offsetToSet = offset;
 
-    if (position === this.positions.START) {
-      nodeToSet = $.getDeepestNode(element, false) as Node;
-      offsetToSet = 0;
-    } else if (position === this.positions.END) {
-      nodeToSet = $.getDeepestNode(element, true) as Node;
-      offsetToSet = $.getContentLength(nodeToSet);
+    if (position === this.positions.START || position === this.positions.END) {
+      /**
+       * Skip collapsed-whitespace edge text so `□<br>□` lands on the `<br>` without
+       * rewriting the DOM (navigation must not mutate content).
+       */
+      const placement = resolveInputEdgePlacement(element, position === this.positions.END);
+
+      nodeToSet = placement.node;
+      offsetToSet = placement.offset;
     } else {
       const { node, offset: nodeOffset } = $.getNodeByOffset(element, offset);
 
@@ -180,28 +175,19 @@ export default class Caret extends Module {
   public setToInput(input: HTMLElement, position: string = this.positions.DEFAULT, offset = 0): void {
     const { currentBlock } = this.Editor.BlockManager;
 
-    /**
-     * Same as {@link Caret.setToBlock}: normalize spaced soft-break empty lines so START/END
-     * land on real `<br>` placeholders like `<br><br>`.
-     */
-    if (!$.isNativeInput(input)) {
-      normalizeTrailingEmptyLineAfterSoftBreak(input);
-    }
-
-    const atEnd = position === this.positions.END;
-    const nodeToSet = $.getDeepestNode(input, atEnd);
-
     switch (position) {
       case this.positions.START:
-        this.set(nodeToSet as HTMLElement, 0);
-        break;
+      case this.positions.END: {
+        const placement = resolveInputEdgePlacement(input, position === this.positions.END);
 
-      case this.positions.END:
-        this.set(nodeToSet as HTMLElement, $.getContentLength(nodeToSet));
+        this.set(placement.node as HTMLElement, placement.offset);
         break;
+      }
 
       default:
         if (offset) {
+          const nodeToSet = $.getDeepestNode(input, false);
+
           this.set(nodeToSet as HTMLElement, offset);
         }
     }

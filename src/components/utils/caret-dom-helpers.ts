@@ -420,15 +420,64 @@ export function extractFirstVisualLine(root: HTMLElement): DocumentFragment {
 }
 
 /**
+ * Resolve START/END caret placement inside a contenteditable without mutating the DOM.
+ * Skips collapsed-whitespace-only text at the edge so `□<br>□` lands on the `<br>`
+ * placeholder (same caret as a sole empty line) instead of inside invisible spaces.
+ * @param input - contenteditable to place into
+ * @param atEnd - true for END, false for START
+ */
+export function resolveInputEdgePlacement(input: HTMLElement, atEnd: boolean): { node: Node; offset: number } {
+  let node = Dom.getDeepestNode(input, atEnd) as Node;
+  let offset = atEnd ? Dom.getContentLength(node) : 0;
+
+  if (node.nodeType !== Node.TEXT_NODE || !isCollapsedWhitespaces(node.textContent ?? '')) {
+    return {
+      node,
+      offset,
+    };
+  }
+
+  const sibling = atEnd ? node.previousSibling : node.nextSibling;
+
+  if (sibling === null) {
+    return {
+      node,
+      offset,
+    };
+  }
+
+  /**
+   * Adjacent soft break is the empty-line caret target — place before it in the parent.
+   */
+  if (sibling.nodeType === Node.ELEMENT_NODE && Dom.isLineBreakTag(sibling as HTMLElement)) {
+    const parent = sibling.parentNode;
+
+    if (parent !== null) {
+      return {
+        node: parent,
+        offset: Array.from(parent.childNodes).indexOf(sibling as ChildNode),
+      };
+    }
+  }
+
+  node = Dom.getDeepestNode(sibling, atEnd) as Node;
+  offset = atEnd ? Dom.getContentLength(node) : 0;
+
+  return {
+    node,
+    offset,
+  };
+}
+
+/**
  * Soft-break empty lines that are only collapsed spaces (e.g. `□<br>□`) use whitespace
  * text nodes instead of placeholder `<br>`s. Convert them so merge and first-line extract
- * match the non-spaced equivalents (`<br><br>`):
+ * match non-spaced soft-break shapes when a multi-line block is merged:
  * - leading `□<br>…` (first child is only collapsed spaces) → `<br>…`
  * - trailing `…<br>□` → `…<br><br>`
  *
- * Examples: ` <br> ` becomes `<br><br>`; Backspace from Next then yields `<br>Next`
- * (same as P5). Delete at the end of the previous block consumes one empty line and
- * leaves `<br>`.
+ * Visually empty single-line `□<br>□` is removed by neighbour Delete/Backspace instead;
+ * this helper stays for merge of content that still has a spaced trailing empty line.
  * @param root - contenteditable about to merge or lose its first visual line
  */
 export function normalizeTrailingEmptyLineAfterSoftBreak(root: HTMLElement): void {

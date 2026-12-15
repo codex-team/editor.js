@@ -337,15 +337,15 @@ describe('Arrow Left', function () {
   describe('ArrowLeft |Next after □<br>□', function () {
     /**
      * P22: <p>Previous</p><p>□<br>□</p><p>|Next</p>
-     * First ArrowLeft enters P22 (normalizing □<br>□ → `<br><br>` like merge); further presses
-     * must cross both empty lines and land at the end of Previous.
+     * First ArrowLeft enters P22 without rewriting `□<br>□`; the next press leaves to the
+     * end of Previous. Navigation must not mutate the middle block HTML.
      */
     it('should travel through the spaced soft-break block to the end of Previous', function () {
       createPlaygroundCase(' <br> ');
       press(inText('Next', 0), 'ArrowLeft', 2);
       expectBlocks([
         'Previous',
-        '<br><br>',
+        ' <br> ',
         'Next',
       ]);
       cy.get('[data-cy=editorjs]')
@@ -357,16 +357,11 @@ describe('Arrow Left', function () {
           expect($block[0].contains(selection.anchorNode)).to.be.true;
         });
 
-      /**
-       * One left onto the first empty line, one left at the block start → Previous end
-       * (same as `<br><br>`).
-       */
-      pressArrowLeftWithNativeMove();
       pressArrowLeftWithNativeMove();
 
       expectBlocks([
         'Previous',
-        '<br><br>',
+        ' <br> ',
         'Next',
       ]);
       expectCaret(0, 'Previous', 'Previous'.length);
