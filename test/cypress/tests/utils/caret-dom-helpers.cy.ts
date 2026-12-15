@@ -3,7 +3,6 @@ import {
   getMergeGlueOffset,
   getNodeByLineAwareOffset,
   getVisualLines,
-  normalizeTrailingEmptyLineAfterSoftBreak,
   type DomVisualLine
 } from '../../../../src/components/utils/caret-dom-helpers';
 
@@ -456,38 +455,5 @@ describe('extractFirstVisualLine', function () {
 
     expect(wrap.innerHTML).to.equal('<b>ab</b>');
     expect(root.innerHTML).to.equal('<b>c</b>d');
-  });
-});
-
-describe('normalizeTrailingEmptyLineAfterSoftBreak', function () {
-  /**
-   * @param html - initial contenteditable HTML
-   */
-  function normalizeHtml(html: string): string {
-    const root = document.createElement('div');
-
-    root.contentEditable = 'true';
-    root.innerHTML = html;
-    normalizeTrailingEmptyLineAfterSoftBreak(root);
-
-    return root.innerHTML;
-  }
-
-  it('should turn spaced soft-break empty lines into br placeholders', function () {
-    expect(normalizeHtml(' <br> ')).to.equal('<br><br>');
-  });
-
-  it('should strip a leading collapsed space before a soft break', function () {
-    expect(normalizeHtml(' <br>abc')).to.equal('<br>abc');
-  });
-
-  it('should replace a trailing collapsed space after a soft break with a br', function () {
-    expect(normalizeHtml('abc<br> ')).to.equal('abc<br><br>');
-  });
-
-  it('should leave plain spaces and text-only soft breaks unchanged', function () {
-    expect(normalizeHtml('   ')).to.equal('   ');
-    expect(normalizeHtml('abc<br>def')).to.equal('abc<br>def');
-    expect(normalizeHtml('<br><br>')).to.equal('<br><br>');
   });
 });

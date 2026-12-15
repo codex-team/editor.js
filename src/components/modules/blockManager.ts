@@ -11,8 +11,7 @@ import * as _ from '../utils';
 import Blocks from '../blocks';
 import {
   extractFirstVisualLine,
-  getVisualLines,
-  normalizeTrailingEmptyLineAfterSoftBreak
+  getVisualLines
 } from '../utils/caret-dom-helpers';
 import type { BlockToolData, PasteEvent, ToolConfig } from '../../../types';
 import type { BlockTuneData } from '../../../types/block-tunes/block-tune-data';
@@ -527,16 +526,6 @@ export default class BlockManager extends Module {
       return;
     }
 
-    /**
-     * Spaced soft-break empty lines (`□<br>□`) must become real `<br>` placeholders so
-     * tools that strip one trailing `<br>` fill the last empty line like `<br><br>`.
-     */
-    const mergeInput = targetBlock.lastInput;
-
-    if (mergeInput !== undefined && !$.isNativeInput(mergeInput)) {
-      normalizeTrailingEmptyLineAfterSoftBreak(mergeInput);
-    }
-
     await targetBlock.mergeWith(blockToMergeData);
     this.removeBlock(blockToMerge);
     this.currentBlockIndex = this._blocks.indexOf(targetBlock);
@@ -562,14 +551,6 @@ export default class BlockManager extends Module {
 
     if (nextInput === undefined || $.isNativeInput(nextInput) || !targetBlock.mergeable) {
       return this.mergeBlocks(targetBlock, blockToMerge);
-    }
-
-    /**
-     * Spaced empty soft-break lines (`□<br>□`) must match `<br><br>` before we count or
-     * extract the first visual line — otherwise Delete only eats an invisible space.
-     */
-    if (!$.isNativeInput(nextInput)) {
-      normalizeTrailingEmptyLineAfterSoftBreak(nextInput as HTMLElement);
     }
 
     const lines = getVisualLines(nextInput as HTMLElement);

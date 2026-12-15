@@ -755,4 +755,33 @@ describe('Delete keydown', function () {
       expectCaret(0, 'Previous', 'Previous'.length);
     });
   });
+
+  describe('Delete X| before abc<br>□', function () {
+    /**
+     * Trailing collapsed space after a soft break must not leave a phantom empty block:
+     * Delete at the end of X merges into a single `Xabc` block.
+     */
+    it('should merge into one block without a phantom empty br block', function () {
+      createEditorWithTextBlocks([
+        'X',
+        'abc<br> ',
+      ]);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .eq(0)
+        .find('[contenteditable=true]')
+        .click()
+        .type('{end}{del}');
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .should('have.length', 1)
+        .first()
+        .find('[contenteditable=true]')
+        .should(($el) => {
+          expect($el[0].innerHTML.replace(/ data-empty="(true|false)"/g, '')).to.equal('Xabc');
+        });
+    });
+  });
 });
