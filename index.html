@@ -253,17 +253,19 @@
      * Cases. kind: 'paragraph' | 'lineBreaks' | 'quote'
      * expect: lines for the middle column; save: sanitize-on-save caveat
      */
-    const P_DIV_SAVE = 'Paragraph sanitize has no <code>div</code>: it renders now, but editor.save() unwraps it.';
+    const P_DIV_SAVE = 'Paragraph sanitize has no <code>div</code>; <code>save()</code> must run <code>normalizeDivLines</code> first or merge collapses to one line.';
     const CASES = [
       { section: '1. Paragraph — soft breaks' },
       { id: 'P1', title: 'Trailing single br', kind: 'paragraph', html: 'abc<br>', expect: [
         'Start of “abc”: Backspace / ↑ / ← leave ↑.',
         'End of “abc” (before the br): Delete / ↓ / → leave ↓. A single trailing br renders no line, so it must not trap the caret.',
+        'Merge: caret at start of “Next block” + Backspace (or Delete at end of “abc”) → <code>abcNext block</code>, caret after “abc”. Paragraph merge must drop the trailing terminator <code>&lt;br&gt;</code>.',
       ] },
       { id: 'P2', title: 'Double trailing br', kind: 'paragraph', html: 'abc<br><br>', expect: [
         'End of “abc”: Delete / ↓ stay (a visible empty line follows).',
         'Empty last line: ↓ / Delete leave ↓; ↑ stays.',
         'Start of “abc”: Backspace / ↑ leave ↑.',
+        'Merge: Backspace from “Next block” → <code>abc&lt;br&gt;Next block</code> (empty last line filled).',
       ] },
       { id: 'P3', title: 'Leading br', kind: 'paragraph', html: '<br>abc', expect: [
         'Start of “abc”: Backspace / ↑ / ← stay (a visible empty first line is above).',
@@ -280,13 +282,16 @@
         'Delete on line 1 / Backspace on line 2: stay (joins the two empty lines).',
         'Backspace on line 1: handled by Editor (removes the Block).',
         'Delete on line 2: handled by Editor (merges with Next).',
+        'Merge: Backspace from “Next block” keeps one empty line → <code>&lt;br&gt;Next block</code>, caret before “Next”. (Single-line empty &lt;br&gt; previous is still deleted as a character.)',
       ] },
       { id: 'P6', title: 'Soft break in the middle', kind: 'paragraph', html: 'abc<br>def', expect: [
         'End of “abc” / start of “def”: Delete / ↓ and Backspace / ↑ stay.',
         'Start of “abc”: Backspace / ↑ leave ↑. End of “def”: Delete / ↓ leave ↓.',
+        'Delete at end of Previous: first-line only → <code>Previous blockabc</code> | <code>def</code> | Next (terminating <code>&lt;br&gt;</code> consumed, no empty line left).',
       ] },
       { id: 'P7', title: 'Formatted line after a soft break', kind: 'paragraph', html: 'abc<br><b>de</b>f', expect: [
         'Same as P6. Joining the lines keeps the bold “de”.',
+        'Delete at end of Previous: <code>Previous blockabc</code> | <code>&lt;b&gt;de&lt;/b&gt;f</code> | Next — no leading empty line in the remainder.',
       ] },
       { id: 'P8', title: 'Non-editable span inside', kind: 'paragraph', html: 'abc<span contenteditable="false">X</span>def', expect: [
         'End of “abc” (Delete) or start of “def” (Backspace): the browser removes the whole “X”; stay in the Block.',
@@ -297,14 +302,16 @@
       { id: 'P9', title: 'Flat div lines', kind: 'paragraph', html: '<div>abc</div><div>def</div>', expect: [
         'End of “abc” / start of “def”: Delete / ↓ and Backspace / ↑ stay.',
         'Start of “abc”: leave ↑. End of “def”: leave ↓.',
-      ], save: P_DIV_SAVE + ' Save gives “abcdef”.' },
+        'Delete at end of Previous: first-line only → Previous+abc | <code>&lt;div&gt;def&lt;/div&gt;</code> | Next. Backspace from Next fills last div: <code>&lt;div&gt;abc&lt;/div&gt;&lt;div&gt;defNext block&lt;/div&gt;</code>.',
+      ], save: P_DIV_SAVE + ' Save normalizes to “abc&lt;br&gt;def”.' },
       { id: 'P10', title: 'Bare first line + div (Chrome after Enter)', kind: 'paragraph', html: 'abc<div>def</div>', expect: [
-        'Same as P9.',
-      ], save: P_DIV_SAVE + ' Save gives “abcdef”.' },
+        'Same as P9 (Delete from Previous merges only “abc”; “def” stays in its div).',
+      ], save: P_DIV_SAVE + ' Save normalizes to “abc&lt;br&gt;def”.' },
       { id: 'P11', title: 'Nested wrapper div', kind: 'paragraph', html: '<div><div>abc</div><div>def</div></div>', expect: [
         'Start of the first inner line (“abc”): Backspace / ↑ leave ↑ (not a no-op).',
         'End of “def”: Delete / ↓ leave ↓. End of “abc”: stay.',
-      ], save: P_DIV_SAVE + ' Save gives “abcdef”.' },
+        'Delete at end of Previous: first-line only → Previous+abc | nested def remains.',
+      ], save: P_DIV_SAVE + ' Save normalizes to “abc&lt;br&gt;def”.' },
       { id: 'P12', title: 'Empty div line in the middle', kind: 'paragraph', html: '<div>abc</div><div><br></div><div>def</div>', expect: [
         'End of “abc”: Delete / ↓ stay. Empty line: Backspace / Delete / arrows stay. Start of “def”: Backspace / ↑ stay.',
       ], save: P_DIV_SAVE + ' Save gives “abc&lt;br&gt;def”.' },
@@ -315,7 +322,15 @@
       ], save: P_DIV_SAVE + ' Save gives “&lt;br&gt;abc&lt;br&gt;”.' },
       { id: 'P14', title: 'Whitespace text node between div lines', kind: 'paragraph', html: '<div>abc</div>\n<div>def</div>', expect: [
         'Same as P9: the newline between the divs is not a visible line.',
-      ], save: P_DIV_SAVE + ' Save gives “abcdef”.' },
+        'Delete at end of Previous: first-line only (same as P9).',
+      ], save: P_DIV_SAVE + ' Save normalizes to “abc&lt;br&gt;def”.' },
+      { id: 'P23', title: 'Soft break inside one div line', kind: 'paragraph', html: '<div>a<br>b</div>', expect: [
+        'End of “a” / start of “b”: Delete / ↓ and Backspace / ↑ stay (same div).',
+        'Delete at end of Previous: first-line only → <code>Previous blocka</code> | <code>&lt;div&gt;b&lt;/div&gt;</code> | Next. Must not no-op.',
+      ], save: P_DIV_SAVE },
+      { id: 'P24', title: 'Soft break inside first div, then another div', kind: 'paragraph', html: '<div>a<br>b</div><div>c</div>', expect: [
+        'Delete at end of Previous: first visual line only → <code>Previous blocka</code> | <code>&lt;div&gt;b&lt;/div&gt;&lt;div&gt;c&lt;/div&gt;</code> | Next.',
+      ], save: P_DIV_SAVE },
 
       { section: '3. Tool with enableLineBreaks' },
       { id: 'L1', title: 'Trailing single br', kind: 'lineBreaks', html: 'abc<br>', expect: ['Same as P1.'] },
@@ -362,48 +377,63 @@
       ] },
 
       { section: '4. Whitespace cases' },
-      { id: 'P15', title: 'Leading space', kind: 'paragraph', html: ' abc', expect: [
-        'Before the space (offset 0): Backspace / ↑ / ← leave ↑ (at the start of the Block).',
-        'After the space, before "a": Backspace removes the space (stays in Block). ↑ / ← leave ↑.',
-        'End of "abc": Delete / ↓ / → leave ↓.',
+      { id: 'P15', title: 'Leading space: □abc', kind: 'paragraph', html: ' abc', expect: [
+        '|□abc + Backspace / ↑ / ← → caret goes to the previous block',
+        '□|abc + Backspace → abc (space removed, caret stays in the block)',
+        '□abc| + Delete / ↓ / → → caret goes to the next block',
       ] },
-      { id: 'P16', title: 'Trailing space', kind: 'paragraph', html: 'abc ', expect: [
-        'Start of "abc": Backspace / ↑ / ← leave ↑.',
-        'End of "abc", before the space: Delete removes the space (stays in Block). ↓ / → leave ↓.',
-        'After the space (at the end): Delete / ↓ / → leave ↓.',
+      { id: 'P16', title: 'Trailing space: abc□', kind: 'paragraph', html: 'abc ', expect: [
+        '|abc□ + Backspace / ↑ / ← → caret goes to the previous block',
+        'abc|□ + Delete → abc (space removed, caret stays in the block)',
+        'abc□| + Delete / ↓ / → → caret goes to the next block',
       ] },
-      { id: 'P17', title: 'Leading and trailing spaces', kind: 'paragraph', html: ' abc ', expect: [
-        'Before leading space: leave ↑. After trailing space: leave ↓.',
-        'Between space and text: Backspace/Delete remove spaces, stay in Block.',
+      { id: 'P17', title: 'Leading and trailing spaces: □abc□', kind: 'paragraph', html: ' abc ', expect: [
+        '|□abc□ + Backspace / ↑ / ← → caret goes to the previous block',
+        '□|abc□ + Backspace → abc□ (leading space removed, caret stays in the block)',
+        '□abc|□ + Delete → □abc (trailing space removed, caret stays in the block)',
+        '□abc□| + Delete / ↓ / → → caret goes to the next block',
       ] },
-      { id: 'P18', title: 'Space before br', kind: 'paragraph', html: 'abc <br>def', expect: [
-        'Before the space: Delete removes space, stays. After space / before br: Delete / ↓ stay (moves to "def").',
-        'Start of "def": Backspace / ↑ stay (moves to end of "abc ").',
+      { id: 'P18', title: 'Space before br: abc□&lt;br&gt;def', kind: 'paragraph', html: 'abc <br>def', expect: [
+        'abc|□&lt;br&gt;def + Delete → abc&lt;br&gt;def (space removed, caret stays in the block)',
+        'abc□|&lt;br&gt;def + Delete / ↓ → caret moves to “def” (stays in the block)',
+        'abc□&lt;br&gt;|def + Backspace / ↑ → caret moves to the end of “abc□” (stays in the block)',
       ] },
-      { id: 'P19', title: 'Space after br', kind: 'paragraph', html: 'abc<br> def', expect: [
-        'End of "abc": Delete / ↓ stay (moves to the space before "def").',
-        'Before the space (after br): Backspace / ↑ stay. After space / before "d": Backspace removes space.',
+      { id: 'P19', title: 'Space after br: abc&lt;br&gt;□def', kind: 'paragraph', html: 'abc<br> def', expect: [
+        'abc|&lt;br&gt;□def + Delete / ↓ → caret moves onto the space before “def” (stays in the block)',
+        'abc&lt;br&gt;|□def + Backspace / ↑ → caret moves to the end of “abc” (stays in the block)',
+        'abc&lt;br&gt;□|def + Backspace → abc&lt;br&gt;def (space removed, caret stays in the block)',
       ] },
-      { id: 'P20', title: 'Spaces around br', kind: 'paragraph', html: 'abc <br> def', expect: [
-        'Space before br and space after br: Delete / Backspace stay when crossing the br. Remove spaces when adjacent.',
+      { id: 'P20', title: 'Spaces around br: abc□&lt;br&gt;□def', kind: 'paragraph', html: 'abc <br> def', expect: [
+        'abc|□&lt;br&gt;□def + Delete → abc&lt;br&gt;□def (space before br removed, caret stays in the block)',
+        'abc□|&lt;br&gt;□def + Delete / ↓ → caret moves onto the space before “def” (stays in the block)',
+        'abc□&lt;br&gt;|□def + Backspace / ↑ → caret moves to the end of “abc□” (stays in the block)',
+        'abc□&lt;br&gt;□|def + Backspace → abc□&lt;br&gt;def (space after br removed, caret stays in the block)',
       ] },
-      { id: 'P21', title: 'Only spaces', kind: 'paragraph', html: '   ', expect: [
-        'Three spaces. At start (offset 0): Backspace / ↑ leave ↑. At end (offset 3): Delete / ↓ leave ↓.',
-        'Middle: Backspace/Delete remove one space, stay in Block.',
+      { id: 'P21', title: 'Only spaces: □□□', kind: 'paragraph', html: '   ', expect: [
+        '|□□□ + Backspace / ↑ / ← → caret goes to the previous block',
+        '□|□□ + Backspace → □□ (one space removed, caret stays in the block)',
+        '□□□| + Delete / ↓ / → → caret goes to the next block',
       ] },
-      { id: 'P22', title: 'Spaces with br only', kind: 'paragraph', html: ' <br> ', expect: [
-        'Before leading space: leave ↑. After trailing space: leave ↓.',
-        'Between spaces and br: arrows stay (visible empty line logic, but with spaces).',
+      { id: 'P22', title: 'Spaces with br only: □&lt;br&gt;□', kind: 'paragraph', html: ' <br> ', expect: [
+        '|□&lt;br&gt;□ + Backspace / ↑ / ← → caret goes to the previous block',
+        '□|&lt;br&gt;□ + ↓ → caret moves to the next line inside the block',
+        '□&lt;br&gt;|□ + ↑ → caret moves to the previous line inside the block',
+        '□&lt;br&gt;□| + ↓ / → → caret goes to the next block',
+        '□&lt;br&gt;□| + Delete → same as &lt;br&gt;&lt;br&gt;: fills the empty last line (&lt;br&gt;Next), caret at the glue',
+        '|Next (start of the next block) + Backspace → same as &lt;br&gt;&lt;br&gt;: fills the empty last line (&lt;br&gt;Next), caret at the glue',
+        'End of Previous + Delete → consumes one empty line (leaves &lt;br&gt;), like Delete into &lt;br&gt;&lt;br&gt;',
       ] },
 
-      { id: 'L19', title: 'Leading space (lineBreaks)', kind: 'lineBreaks', html: ' abc', expect: ['Same as P15.'] },
-      { id: 'L20', title: 'Trailing space (lineBreaks)', kind: 'lineBreaks', html: 'abc ', expect: ['Same as P16.'] },
-      { id: 'L21', title: 'Space before br (lineBreaks)', kind: 'lineBreaks', html: 'abc <br>def', expect: ['Same as P18.'] },
-      { id: 'L22', title: 'Space after br (lineBreaks)', kind: 'lineBreaks', html: 'abc<br> def', expect: ['Same as P19.'] },
-      { id: 'L23', title: 'Only spaces (lineBreaks)', kind: 'lineBreaks', html: '   ', expect: ['Same as P21.'] },
-      { id: 'L24', title: 'Multiple spaces between words', kind: 'lineBreaks', html: 'abc  def', expect: [
-        'Between the two spaces: Backspace/Delete remove one space at a time, stay in Block.',
-        'Start of "abc": leave ↑. End of "def": leave ↓.',
+      { id: 'L19', title: 'Leading space (lineBreaks): □abc', kind: 'lineBreaks', html: ' abc', expect: ['Same as P15 (□abc).'] },
+      { id: 'L20', title: 'Trailing space (lineBreaks): abc□', kind: 'lineBreaks', html: 'abc ', expect: ['Same as P16 (abc□).'] },
+      { id: 'L21', title: 'Space before br (lineBreaks): abc□&lt;br&gt;def', kind: 'lineBreaks', html: 'abc <br>def', expect: ['Same as P18 (abc□&lt;br&gt;def).'] },
+      { id: 'L22', title: 'Space after br (lineBreaks): abc&lt;br&gt;□def', kind: 'lineBreaks', html: 'abc<br> def', expect: ['Same as P19 (abc&lt;br&gt;□def).'] },
+      { id: 'L23', title: 'Only spaces (lineBreaks): □□□', kind: 'lineBreaks', html: '   ', expect: ['Same as P21 (□□□).'] },
+      { id: 'L24', title: 'Multiple spaces between words: abc□□def', kind: 'lineBreaks', html: 'abc  def', expect: [
+        '|abc□□def + Backspace / ↑ / ← → caret goes to the previous block',
+        'abc|□□def + Delete → abc□def (one space removed, caret stays in the block)',
+        'abc□|□def + Backspace → abc□def (one space removed, caret stays in the block)',
+        'abc□□def| + Delete / ↓ / → → caret goes to the next block',
       ] },
 
       { section: '5. Multi-input Block (Quote)' },
@@ -414,6 +444,28 @@
       { id: 'Q2', title: 'Quote text with a soft break', kind: 'quote', text: 'First line<br>Second line', expect: [
         'End of “First line”: ↓ moves to “Second line”, not to the caption.',
         'End of “Second line”: ↓ goes to the caption.',
+        'Backspace at start of Caption must land at the end of “Second line”, not “First line”.',
+      ] },
+      { id: 'Q3', title: 'Multi-field empty: several empty lines in quote text', kind: 'quote', text: '<br><br>', caption: '', expect: [
+        'Quote text is two empty lines; caption is empty — the block looks empty but is not a single placeholder.',
+        'Delete at end of Previous must not delete the whole Quote (checking only the caption would wrongly treat it as one empty line).',
+        'One empty line should be consumed from the quote text; the Quote should remain with a single empty line.',
+      ] },
+
+      /**
+       * Two-block merge repros (html = first block, nextHtml = second).
+       * No default Previous/Next sandwich — put the caret and press as described.
+       */
+      { section: '6. Merge — next-block div-lines' },
+      { id: 'S1', title: 'Backspace merge: next has div-lines (paragraph save → br)', kind: 'paragraph', html: 'xyz', nextHtml: '<div>abc</div><div>def</div>', expect: [
+        'Steps: click the start of “abc” in the second block (caret before “abc”); press Backspace.',
+        'Paragraph <code>save()</code> normalizes div-lines to <code>abc&lt;br&gt;def</code> before sanitize/merge, so the soft break survives.',
+        'Result: one block <code>xyzabc&lt;br&gt;def</code> (lines “xyzabc” / “def”); caret at the glue after “xyz”.',
+      ], save: 'editor.save() on a div-line paragraph also yields <code>abc&lt;br&gt;def</code>.' },
+      { id: 'S2', title: 'Delete merge: first visual line only (div-lines)', kind: 'paragraph', html: 'xyz', nextHtml: '<div>abc</div><div>def</div>', expect: [
+        'Steps: put the caret at the end of “xyz”; press Delete (fn+Backspace on Mac).',
+        'Only the first visual line of the next block merges: block 1 <code>xyzabc</code>, block 2 keeps <code>&lt;div&gt;def&lt;/div&gt;</code> (line structure intact).',
+        'Caret stays at the glue after “xyz” / before “abc”.',
       ] },
     ];
 
@@ -424,14 +476,45 @@
 
     const caseBlock = (c) => {
       if (c.kind === 'quote') {
-        return { type: 'quote', data: { text: c.text, caption: 'Caption', alignment: 'left' } };
+        return {
+          type: 'quote',
+          data: {
+            text: c.text,
+            caption: Object.prototype.hasOwnProperty.call(c, 'caption') ? c.caption : 'Caption',
+            alignment: 'left',
+          },
+        };
       }
 
       return { type: c.kind, data: c.kind === 'lineBreaks' ? { text: c.html, case: c.id } : { text: c.html } };
     };
 
-    const sourceOf = (c) => (c.kind === 'quote' ? c.text : c.html);
+    const sourceOf = (c) => {
+      if (c.kind === 'quote') {
+        return c.text;
+      }
 
+      if (c.nextHtml) {
+        return c.html + ' + next ' + c.nextHtml;
+      }
+
+      return c.html;
+    };
+
+    /**
+     * Default sandwich PREV | case | NEXT, or a two-block merge pair when nextHtml is set.
+     * @param c - case descriptor
+     */
+    const blocksForCase = (c) => {
+      if (c.nextHtml) {
+        return [
+          { type: 'paragraph', data: { text: c.html } },
+          { type: 'paragraph', data: { text: c.nextHtml } },
+        ];
+      }
+
+      return [PREV, caseBlock(c), NEXT];
+    };
     /**
      * Build the grid: one row per case, this branch / expected / CDN next
      */
@@ -497,7 +580,7 @@
             readOnly: readOnlyOn,
             autofocus: false,
             placeholder: '',
-            data: { blocks: clone([PREV, caseBlock(c), NEXT]) },
+            data: { blocks: clone(blocksForCase(c)) },
           });
 
           editors.push({ id: c.id, side, instance });

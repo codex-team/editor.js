@@ -2,6 +2,14 @@ import type EditorJS from '../../../../../types/index';
 import { createEditorWithTextBlocks } from '../../../support/utils/createEditorWithTextBlocks';
 import ToolWithLineBreaks from '../../../fixtures/tools/ToolWithLineBreaks';
 import ToolMock from '../../../fixtures/tools/ToolMock';
+import {
+  createPlaygroundCase,
+  expectBlocks,
+  expectCaret,
+  inFirstChild,
+  inText,
+  press
+} from '../../../support/utils/playgroundWhitespacePress';
 
 describe('Delete keydown', function () {
   describe('ending whitespaces handling', function () {
@@ -22,7 +30,7 @@ describe('Delete keydown', function () {
 
         .should('have.text', '12');
     });
-    it('"| " — should ignore invisible space after caret and handle it like regular delete case (merge with next)', function () {
+    it('"| " — should ignore a collapsed trailing space and merge with next', function () {
       createEditorWithTextBlocks([
         '1 ',
         '2',
@@ -38,8 +46,12 @@ describe('Delete keydown', function () {
 
       cy.get('[data-cy=editorjs]')
         .find('div.ce-block')
-        .last()
-        .should('have.text', '1 2');
+        .should('have.length', 1)
+        .first()
+        .find('[contenteditable=true]')
+        .should(($el) => {
+          expect($el[0].innerHTML.replace(/ data-empty="(true|false)"/g, '')).to.equal('1 2');
+        });
     });
     it('|<b></b> — should ignore empty tags after caret and handle it like regular delete case (merge)', function () {
       createEditorWithTextBlocks([
@@ -102,7 +114,7 @@ describe('Delete keydown', function () {
         .should('have.text', '12');
     });
 
-    it('"|&nbsp; " — should remove visible space and ignore space', function () {
+    it('"|&nbsp; " — should remove trailing whitespace then merge', function () {
       createEditorWithTextBlocks([
         '1&nbsp; ',
         '2',
@@ -114,26 +126,13 @@ describe('Delete keydown', function () {
         .click()
         .type('{moveToStart}')
         .type('{rightArrow}') // set caret after "1";
-        .type('{del}') // remove nbsp
-        .type('{del}'); // ignore regular space and merge
+        .type('{del}') // remove nbsp (adjacent regular space collapses with it)
+        .type('{del}'); // merge
 
       cy.get('[data-cy=editorjs]')
         .find('div.ce-block')
         .last()
-        /**
-         * In current implementation, we have different behaviour in Firefox:
-         * - Safari, Chrome merge blocks and without whitespace - "12"
-         * - Firefox merge blocks and with whitespace - "1 2"
-         *
-         * So, we have to check both variants.
-         *
-         * @todo remove this check after fixing the Firefox merge behaviour
-         */
-        .should(($block) => {
-          const text = $block.text();
-
-          expect(text).to.match(/12|1 2/);
-        });
+        .should('have.text', '12');
     });
   });
   it('should just delete chars (native behaviour) when some fragment is selected', function () {
@@ -663,6 +662,97 @@ describe('Delete keydown', function () {
         .find('.ce-paragraph')
         .should('have.length', 1)
         .should('have.text', 'The only block. Not empty');
+    });
+  });
+
+  describe('Delete abc|□', function () {
+    /**
+     * P16: <p>abc|□</p>
+     * Collapsed trailing space is absent — first Delete merges with Next.
+     */
+    it('should merge with the next block when the trailing space is collapsed', function () {
+      createPlaygroundCase('abc ');
+      press(inText('abc', 'end'), 'Delete');
+      expectBlocks([
+        'Previous',
+        'abc Next',
+      ]);
+      expectCaret(1, 'abc Next', 'abc '.length);
+    });
+  });
+
+  describe('Delete □abc|□', function () {
+    /**
+     * P17: <p>□abc|□</p>
+     * Collapsed trailing space is absent — first Delete merges with Next.
+     */
+    it('should merge with the next block when the trailing space is collapsed', function () {
+      createPlaygroundCase(' abc ');
+      press(inText('abc', 'end'), 'Delete');
+      expectBlocks([
+        'Previous',
+        ' abc Next',
+      ]);
+      expectCaret(1, ' abc Next', ' abc '.length);
+    });
+  });
+
+  describe('Delete □|□□', function () {
+    /**
+     * P21: <p>□|□□</p>
+     * Space-only content is visually empty — Delete removes the block (like an empty block).
+     */
+    it('should remove the visually empty spaces-only block', function () {
+      createPlaygroundCase('   ');
+      press(inFirstChild(1), 'Delete');
+      expectBlocks([
+        'Previous',
+        'Next',
+      ]);
+      expectCaret(1, 'Next', 0);
+    });
+  });
+
+  describe('Delete □<br>□|', function () {
+    /**
+     * P22: <p>□<br>□|</p>
+     * Visually empty single-line block — Delete removes it entirely.
+     */
+    it('should remove the visually empty spaced soft-break block', function () {
+      createPlaygroundCase(' <br> ');
+      press((el) => {
+        const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+
+        return [textNodes[1], 1];
+      }, 'Delete');
+      expectBlocks([
+        'Previous',
+        'Next',
+      ]);
+      expectCaret(1, 'Next', 0);
+    });
+  });
+
+  describe('Delete Previous| before □<br>□', function () {
+    /**
+     * P22: <p>Previous|</p><p>□<br>□</p><p>Next</p>
+     * The middle block is visually empty — Delete removes it entirely (like an empty block).
+     */
+    it('should remove the visually empty spaced soft-break block when Delete is pressed at the end of Previous', function () {
+      createPlaygroundCase(' <br> ');
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .eq(0)
+        .find('[contenteditable=true]')
+        .click()
+        .type('{end}{del}');
+
+      expectBlocks([
+        'Previous',
+        'Next',
+      ]);
+      expectCaret(0, 'Previous', 'Previous'.length);
     });
   });
 });

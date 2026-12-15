@@ -226,21 +226,6 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
 }
 
 /**
- * Returns the editable root element for caret boundary detection.
- *
- * When a contenteditable contains block children, Dom.findAllInputs splits it into separate
- * "inputs" (one per deepest block element, since commit 63a82d34 / PR #589, 2019-01-12).
- * However, the caret moves through all of them natively, so for start/end detection we measure
- * against the whole contenteditable.
- *
- * @param input - A Block input (may be a child block element split by findAllInputs)
- * @returns The closest contenteditable ancestor, or the input itself if none
- */
-function getEditableRoot(input: HTMLElement): HTMLElement {
-  return input.closest<HTMLElement>('[contenteditable="true"]') ?? input;
-}
-
-/**
  * Checks if caret is at the start of the passed input
  *
  * Cases:
@@ -268,14 +253,12 @@ export function isCaretAtStartOfInput(input: HTMLElement): boolean {
     return (firstNode as HTMLInputElement).selectionEnd === 0;
   }
 
-  const editableRoot = getEditableRoot(input);
-
   /**
    * An empty input is at the start, unless it is an (empty) line with other lines around.
    * A contenteditable with <br> elements (e.g. <br><br>) has visible lines but no text,
    * so check those normally instead of using the empty shortcut.
    */
-  if (editableRoot === input && $.isEmpty(input) && input.querySelectorAll('br').length === 0) {
+  if ($.isEmpty(input) && input.querySelectorAll('br').length === 0) {
     return true;
   }
 
@@ -291,7 +274,7 @@ export function isCaretAtStartOfInput(input: HTMLElement): boolean {
   /**
    * If there is nothing visible to the left of the caret, it is considered to be at the start
    */
-  return checkContenteditableSliceForEmptiness(editableRoot, caretNode, caretOffset, 'left');
+  return checkContenteditableSliceForEmptiness(input, caretNode, caretOffset, 'left');
 }
 
 /**
@@ -334,5 +317,6 @@ export function isCaretAtEndOfInput(input: HTMLElement): boolean {
   /**
    * If there is nothing visible to the right of the caret, it is considered to be at the end
    */
-  return checkContenteditableSliceForEmptiness(getEditableRoot(input), caretNode, caretOffset, 'right');
+  return checkContenteditableSliceForEmptiness(input, caretNode, caretOffset, 'right');
 }
+

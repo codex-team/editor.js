@@ -1,5 +1,14 @@
 import { createEditorWithTextBlocks } from '../../../support/utils/createEditorWithTextBlocks';
 import ContentlessToolMock from '../../../fixtures/tools/ContentlessTool';
+import {
+  createPlaygroundCase,
+  expectBlocks,
+  expectCaret,
+  inFirstChild,
+  inText,
+  press,
+  pressArrowLeftWithNativeMove
+} from '../../../support/utils/playgroundWhitespacePress';
 
 describe('Arrow Left', function () {
   describe('starting whitespaces handling', function () {
@@ -33,7 +42,7 @@ describe('Arrow Left', function () {
             });
         });
     });
-    it(' | — should ignore invisible space before caret and move caret to the prev block', function () {
+    it(' | — should ignore a collapsed leading space and move to the prev block', function () {
       createEditorWithTextBlocks([
         '1',
         ' 2',
@@ -44,11 +53,8 @@ describe('Arrow Left', function () {
         .last() // select second block
         .click()
         .type('{leftArrow}') // set caret before "2"
-        .type('{leftArrow}'); // move to the prev block
+        .type('{leftArrow}'); // collapsed space → at start → previous block
 
-      /**
-       * Caret is set to the end of the previous block
-       */
       cy.window()
         .then((window) => {
           const selection = window.getSelection();
@@ -56,6 +62,7 @@ describe('Arrow Left', function () {
 
           cy.get('[data-cy=editorjs]')
             .find('.ce-paragraph')
+            .first()
             .should(($block) => {
               expect($block[0].contains(range.startContainer)).to.be.true;
               expect(range.startOffset).to.eq(1);
@@ -154,7 +161,7 @@ describe('Arrow Left', function () {
         });
     });
 
-    it(' &nbsp;| — should move caret over the visible space. Then move to the prev block', function () {
+    it(' &nbsp;| — should move over nbsp then ignore collapsed space and go to the prev block', function () {
       createEditorWithTextBlocks([
         '1',
         ' &nbsp;2',
@@ -165,12 +172,9 @@ describe('Arrow Left', function () {
         .last()
         .click()
         .type('{leftArrow}') // set caret before "2"
-        .type('{leftArrow}') // remove nbsp
-        .type('{leftArrow}'); // ignore regular space and move to the prev block
+        .type('{leftArrow}') // move caret over nbsp
+        .type('{leftArrow}'); // collapsed leading space → previous block
 
-      /**
-       * Caret is set to the end of the previous block
-       */
       cy.window()
         .then((window) => {
           const selection = window.getSelection();
@@ -178,6 +182,7 @@ describe('Arrow Left', function () {
 
           cy.get('[data-cy=editorjs]')
             .find('.ce-paragraph')
+            .first()
             .should(($block) => {
               expect($block[0].contains(range.startContainer)).to.be.true;
               expect(range.startOffset).to.eq(1);
@@ -276,5 +281,90 @@ describe('Arrow Left', function () {
             expect(range.startOffset).to.eq(1);
           });
       });
+  });
+
+  describe('ArrowLeft □|abc', function () {
+    /**
+     * P15: <p>□|abc</p>
+     * Collapsed leading space is absent — first ArrowLeft leaves to Previous.
+     */
+    it('should move to the previous block when the leading space is collapsed', function () {
+      createPlaygroundCase(' abc');
+      press(inText('abc', 0), 'ArrowLeft');
+      expectBlocks([
+        'Previous',
+        ' abc',
+        'Next',
+      ]);
+      expectCaret(0, 'Previous', 'Previous'.length);
+    });
+  });
+
+  describe('ArrowLeft □|abc□', function () {
+    /**
+     * P17: <p>□|abc□</p>
+     * Collapsed leading space is absent — first ArrowLeft leaves to Previous.
+     */
+    it('should move to the previous block when the leading space is collapsed', function () {
+      createPlaygroundCase(' abc ');
+      press(inFirstChild(1), 'ArrowLeft');
+      expectBlocks([
+        'Previous',
+        ' abc ',
+        'Next',
+      ]);
+      expectCaret(0, 'Previous', 'Previous'.length);
+    });
+  });
+
+  describe('ArrowLeft □|<br>□', function () {
+    /**
+     * P22: <p>□|<br>□</p>
+     * First empty line — first ArrowLeft leaves to Previous.
+     */
+    it('should move to the previous block on the first press', function () {
+      createPlaygroundCase(' <br> ');
+      press(inFirstChild(0), 'ArrowLeft');
+      expectBlocks([
+        'Previous',
+        ' <br> ',
+        'Next',
+      ]);
+      expectCaret(0, 'Previous', 'Previous'.length);
+    });
+  });
+
+  describe('ArrowLeft |Next after □<br>□', function () {
+    /**
+     * P22: <p>Previous</p><p>□<br>□</p><p>|Next</p>
+     * First ArrowLeft enters P22 without rewriting `□<br>□`; the next press leaves to the
+     * end of Previous. Navigation must not mutate the middle block HTML.
+     */
+    it('should travel through the spaced soft-break block to the end of Previous', function () {
+      createPlaygroundCase(' <br> ');
+      press(inText('Next', 0), 'ArrowLeft', 2);
+      expectBlocks([
+        'Previous',
+        ' <br> ',
+        'Next',
+      ]);
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .eq(1)
+        .should(($block) => {
+          const selection = $block[0].ownerDocument.getSelection();
+
+          expect($block[0].contains(selection.anchorNode)).to.be.true;
+        });
+
+      pressArrowLeftWithNativeMove();
+
+      expectBlocks([
+        'Previous',
+        ' <br> ',
+        'Next',
+      ]);
+      expectCaret(0, 'Previous', 'Previous'.length);
+    });
   });
 });

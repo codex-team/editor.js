@@ -176,39 +176,39 @@ export default class Dom {
   }
 
   /**
-   * Returns native inputs, textareas, and contenteditable elements, but a contenteditable
-   * that contains block elements is replaced by its deepest block elements. So the result
-   * may contain plain non-editable `<div>` lines nested inside a contenteditable, not the
-   * contenteditable itself.
+   * Returns native inputs, textareas, and contenteditable roots only.
+   * Contenteditables nested inside another contenteditable are excluded.
    *
-   * Example: `<div contenteditable><div>a</div><div>b</div></div>` → `[div(a), div(b)]`.
+   * Changed from splitting contenteditables into line divs (PR #589 / commit 63a82d34, 2019,
+   * moved in PR #1123) because that caused stale currentInput: inputIndex tracked lines,
+   * but nothing updated it on caret moves inside one contenteditable (focus listeners
+   * attached to non-focusable inner divs, mousedown before selection moves, selectionchange
+   * doesn't touch currentInput, arrows update after 20ms delay). Broke Delete on a last
+   * empty line of e.g. `<div>abc</div><div><br></div>` (jumped to |abc instead of merging).
    *
-   * The name "inputs" is misleading: these elements aren't input boundaries — the caret
-   * moves through the whole contenteditable natively. Callers that need real input boundaries
-   * climb back to the contenteditable (see `getEditableRoot` in `utils/caret.ts`).
-   *
-   * History: added in https://github.com/codex-team/editor.js/pull/589 (commit 63a82d34, 2019),
-   * moved here in https://github.com/codex-team/editor.js/pull/1123.
-   *
-   * TODO: should probably return only real inputs (native inputs and contenteditable roots):
-   * - Block.inputs / nextInput / previousInput would match real editable fields
-   * - getEditableRoot in caret utils would become unnecessary
-   * - Tab (Caret.navigateNext/Previous with force=true) would stop jumping between lines
-   * inside one contenteditable, even from the middle of a line
-   * - less surprising API for tools with line breaks
-   * Known consequence: Tab behaviour changes for every tool with block children in a contenteditable,
-   * so it needs a separate PR.
    * @param holder - element where to find inputs
    */
   public static findAllInputs(holder: Element): HTMLElement[] {
-    return _.array(holder.querySelectorAll(Dom.allInputsSelector))
-      .reduce((result, input) => {
-        if (Dom.isNativeInput(input) || Dom.containsOnlyInlineElements(input)) {
-          return [...result, input];
-        }
+    const allMatches = _.array(holder.querySelectorAll(Dom.allInputsSelector));
 
-        return [...result, ...Dom.getDeepestBlockElements(input)];
-      }, []);
+    return allMatches.filter((input) => {
+      /* Keep all native inputs */
+      if (Dom.isNativeInput(input)) {
+        return true;
+      }
+
+      /* For contenteditables, exclude those nested inside another contenteditable */
+      let parent = input.parentElement;
+
+      while (parent && parent !== holder) {
+        if (parent.matches('[contenteditable=true]')) {
+          return false; /* Nested contenteditable, exclude */
+        }
+        parent = parent.parentElement;
+      }
+
+      return true; /* Root contenteditable */
+    });
   }
 
   /**
@@ -371,7 +371,11 @@ export default class Dom {
       nodeText = nodeText.replace(new RegExp(ignoreChars, 'g'), '');
     }
 
-    return nodeText.length === 0;
+    /**
+     * Collapsed whitespace (spaces/tabs/newlines) is invisible in a contenteditable,
+     * so treat it like an empty text node — e.g. P22 `□<br>□` is an empty block.
+     */
+    return nodeText.length === 0 || isCollapsedWhitespaces(nodeText);
   }
 
   /**
@@ -448,6 +452,16 @@ export default class Dom {
   }
 
   /**
+   * True when the node is a block-level HTML element (see {@link Dom.blockElements}).
+   * Used to detect visual line boxes (e.g. Chrome Enter `<div>` lines).
+   * @param node - node to check
+   */
+  public static isBlockElement(node: Node): node is HTMLElement {
+    return node.nodeType === Node.ELEMENT_NODE &&
+      Dom.blockElements.includes((node as HTMLElement).tagName.toLowerCase());
+  }
+
+  /**
    * Return array of names of block html elements
    * @returns {string[]}
    */
@@ -516,21 +530,6 @@ export default class Dom {
     };
 
     return Array.from(wrapper.children).every(check);
-  }
-
-  /**
-   * Find and return all block elements in the passed parent (including subtree)
-   * @param {HTMLElement} parent - root element
-   * @returns {HTMLElement[]}
-   */
-  public static getDeepestBlockElements(parent: HTMLElement): HTMLElement[] {
-    if (Dom.containsOnlyInlineElements(parent)) {
-      return [ parent ];
-    }
-
-    return Array.from(parent.children).reduce((result, element) => {
-      return [...result, ...Dom.getDeepestBlockElements(element as HTMLElement)];
-    }, []);
   }
 
   /**

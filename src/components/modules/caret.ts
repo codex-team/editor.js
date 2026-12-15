@@ -2,7 +2,11 @@ import Selection from '../selection';
 import Module from '../__module';
 import type Block from '../block';
 import * as caretUtils from '../utils/caret';
-import $  from '../dom';
+import $ from '../dom';
+import {
+  getNodeByLineAwareOffset,
+  resolveInputEdgePlacement,
+} from '../utils/caret-dom-helpers';
 
 /**
  * Caret
@@ -91,12 +95,15 @@ export default class Caret extends Module {
     let nodeToSet: Node;
     let offsetToSet = offset;
 
-    if (position === this.positions.START) {
-      nodeToSet = $.getDeepestNode(element, false) as Node;
-      offsetToSet = 0;
-    } else if (position === this.positions.END) {
-      nodeToSet = $.getDeepestNode(element, true) as Node;
-      offsetToSet = $.getContentLength(nodeToSet);
+    if (position === this.positions.START || position === this.positions.END) {
+      /**
+       * Skip collapsed-whitespace edge text so `□<br>□` lands on the `<br>` without
+       * rewriting the DOM (navigation must not mutate content).
+       */
+      const placement = resolveInputEdgePlacement(element, position === this.positions.END);
+
+      nodeToSet = placement.node;
+      offsetToSet = placement.offset;
     } else {
       const { node, offset: nodeOffset } = $.getNodeByOffset(element, offset);
 
@@ -117,6 +124,47 @@ export default class Caret extends Module {
   }
 
   /**
+   * Place the caret in a block at a line-aware offset (see getMergeGlueOffset /
+   * getNodeByLineAwareOffset). Uses the block's last input — the merge target.
+   * Unlike {@link Caret.setToBlock} with DEFAULT, offsets count visual line breaks.
+   *
+   * @param block - block that owns the input
+   * @param offset - line-aware offset inside the last input
+   */
+  public setToBlockAtLineOffset(block: Block, offset: number): void {
+    const { BlockManager, BlockSelection } = this.Editor;
+
+    BlockSelection.clearSelection();
+
+    if (!block.focusable) {
+      window.getSelection()?.removeAllRanges();
+      BlockSelection.selectBlock(block);
+      BlockManager.currentBlock = block;
+
+      return;
+    }
+
+    const element = block.lastInput;
+
+    if (element === undefined) {
+      return;
+    }
+
+    const { node, offset: nodeOffset } = getNodeByLineAwareOffset(element, offset);
+
+    if (node !== null) {
+      this.set(node as HTMLElement, nodeOffset);
+    } else {
+      const deepest = $.getDeepestNode(element, true) as Node;
+
+      this.set(deepest as HTMLElement, $.getContentLength(deepest));
+    }
+
+    BlockManager.setCurrentBlockByChildNode(block.holder);
+    block.currentInput = element;
+  }
+
+  /**
    * Set caret to the current input of current Block.
    *
    * @param {HTMLElement} input - input where caret should be set
@@ -126,19 +174,20 @@ export default class Caret extends Module {
    */
   public setToInput(input: HTMLElement, position: string = this.positions.DEFAULT, offset = 0): void {
     const { currentBlock } = this.Editor.BlockManager;
-    const nodeToSet = $.getDeepestNode(input);
 
     switch (position) {
       case this.positions.START:
-        this.set(nodeToSet as HTMLElement, 0);
-        break;
+      case this.positions.END: {
+        const placement = resolveInputEdgePlacement(input, position === this.positions.END);
 
-      case this.positions.END:
-        this.set(nodeToSet as HTMLElement, $.getContentLength(nodeToSet));
+        this.set(placement.node as HTMLElement, placement.offset);
         break;
+      }
 
       default:
         if (offset) {
+          const nodeToSet = $.getDeepestNode(input, false);
+
           this.set(nodeToSet as HTMLElement, offset);
         }
     }
