@@ -344,14 +344,7 @@ export class PopoverDesktop extends PopoverAbstract {
 
     popoverClone.classList.add(css.popoverOpened);
     popoverClone.querySelector('.' + css.popoverNested)?.remove();
-
-    /**
-     * Mount the clone next to the real popover when attached so direction and
-     * inherited styles match the live toolbar (body is always LTR).
-     */
-    const mountNode = this.nodes.popover.parentElement ?? document.body;
-
-    mountNode.appendChild(popoverClone);
+    document.body.appendChild(popoverClone);
 
     const container = popoverClone.querySelector('.' + css.popoverContainer) as HTMLElement;
 
