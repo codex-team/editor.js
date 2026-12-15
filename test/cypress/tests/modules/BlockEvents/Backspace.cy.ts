@@ -1238,14 +1238,21 @@ describe('Backspace keydown', function () {
   describe('Backspace |Next after □<br>□', function () {
     /**
      * P22: <p>□<br>□</p><p>|Next</p>
-     * Same as Backspace after `<br><br>` — fill the trailing empty line → `<br>Next`.
+     * The middle block is visually empty — Backspace removes it entirely (like an empty block).
      */
-    it('should fill the trailing empty line when the previous block is spaced soft-break empty lines', function () {
+    it('should remove the visually empty spaced soft-break block when Backspace is pressed at the start of Next', function () {
       createPlaygroundCase(' <br> ');
-      press(inText('Next', 0), 'Backspace', 2);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .eq(2)
+        .find('[contenteditable=true]')
+        .click()
+        .type('{moveToStart}{backspace}');
+
       expectBlocks([
         'Previous',
-        '<br>Next',
+        'Next',
       ]);
       expectCaret(1, 'Next', 0);
     });

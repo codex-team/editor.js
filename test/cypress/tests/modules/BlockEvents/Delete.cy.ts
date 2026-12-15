@@ -736,14 +736,20 @@ describe('Delete keydown', function () {
   describe('Delete Previous| before □<br>□', function () {
     /**
      * P22: <p>Previous|</p><p>□<br>□</p><p>Next</p>
-     * Same as Delete into `<br><br>` — consume one empty line, leave `<br>`.
+     * The middle block is visually empty — Delete removes it entirely (like an empty block).
      */
-    it('should consume one empty line when the next block is spaced soft-break empty lines', function () {
+    it('should remove the visually empty spaced soft-break block when Delete is pressed at the end of Previous', function () {
       createPlaygroundCase(' <br> ');
-      press(inText('Previous', 'end'), 'Delete', 0);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .eq(0)
+        .find('[contenteditable=true]')
+        .click()
+        .type('{end}{del}');
+
       expectBlocks([
         'Previous',
-        '<br>',
         'Next',
       ]);
       expectCaret(0, 'Previous', 'Previous'.length);
