@@ -176,4 +176,55 @@ describe('Renderer module', function () {
       .find('.ce-block')
       .should('have.length', 1);
   });
+
+  it('should wait for rendered frames before completing blocks.render()', function () {
+    cy.createEditor({})
+      .as('editorInstance');
+
+    cy.get<EditorJS>('@editorInstance')
+      .then((editor) => {
+        cy.window().then((window) => {
+          const frameCallbacks: FrameRequestCallback[] = [];
+
+          cy.stub(window, 'requestAnimationFrame')
+            .callsFake((callback) => {
+              frameCallbacks.push(callback);
+
+              return frameCallbacks.length;
+            });
+
+          let renderCompleted = false;
+          const rendering = editor.blocks.render({
+            blocks: [
+              {
+                type: 'paragraph',
+                data: {
+                  text: 'rendered content',
+                },
+              },
+            ],
+          }).then(() => {
+            renderCompleted = true;
+          });
+
+          return cy.wrap(null)
+            .then(() => {
+              expect(renderCompleted).to.be.false;
+              expect(frameCallbacks).to.have.length(1);
+
+              frameCallbacks.shift()?.(0);
+
+              expect(renderCompleted).to.be.false;
+              expect(frameCallbacks).to.have.length(1);
+
+              frameCallbacks.shift()?.(0);
+
+              return rendering;
+            })
+            .then(() => {
+              expect(renderCompleted).to.be.true;
+            });
+        });
+      });
+  });
 });
