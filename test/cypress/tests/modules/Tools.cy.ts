@@ -325,6 +325,41 @@ describe('Tools module', () => {
         expect(tool.tunes.has('blockTune2')).to.be.false;
       });
 
+      it('should skip unavailable or invalid block tunes and log a warning', () => {
+        const warnStub = cy.stub(console, 'warn');
+
+        const toolsModule = constructModule({
+          tools: {
+            paragraph: {
+              class: class {
+                public render(): HTMLElement {
+                  return document.createElement('div');
+                }
+              } as any,
+              tunes: ['tuneWithInstanceIsTune', 'nonExistentTune'],
+            },
+            tuneWithInstanceIsTune: class {
+              /**
+               * Intentionally defined as an instance method instead of static getter
+               */
+              public isTune(): boolean {
+                return true;
+              }
+            } as any,
+          },
+        });
+
+        return toolsModule.prepare().then(() => {
+          const paragraphTool = toolsModule.blockTools.get('paragraph');
+
+          expect(paragraphTool.tunes.has('tuneWithInstanceIsTune')).to.be.false;
+          expect(paragraphTool.tunes.has('nonExistentTune')).to.be.false;
+          expect(paragraphTool.tunes.has('delete')).to.be.true;
+          expect(Array.from(paragraphTool.tunes.values()).every((tune) => tune !== undefined)).to.be.true;
+          expect(warnStub).to.be.called;
+        });
+      });
+
       it('Block Tools should contain inline tools in correct order', () => {
         let tool = module.blockTools.get('blockTool');
 
