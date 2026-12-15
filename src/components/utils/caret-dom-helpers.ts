@@ -239,6 +239,21 @@ export function getVisualLines(root: HTMLElement): Array<DomVisualLine> {
 }
 
 /**
+ * True when the given contenteditable has more than one visual line.
+ * Used so `<br><br>` is not deleted as a single empty placeholder.
+ * Callers pass the merge-relevant input (Delete: next firstInput; Backspace: previous lastInput).
+ *
+ * @param input - contenteditable to inspect; undefined or native input → false
+ */
+export function hasMultipleVisualLines(input: HTMLElement | undefined): boolean {
+  if (input === undefined || Dom.isNativeInput(input)) {
+    return false;
+  }
+
+  return getVisualLines(input).length > 1;
+}
+
+/**
  * Line-aware offset at the end of the last visual line's text:
  * visible text length of every line + one per visual line break before the last line.
  *
