@@ -9,6 +9,10 @@ import Module from '../__module';
 import $ from '../dom';
 import * as _ from '../utils';
 import Blocks from '../blocks';
+import {
+  extractFirstVisualLine,
+  getVisualLines
+} from '../utils/caret-dom-helpers';
 import type { BlockToolData, PasteEvent, ToolConfig } from '../../../types';
 import type { BlockTuneData } from '../../../types/block-tunes/block-tune-data';
 import BlockAPI from '../block/api';
@@ -524,6 +528,76 @@ export default class BlockManager extends Module {
 
     await targetBlock.mergeWith(blockToMergeData);
     this.removeBlock(blockToMerge);
+    this.currentBlockIndex = this._blocks.indexOf(targetBlock);
+  }
+
+  /**
+   * Merge only the first visual line of `blockToMerge` into `targetBlock`, leaving
+   * later lines in the next block (Delete at the end of the block). Falls back to a
+   * full {@link BlockManager.mergeBlocks} when the next block is single-line, is a
+   * native input, is another tool, or the target has no import conversion.
+   *
+   * The extracted line is HTML from a temporary wrapper (one visual line only, so
+   * sanitizing away a line `<div>` cannot glue lines). It is converted with the
+   * target tool's {@link ConversionConfig.import} — the same path as cross-tool
+   * merges — so Tool `save()` is never called on a foreign element.
+   *
+   * @param targetBlock - block that receives the first line
+   * @param blockToMerge - block whose first visual line is extracted
+   */
+  public async mergeBlockWithFirstLineOfAnotherBlock(targetBlock: Block, blockToMerge: Block): Promise<void> {
+    const nextInput = blockToMerge.firstInput;
+
+    if (nextInput === undefined || $.isNativeInput(nextInput) || !targetBlock.mergeable) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    const lines = getVisualLines(nextInput as HTMLElement);
+
+    if (lines.length <= 1) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    /**
+     * Different tools, or a target without import conversion — whole-block merge.
+     */
+    if (targetBlock.name !== blockToMerge.name || !isBlockConvertable(targetBlock, 'import')) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    /**
+     * Clone the first visual line for merge data without mutating the next block yet.
+     * Only after mergeWith succeeds do we delete that line from the next input.
+     */
+    const fragment = extractFirstVisualLine(nextInput as HTMLElement, false);
+    const wrapper = $.make('div');
+
+    wrapper.appendChild(fragment);
+
+    /**
+     * Empty extracted line → convert `''` (import yields the tool's empty data shape).
+     * Non-empty → convert the line HTML via conversionConfig.import + sanitize.
+     */
+    const lineHtml = $.isEmpty(wrapper) ? '' : wrapper.innerHTML;
+    const cleanData = this.convertStringToSanitizedBlockData(
+      lineHtml,
+      targetBlock.tool,
+      targetBlock.tool.settings
+    );
+
+    await targetBlock.mergeWith(cleanData);
+
+    extractFirstVisualLine(nextInput as HTMLElement, true);
+
+    /**
+     * Drop the next block only when the remainder has no nodes left. A leftover sole
+     * `<br>` (after consuming one empty line from `<br><br>` / `□<br>□`) isEmpty but must
+     * stay — that empty line is the remaining content.
+     */
+    if ((nextInput as HTMLElement).childNodes.length === 0) {
+      this.removeBlock(blockToMerge);
+    }
+
     this.currentBlockIndex = this._blocks.indexOf(targetBlock);
   }
 

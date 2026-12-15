@@ -1,5 +1,13 @@
 import { createEditorWithTextBlocks } from '../../../support/utils/createEditorWithTextBlocks';
 import ContentlessToolMock from '../../../fixtures/tools/ContentlessTool';
+import {
+  createPlaygroundCase,
+  expectBlocks,
+  expectCaret,
+  inFirstChild,
+  inText,
+  press
+} from '../../../support/utils/playgroundWhitespacePress';
 
 describe('Arrow Right', function () {
   describe('starting whitespaces handling', function () {
@@ -37,7 +45,7 @@ describe('Arrow Right', function () {
         });
     });
 
-    it('"| " — should ignore invisible space after caret and move caret to the next block', function () {
+    it('"| " — should ignore a collapsed trailing space and move to the next block', function () {
       createEditorWithTextBlocks([
         '1 ',
         '2',
@@ -49,11 +57,8 @@ describe('Arrow Right', function () {
         .click()
         .type('{moveToStart}')
         .type('{rightArrow}') // set caret after "1"
-        .type('{rightArrow}'); // ignore " " and move to the next block
+        .type('{rightArrow}'); // collapsed space → at end → next block
 
-      /**
-       * Caret is set to the start of the next block
-       */
       cy.window()
         .then((window) => {
           const selection = window.getSelection();
@@ -166,7 +171,7 @@ describe('Arrow Right', function () {
         });
     });
 
-    it('"|&nbsp; " — should move caret over the visible space. Then ignore a trailing space and move to the next block', function () {
+    it('"|&nbsp; " — should move over nbsp then ignore collapsed space and go to the next block', function () {
       createEditorWithTextBlocks([
         '1&nbsp; ',
         '2',
@@ -179,11 +184,8 @@ describe('Arrow Right', function () {
         .type('{moveToStart}')
         .type('{rightArrow}') // set caret after "1"
         .type('{rightArrow}') // move caret over nbsp
-        .type('{rightArrow}'); // ignore " " and move to the next block
+        .type('{rightArrow}'); // collapsed trailing space → next block
 
-      /**
-       * Caret is set to the start of the next block
-       */
       cy.window()
         .then((window) => {
           const selection = window.getSelection();
@@ -289,5 +291,77 @@ describe('Arrow Right', function () {
             expect(range.startOffset).to.eq(0);
           });
       });
+  });
+
+  describe('ArrowRight abc|□', function () {
+    /**
+     * abc|□
+     * Collapsed trailing space is absent — first ArrowRight leaves to Next.
+     */
+    it('should move to the next block when the trailing space is collapsed', function () {
+      createPlaygroundCase('abc ');
+      press(inText('abc', 'end'), 'ArrowRight');
+      expectBlocks([
+        'Previous',
+        'abc ',
+        'Next',
+      ]);
+      expectCaret(2, 'Next', 0);
+    });
+  });
+
+  describe('ArrowRight □abc|□', function () {
+    /**
+     * □abc|□
+     * Collapsed trailing space is absent — first ArrowRight leaves to Next.
+     */
+    it('should move to the next block when the trailing space is collapsed', function () {
+      createPlaygroundCase(' abc ');
+      press(inText('abc', 'end'), 'ArrowRight');
+      expectBlocks([
+        'Previous',
+        ' abc ',
+        'Next',
+      ]);
+      expectCaret(2, 'Next', 0);
+    });
+  });
+
+  describe('ArrowRight □|□□', function () {
+    /**
+     * □|□□
+     * Space-only content is collapsed — first ArrowRight leaves to Next.
+     */
+    it('should move to the next block when the content is only collapsed spaces', function () {
+      createPlaygroundCase('   ');
+      press(inFirstChild(1), 'ArrowRight');
+      expectBlocks([
+        'Previous',
+        '   ',
+        'Next',
+      ]);
+      expectCaret(2, 'Next', 0);
+    });
+  });
+
+  describe('ArrowRight □<br>□|', function () {
+    /**
+     * □<br>□|
+     * Last empty line — first ArrowRight leaves to Next.
+     */
+    it('should move to the next block on the first press', function () {
+      createPlaygroundCase(' <br> ');
+      press((el) => {
+        const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+
+        return [textNodes[1], 1];
+      }, 'ArrowRight');
+      expectBlocks([
+        'Previous',
+        ' <br> ',
+        'Next',
+      ]);
+      expectCaret(2, 'Next', 0);
+    });
   });
 });
