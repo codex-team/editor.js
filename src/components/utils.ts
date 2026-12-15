@@ -398,11 +398,14 @@ export function getFileExtension(file: File): string {
 /**
  * Check if string is MIME type
  *
+ * Type and subtype names may contain letters, digits and !#$&-^_.+ (RFC 6838, section 4.2),
+ * e.g. «application/vnd.ms-excel» or «image/svg+xml». Subtype can also be a «*» wildcard.
+ *
  * @param {string} type - string to check
  * @returns {boolean}
  */
 export function isValidMimeType(type: string): boolean {
-  return /^[-\w]+\/([-+\w]+|\*)$/.test(type);
+  return /^[\w!#$&^.+-]+\/([\w!#$&^.+-]+|\*)$/.test(type);
 }
 
 /**

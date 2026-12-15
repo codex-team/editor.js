@@ -17,6 +17,7 @@
 - `Fix` - Destroy Tools when their Blocks are replaced or removed, and call the `removed()` hook before destruction
 - `Fix` - Popovers no longer leave a `keydown` listener on `document` after they close
 - `Fix` - Inline Toolbar no longer overflows the content column by a classic scrollbar width in RTL (and similar tight layouts)
+- `Fix` - `pasteConfig.files.mimeTypes` accepts MIME types with dots in the name, such as `application/vnd.ms-excel`, instead of dropping them as invalid
 
 ### 2.31.7
 
