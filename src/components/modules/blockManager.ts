@@ -566,7 +566,11 @@ export default class BlockManager extends Module {
       return this.mergeBlocks(targetBlock, blockToMerge);
     }
 
-    const fragment = extractFirstVisualLine(nextInput as HTMLElement);
+    /**
+     * Clone the first visual line for merge data without mutating the next block yet.
+     * Only after mergeWith succeeds do we delete that line from the next input.
+     */
+    const fragment = extractFirstVisualLine(nextInput as HTMLElement, false);
     const wrapper = $.make('div');
 
     wrapper.appendChild(fragment);
@@ -583,6 +587,8 @@ export default class BlockManager extends Module {
     );
 
     await targetBlock.mergeWith(cleanData);
+
+    extractFirstVisualLine(nextInput as HTMLElement, true);
 
     /**
      * Drop the next block only when the remainder has no nodes left. A leftover sole

@@ -381,19 +381,21 @@ export function getNodeByLineAwareOffset(root: Node, totalOffset: number): { nod
 }
 
 /**
- * Extract the first visual line from a contenteditable into a fragment (same
- * Range.extractContents idea as Enter-split). Remaining lines stay in `root`.
+ * Take the first visual line from a contenteditable into a fragment (same
+ * Range idea as Enter-split). Remaining lines stay in `root` when
+ * `removeFromRoot` is true; when false, `root` is left untouched (clone only).
  *
  * Callers must only use this when `root` has more than one visual line (see
  * BlockManager.mergeBlocksForwards); single-line / empty roots are handled by a
  * full block merge instead.
  *
  * Soft-break terminators are not included in the fragment: the range ends before the
- * recorded `<br>`, then that `<br>` is removed from `root`. A fragment that is only an
- * empty line (`<br>`) keeps its placeholder.
+ * recorded `<br>`, then that `<br>` is removed from `root` when mutating. A fragment
+ * that is only an empty line (`<br>`) keeps its placeholder.
  * @param root - multi-line contenteditable
+ * @param removeFromRoot - when true (default), delete the line from `root`; when false, clone only
  */
-export function extractFirstVisualLine(root: HTMLElement): DocumentFragment {
+export function extractFirstVisualLine(root: HTMLElement, removeFromRoot = true): DocumentFragment {
   const lines = getVisualLines(root);
   const firstLine = lines[0];
   const range = document.createRange();
@@ -407,11 +409,14 @@ export function extractFirstVisualLine(root: HTMLElement): DocumentFragment {
   if (firstLine.terminatorBr !== null && root.contains(firstLine.terminatorBr)) {
     range.setEndBefore(firstLine.terminatorBr);
 
-    const fragment = range.extractContents();
-    const terminator = firstLine.terminatorBr;
+    const fragment = removeFromRoot ? range.extractContents() : range.cloneContents();
 
-    if (terminator.parentNode !== null) {
-      terminator.parentNode.removeChild(terminator);
+    if (removeFromRoot) {
+      const terminator = firstLine.terminatorBr;
+
+      if (terminator.parentNode !== null) {
+        terminator.parentNode.removeChild(terminator);
+      }
     }
 
     trimExtractedVisualLineFragment(fragment);
@@ -427,7 +432,7 @@ export function extractFirstVisualLine(root: HTMLElement): DocumentFragment {
 
   range.setEndBefore(cutNode);
 
-  const fragment = range.extractContents();
+  const fragment = removeFromRoot ? range.extractContents() : range.cloneContents();
 
   trimExtractedVisualLineFragment(fragment);
 
