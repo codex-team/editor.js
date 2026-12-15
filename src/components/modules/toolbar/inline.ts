@@ -12,7 +12,6 @@ import { CommonInternalSettings } from '../../tools/base';
 import type { Popover, PopoverItemHtmlParams, PopoverItemParams, WithChildren } from '../../utils/popover';
 import { PopoverItemType } from '../../utils/popover';
 import { PopoverInline } from '../../utils/popover/popover-inline';
-import { css as popoverCSS } from '../../utils/popover/popover.const';
 import type InlineToolAdapter from 'src/components/tools/inline';
 
 /**
@@ -208,38 +207,11 @@ export default class InlineToolbar extends Module<InlineToolbarNodes> {
       },
     });
 
+    this.move(this.popover.size.width);
+
     this.nodes.wrapper?.append(this.popover.getElement());
 
-    /**
-     * Clamp against the content edge using the width of the popover as it will be shown
-     * inside the editor. PopoverDesktop.size measures a clone on document.body (LTR), which
-     * can disagree with the live width under direction:rtl and then leave the toolbar past
-     * the content edge (seen as a ~15px miss on Chrome/Edge CI).
-     */
-    this.popover.getElement().classList.add(popoverCSS.popoverOpened);
-    this.move(this.getAttachedPopoverWidth());
     this.popover.show();
-  }
-
-  /**
-   * Width of the inline popover container after it is attached to the editor.
-   *
-   * Falls back to PopoverDesktop.size when the live box is not measurable yet.
-   */
-  private getAttachedPopoverWidth(): number {
-    const container = this.nodes.wrapper?.querySelector(
-      `.${popoverCSS.popoverContainer}`
-    ) as HTMLElement | null;
-
-    if (container !== null) {
-      const liveWidth = container.getBoundingClientRect().width;
-
-      if (liveWidth > 0) {
-        return liveWidth;
-      }
-    }
-
-    return this.popover?.size.width ?? 0;
   }
 
   /**
@@ -266,7 +238,7 @@ export default class InlineToolbar extends Module<InlineToolbarNodes> {
      * Prevent InlineToolbar from overflowing the content zone on the right side
      */
     if (realRightCoord > contentRect.right) {
-      newCoords.x = contentRect.right - popoverWidth - wrapperOffset.x;
+      newCoords.x = contentRect.right -popoverWidth - wrapperOffset.x;
     }
 
     this.nodes.wrapper!.style.left = Math.floor(newCoords.x) + 'px';
