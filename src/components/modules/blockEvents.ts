@@ -3,7 +3,6 @@
  */
 import Module from '../__module';
 import * as _ from '../utils';
-import $ from '../dom';
 import SelectionUtils from '../selection';
 import Flipper from '../flipper';
 import type Block from '../block';
