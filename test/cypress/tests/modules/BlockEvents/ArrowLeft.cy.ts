@@ -285,7 +285,7 @@ describe('Arrow Left', function () {
 
   describe('ArrowLeft □|abc', function () {
     /**
-     * P15: <p>□|abc</p>
+     * □|abc
      * Collapsed leading space is absent — first ArrowLeft leaves to Previous.
      */
     it('should move to the previous block when the leading space is collapsed', function () {
@@ -302,7 +302,7 @@ describe('Arrow Left', function () {
 
   describe('ArrowLeft □|abc□', function () {
     /**
-     * P17: <p>□|abc□</p>
+     * □|abc□
      * Collapsed leading space is absent — first ArrowLeft leaves to Previous.
      */
     it('should move to the previous block when the leading space is collapsed', function () {
@@ -319,7 +319,7 @@ describe('Arrow Left', function () {
 
   describe('ArrowLeft □|<br>□', function () {
     /**
-     * P22: <p>□|<br>□</p>
+     * □|<br>□
      * First empty line — first ArrowLeft leaves to Previous.
      */
     it('should move to the previous block on the first press', function () {
@@ -336,8 +336,8 @@ describe('Arrow Left', function () {
 
   describe('ArrowLeft |Next after □<br>□', function () {
     /**
-     * P22: <p>Previous</p><p>□<br>□</p><p>|Next</p>
-     * First ArrowLeft enters P22 without rewriting `□<br>□`; the next press leaves to the
+     * Previous / □<br>□ / |Next
+     * First ArrowLeft enters the `□<br>□` block without rewriting it; the next press leaves to the
      * end of Previous. Navigation must not mutate the middle block HTML.
      */
     it('should travel through the spaced soft-break block to the end of Previous', function () {

@@ -184,8 +184,8 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
   tempDiv.appendChild(clonedContent);
 
   /**
-   * Count <br>s from the cloned slice only — same as filtering contenteditable's
-   * <br>s with isNodeInsideRange, without O(N²) indexOf+comparePoint walks.
+   * Count <br>s from the cloned range slice (tempDiv) instead of walking every
+   * contenteditable <br> with per-node indexOf + comparePoint.
    */
   const lineBreaks = Array.from(tempDiv.querySelectorAll('br'));
 

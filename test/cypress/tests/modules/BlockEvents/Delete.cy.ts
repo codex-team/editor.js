@@ -667,7 +667,7 @@ describe('Delete keydown', function () {
 
   describe('Delete abc|□', function () {
     /**
-     * P16: <p>abc|□</p>
+     * abc|□
      * Collapsed trailing space is absent — first Delete merges with Next.
      */
     it('should merge with the next block when the trailing space is collapsed', function () {
@@ -683,7 +683,7 @@ describe('Delete keydown', function () {
 
   describe('Delete □abc|□', function () {
     /**
-     * P17: <p>□abc|□</p>
+     * □abc|□
      * Collapsed trailing space is absent — first Delete merges with Next.
      */
     it('should merge with the next block when the trailing space is collapsed', function () {
@@ -699,7 +699,7 @@ describe('Delete keydown', function () {
 
   describe('Delete □|□□', function () {
     /**
-     * P21: <p>□|□□</p>
+     * □|□□
      * Space-only content is visually empty — Delete removes the block (like an empty block).
      */
     it('should remove the visually empty spaces-only block', function () {
@@ -715,7 +715,7 @@ describe('Delete keydown', function () {
 
   describe('Delete □<br>□|', function () {
     /**
-     * P22: <p>□<br>□|</p>
+     * □<br>□|
      * Visually empty single-line block — Delete removes it entirely.
      */
     it('should remove the visually empty spaced soft-break block', function () {
@@ -735,7 +735,7 @@ describe('Delete keydown', function () {
 
   describe('Delete Previous| before □<br>□', function () {
     /**
-     * P22: <p>Previous|</p><p>□<br>□</p><p>Next</p>
+     * Previous| / □<br>□ / Next
      * The middle block is visually empty — Delete removes it entirely (like an empty block).
      */
     it('should remove the visually empty spaced soft-break block when Delete is pressed at the end of Previous', function () {

@@ -295,7 +295,7 @@ describe('Arrow Right', function () {
 
   describe('ArrowRight abc|□', function () {
     /**
-     * P16: <p>abc|□</p>
+     * abc|□
      * Collapsed trailing space is absent — first ArrowRight leaves to Next.
      */
     it('should move to the next block when the trailing space is collapsed', function () {
@@ -312,7 +312,7 @@ describe('Arrow Right', function () {
 
   describe('ArrowRight □abc|□', function () {
     /**
-     * P17: <p>□abc|□</p>
+     * □abc|□
      * Collapsed trailing space is absent — first ArrowRight leaves to Next.
      */
     it('should move to the next block when the trailing space is collapsed', function () {
@@ -329,7 +329,7 @@ describe('Arrow Right', function () {
 
   describe('ArrowRight □|□□', function () {
     /**
-     * P21: <p>□|□□</p>
+     * □|□□
      * Space-only content is collapsed — first ArrowRight leaves to Next.
      */
     it('should move to the next block when the content is only collapsed spaces', function () {
@@ -346,7 +346,7 @@ describe('Arrow Right', function () {
 
   describe('ArrowRight □<br>□|', function () {
     /**
-     * P22: <p>□<br>□|</p>
+     * □<br>□|
      * Last empty line — first ArrowRight leaves to Next.
      */
     it('should move to the next block on the first press', function () {

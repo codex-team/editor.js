@@ -267,7 +267,7 @@ function expectCaretAtMergeGlue(beforeMerged: string, mergedText = 'Next', block
     .find('[contenteditable=true]')
     .should(($el) => {
       /**
-       * Ignore whitespace-only text nodes between line wrappers (e.g. "\n" in P14)
+       * Ignore whitespace-only text nodes between line wrappers (e.g. "\n" between div lines)
        */
       const compact = ($el[0].textContent ?? '').replace(/\n/g, '');
 
@@ -387,7 +387,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P6: <p>abc|<br>def</p>
+       * abc|<br>def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('soft break between two text lines', function () {
@@ -401,7 +401,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P7: <p>abc|<br><b>de</b>f</p>
+       * abc|<br><b>de</b>f
        * Keep the native behaviour (join lines inside the block).
        */
       describe('soft break before a formatted second line', function () {
@@ -415,7 +415,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P8: <p>abc|<span contenteditable="false">X</span>def</p>
+       * abc|<span contenteditable="false">X</span>def
        * Keep the native behaviour (let the browser remove the span).
        */
       describe('non-editable span between text segments', function () {
@@ -429,7 +429,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P9: <div>abc|</div><div>def</div>
+       * <div>abc|</div><div>def</div>
        * Keep the native behaviour (join lines inside the block).
        */
       describe('flat div visual lines', function () {
@@ -443,7 +443,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P10: abc|<div>def</div>
+       * abc|<div>def</div>
        * Keep the native behaviour (join lines inside the block).
        */
       describe('bare first line followed by a div line', function () {
@@ -457,7 +457,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P11: <div><div>abc|</div><div>def</div></div>
+       * <div><div>abc|</div><div>def</div></div>
        * Keep the native behaviour (join lines inside the block).
        */
       describe('nested wrapper with inner div lines', function () {
@@ -471,7 +471,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P12: <div>abc|</div><div><br></div><div>def</div>
+       * <div>abc|</div><div><br></div><div>def</div>
        * Keep the native behaviour (join lines inside the block).
        */
       describe('empty div line between two text lines', function () {
@@ -485,7 +485,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P14: <div>abc|</div>
+       * <div>abc|</div>
       <div>def</div>
        * Keep the native behaviour (join lines inside the block).
        */
@@ -500,7 +500,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P16: <p>abc|□</p>
+       * abc|□
        * Collapsed trailing space is absent — Delete merges with Next on the first press.
        */
       describe('trailing space after text', function () {
@@ -515,7 +515,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P17: <p>□abc|□</p>
+       * □abc|□
        * Collapsed trailing space is absent — Delete merges with Next on the first press.
        */
       describe('leading and trailing spaces around text', function () {
@@ -530,7 +530,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P18: <p>abc| <br>def</p>
+       * abc| <br>def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('space before a soft break between lines', function () {
@@ -544,7 +544,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P19: <p>abc|<br> def</p>
+       * abc|<br> def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('space after a soft break between lines', function () {
@@ -558,7 +558,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P20: <p>abc| <br> def</p>
+       * abc| <br> def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('spaces around a soft break between lines', function () {
@@ -574,7 +574,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
     describe('tool with line breaks', function () {
       /**
-       * L2: <p>abc|<br><br></p>
+       * abc|<br><br>
        * Keep the native behaviour (remove a trailing soft break).
        */
       describe('double trailing soft break with a visible empty last line', function () {
@@ -588,7 +588,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L6: <p>abc|<br>def</p>
+       * abc|<br>def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('soft break between two text lines', function () {
@@ -602,7 +602,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L7: <p>abc|<br><b>de</b>f</p>
+       * abc|<br><b>de</b>f
        * Keep the native behaviour (join lines inside the block).
        */
       describe('soft break before a formatted second line', function () {
@@ -616,7 +616,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L8: <p>abc|<span contenteditable="false">X</span>def</p>
+       * abc|<span contenteditable="false">X</span>def
        * Keep the native behaviour (let the browser remove the span).
        */
       describe('non-editable span between text segments', function () {
@@ -644,7 +644,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L11: <div><div>abc|</div><div>def</div></div>
+       * <div><div>abc|</div><div>def</div></div>
        * Keep the native behaviour (join lines inside the block).
        */
       describe('nested wrapper with inner div lines', function () {
@@ -658,7 +658,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L15: <div>abc|</div>
+       * <div>abc|</div>
       <div>def</div>
        * Keep the native behaviour (join lines inside the block).
        */
@@ -673,7 +673,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L21: <p>abc| <br>def</p>
+       * abc| <br>def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('space before a soft break in a line-breaks tool', function () {
@@ -687,7 +687,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L22: <p>abc|<br> def</p>
+       * abc|<br> def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('space after a soft break in a line-breaks tool', function () {
@@ -733,7 +733,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P5: <p><br><br>|</p>
+       * <br><br>|
        * Merge the next block into the current block.
        */
       describe('two soft breaks only (two visible empty lines)', function () {
@@ -748,7 +748,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P6: <p>abc<br>def|</p>
+       * abc<br>def|
        * Merge the next block into the current block.
        */
       describe('soft break between two text lines', function () {
@@ -763,7 +763,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P8: <p>abc<span contenteditable="false">X</span>def|</p>
+       * abc<span contenteditable="false">X</span>def|
        * Merge the next block into the current block.
        */
       describe('non-editable span between text segments', function () {
@@ -778,7 +778,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P9: <div>abc</div><div>def|</div>
+       * <div>abc</div><div>def|</div>
        * Merge the next block into the current block.
        */
       describe('flat div visual lines', function () {
@@ -793,7 +793,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P10: abc<div>def|</div>
+       * abc<div>def|</div>
        * Merge the next block into the current block.
        */
       describe('bare first line followed by a div line', function () {
@@ -808,7 +808,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P11: <div><div>abc</div><div>def|</div></div>
+       * <div><div>abc</div><div>def|</div></div>
        * Merge the next block into the current block.
        */
       describe('nested wrapper with inner div lines', function () {
@@ -1175,7 +1175,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P15: <p> abc|</p>
+       *  abc|
        * Merge the next block into the current block.
        */
       describe('leading space before text', function () {
@@ -1190,7 +1190,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P16: <p>abc </p>
+       * abc 
        * Merge the next block into the current block.
        */
       describe('trailing space after text', function () {
@@ -1205,7 +1205,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P17: <p> abc </p>
+       *  abc 
        * Merge the next block into the current block.
        */
       describe('leading and trailing spaces around text', function () {
@@ -1220,7 +1220,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P21: <p>   </p>
+       *    
        * Visually empty spaces-only block: Delete removes it entirely.
        */
       describe('space-only content', function () {
@@ -1241,7 +1241,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P22: <p>□<br>□</p>
+       * □<br>□
        * Visually empty single-line block: Delete at its end removes it entirely.
        */
       describe('spaces with only a soft break between them', function () {
@@ -1269,7 +1269,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P22: <p>Previous|</p><p>□<br>□</p>
+       * Previous| / □<br>□
        * Delete at the end of Previous removes the visually empty next block entirely.
        */
       describe('previous block facing spaced soft-break empty lines', function () {
@@ -1292,7 +1292,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
     describe('tool with line breaks', function () {
       /**
-       * L1: <p>abc|<br></p>
+       * abc|<br>
        * Move the caret to the next block.
        */
       describe('trailing soft break with no visible line after it', function () {
@@ -1306,7 +1306,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L6: <p>abc<br>def|</p>
+       * abc<br>def|
        * Move the caret to the next block.
        */
       describe('soft break between two text lines', function () {
@@ -1346,7 +1346,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L11: <div><div>abc</div><div>def|</div></div>
+       * <div><div>abc</div><div>def|</div></div>
        * Move the caret to the next block.
        */
       describe('nested wrapper with inner div lines', function () {
@@ -1360,7 +1360,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L19: <p> abc|</p>
+       *  abc|
        * Move the caret to the next block.
        */
       describe('leading space before text in a line-breaks tool', function () {
@@ -1374,7 +1374,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L20: <p>abc </p>
+       * abc 
        * Move the caret to the next block.
        */
       describe('trailing space after text in a line-breaks tool', function () {
@@ -1388,7 +1388,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L23: <p>   </p>
+       *    
        * Visually empty spaces-only block: Delete removes it and lands on Next.
        */
       describe('space-only content in a line-breaks tool', function () {
@@ -1409,7 +1409,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L24: <p>abc  def|</p>
+       * abc  def|
        * Move the caret to the next block.
        */
       describe('multiple spaces between words in a line-breaks tool', function () {
@@ -1533,7 +1533,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
   describe('Delete on an empty line', function () {
     describe('paragraph', function () {
       /**
-       * P5: <p>|<br><br></p>
+       * |<br><br>
        * Keep the native behaviour (join the two empty lines).
        */
       describe('two soft breaks only (two visible empty lines)', function () {
@@ -1549,7 +1549,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
     describe('tool with line breaks', function () {
       /**
-       * L5: <p>|<br><br></p>
+       * |<br><br>
        * Keep the native behaviour (join the two empty lines).
        */
       describe('two soft breaks only (two visible empty lines)', function () {
@@ -1565,7 +1565,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
     describe('last empty line', function () {
       /**
-       * P13: <div><br></div><div>abc|</div><div><br></div>
+       * <div><br></div><div>abc|</div><div><br></div>
        * Keep the native behaviour (join with the trailing empty line).
        */
       describe('empty div lines at the start and end around a text line', function () {
@@ -1683,7 +1683,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P5: <p>|<br><br></p>
+       * |<br><br>
        * Remove the block.
        */
       describe('two soft breaks only (two visible empty lines)', function () {
@@ -1698,7 +1698,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P6: <p>|abc<br>def</p>
+       * |abc<br>def
        * Merge with the previous block.
        */
       describe('soft break between two text lines', function () {
@@ -1713,7 +1713,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P8: <p>|abc<span contenteditable="false">X</span>def</p>
+       * |abc<span contenteditable="false">X</span>def
        * Merge with the previous block.
        */
       describe('non-editable span between text segments', function () {
@@ -1728,7 +1728,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P9: <div>|abc</div><div>def</div>
+       * <div>|abc</div><div>def</div>
        * Merge with the previous block.
        */
       describe('flat div visual lines', function () {
@@ -1743,7 +1743,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P11: <div><div>|abc</div><div>def</div></div>
+       * <div><div>|abc</div><div>def</div></div>
        * Merge with the previous block.
        */
       describe('nested wrapper with inner div lines', function () {
@@ -1758,7 +1758,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P12: <div>abc</div><div><br></div><div>def</div>
+       * <div>abc</div><div><br></div><div>def</div>
        * Keep the native behaviour (remove the empty middle line).
        */
       describe('empty div line between two text lines', function () {
@@ -1772,7 +1772,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P13: <div><br></div><div>abc</div><div><br></div>
+       * <div><br></div><div>abc</div><div><br></div>
        * Merge with the previous block.
        */
       describe('empty div lines at the start and end around a text line', function () {
@@ -1787,7 +1787,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P15: <p>| abc</p>
+       * | abc
        * Merge with the previous block.
        */
       describe('leading space before text', function () {
@@ -1802,7 +1802,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P16: <p>|abc </p>
+       * |abc 
        * Merge with the previous block.
        */
       describe('trailing space after text', function () {
@@ -1817,7 +1817,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P17: <p> abc </p>
+       *  abc 
        * Merge with the previous block.
        */
       describe('leading and trailing spaces around text', function () {
@@ -1832,7 +1832,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P21: <p>   </p>
+       *    
        * Visually empty spaces-only block: Backspace removes it entirely.
        */
       describe('space-only content', function () {
@@ -1847,7 +1847,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P22: <p> <br> </p>
+       *  <br> 
        * Visually empty single-line block: Backspace removes it entirely.
        */
       describe('spaces with only a soft break between them', function () {
@@ -1864,7 +1864,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
     describe('tool with line breaks', function () {
       /**
-       * L6: <p>|abc<br>def</p>
+       * |abc<br>def
        * Move the caret to the previous block.
        */
       describe('soft break between two text lines', function () {
@@ -1902,7 +1902,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L11: <div><div>|abc</div><div>def</div></div>
+       * <div><div>|abc</div><div>def</div></div>
        * Move the caret to the previous block.
        */
       describe('nested wrapper with inner div lines', function () {
@@ -1916,7 +1916,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L19: <p> abc</p>
+       *  abc
        * Move the caret to the previous block.
        */
       describe('leading space before text in a line-breaks tool', function () {
@@ -1930,7 +1930,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L20: <p>|abc </p>
+       * |abc 
        * Move the caret to the previous block.
        */
       describe('trailing space after text in a line-breaks tool', function () {
@@ -1944,7 +1944,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L23: <p>   </p>
+       *    
        * Visually empty spaces-only block: Backspace removes it and lands on Previous.
        */
       describe('space-only content in a line-breaks tool', function () {
@@ -1959,7 +1959,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L24: <p>|abc  def</p>
+       * |abc  def
        * Move the caret to the previous block.
        */
       describe('multiple spaces between words in a line-breaks tool', function () {
@@ -1991,7 +1991,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P6: <p>abc<br>|def</p>
+       * abc<br>|def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('soft break between two text lines', function () {
@@ -2005,7 +2005,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P7: <p>abc<br><b>|de</b>f</p>
+       * abc<br><b>|de</b>f
        * Keep the native behaviour (join lines inside the block).
        */
       describe('soft break before a formatted second line', function () {
@@ -2019,7 +2019,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P8: <p>abc<span contenteditable="false">X</span>|def</p>
+       * abc<span contenteditable="false">X</span>|def
        * Keep the native behaviour (let the browser remove the span).
        */
       describe('non-editable span between text segments', function () {
@@ -2033,7 +2033,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P9: <div>abc</div><div>|def</div>
+       * <div>abc</div><div>|def</div>
        * Keep the native behaviour (join lines inside the block).
        */
       describe('flat div visual lines', function () {
@@ -2047,7 +2047,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P10: abc<div>|def</div>
+       * abc<div>|def</div>
        * Keep the native behaviour (join lines inside the block).
        */
       describe('bare first line followed by a div line', function () {
@@ -2061,7 +2061,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P12: <div>abc</div><div><br></div><div>|def</div>
+       * <div>abc</div><div><br></div><div>|def</div>
        * Keep the native behaviour (join lines inside the block).
        */
       describe('empty div line between two text lines', function () {
@@ -2075,7 +2075,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P13: <div><br></div><div>|abc</div><div><br></div>
+       * <div><br></div><div>|abc</div><div><br></div>
        * Keep the native behaviour (join with the leading empty line).
        */
       describe('empty div lines at the start and end around a text line', function () {
@@ -2089,7 +2089,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P14: <div>abc</div>
+       * <div>abc</div>
       <div>|def</div>
        * Keep the native behaviour (join lines inside the block).
        */
@@ -2104,7 +2104,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P15: <p>□|abc</p>
+       * □|abc
        * Collapsed leading space is absent — Backspace merges with Previous on the first press.
        */
       describe('leading space before text', function () {
@@ -2119,7 +2119,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P17: <p>□|abc□</p>
+       * □|abc□
        * Collapsed leading space is absent — Backspace merges with Previous on the first press.
        */
       describe('leading and trailing spaces around text', function () {
@@ -2134,7 +2134,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P18: <p>abc <br>|def</p>
+       * abc <br>|def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('space before a soft break between lines', function () {
@@ -2148,7 +2148,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P19: <p>abc<br> |def</p>
+       * abc<br> |def
        * Keep the native behaviour (remove the leading space or join lines).
        */
       describe('space after a soft break between lines', function () {
@@ -2162,7 +2162,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P20: <p>abc <br> |def</p>
+       * abc <br> |def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('spaces around a soft break between lines', function () {
@@ -2176,7 +2176,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P21: <p>□|□□</p>
+       * □|□□
        * Space-only line is collapsed — Backspace removes the empty block on the first press.
        */
       describe('space-only content', function () {
@@ -2193,7 +2193,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
     describe('tool with line breaks', function () {
       /**
-       * L6: <p>abc<br>|def</p>
+       * abc<br>|def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('soft break between two text lines', function () {
@@ -2207,7 +2207,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L7: <p>abc<br><b>|de</b>f</p>
+       * abc<br><b>|de</b>f
        * Keep the native behaviour (join lines inside the block).
        */
       describe('soft break before a formatted second line', function () {
@@ -2221,7 +2221,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L8: <p>abc<span contenteditable="false">X</span>|def</p>
+       * abc<span contenteditable="false">X</span>|def
        * Keep the native behaviour (let the browser remove the span).
        */
       describe('non-editable span between text segments', function () {
@@ -2247,7 +2247,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L15: <div>abc</div>
+       * <div>abc</div>
       <div>|def</div>
        * Keep the native behaviour (join lines inside the block).
        */
@@ -2262,7 +2262,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L21: <p>abc <br>|def</p>
+       * abc <br>|def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('space before a soft break in a line-breaks tool', function () {
@@ -2276,7 +2276,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L22: <p>abc<br> |def</p>
+       * abc<br> |def
        * Keep the native behaviour (join lines inside the block).
        */
       describe('space after a soft break in a line-breaks tool', function () {
@@ -2290,7 +2290,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L24: <p>abc  def</p>
+       * abc  def
        * Keep the native behaviour (remove a space).
        */
       describe('multiple spaces between words in a line-breaks tool', function () {
@@ -2308,7 +2308,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
   describe('Backspace on an empty line', function () {
     describe('paragraph', function () {
       /**
-       * P5: <p><br><br>|</p>
+       * <br><br>|
        * Backspace joins the two empty lines inside the block.
        */
       describe('two empty lines only, caret on the second empty line', function () {
@@ -2336,7 +2336,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L5: <p><br><br>|</p>
+       * <br><br>|
        * Backspace joins the two empty lines inside the block.
        */
       describe('two empty lines only, caret on the second empty line', function () {
@@ -2354,7 +2354,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
   describe('Backspace at the start of the next block', function () {
     describe('paragraph', function () {
       /**
-       * P1: <p>abc<br></p><p>|Next</p>
+       * abc<br> / |Next
        * Merge the next block into the current block and place the caret at the join.
        */
       describe('trailing soft break with no visible line after it', function () {
@@ -2432,7 +2432,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P22: <p>□<br>□</p><p>|Next</p>
+       * □<br>□ / |Next
        * Visually empty single-line previous block: Backspace removes it entirely.
        */
       describe('spaces with br only (empty last line after soft break)', function () {
@@ -2453,7 +2453,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P5: <p><br><br></p><p>|Next</p>
+       * <br><br> / |Next
        * Leave one empty line after the merge.
        */
       describe('two soft breaks only (two visible empty lines)', function () {
@@ -2481,7 +2481,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P9: <div>abc</div><div>def</div>  |Next
+       * <div>abc</div><div>def</div>  |Next
        * Merge into the last visual line of the current block.
        */
       describe('flat div visual lines', function () {
@@ -2510,7 +2510,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P10: abc<div>def</div>  |Next
+       * abc<div>def</div>  |Next
        * Merge into the last visual line of the current block.
        */
       describe('bare first line followed by a div line', function () {
@@ -2536,7 +2536,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P11: <div><div>abc</div><div>def</div></div>  |Next
+       * <div><div>abc</div><div>def</div></div>  |Next
        * Merge into the deepest last visual line of the current block.
        */
       describe('nested wrapper with inner div lines', function () {
@@ -2562,7 +2562,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P12: <div>abc</div><div><br></div><div>def</div>  |Next
+       * <div>abc</div><div><br></div><div>def</div>  |Next
        * Merge into the last visual line of the current block.
        */
       describe('empty div line between two text lines', function () {
@@ -2588,7 +2588,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P13: <div><br></div><div>abc</div><div><br></div>  |Next
+       * <div><br></div><div>abc</div><div><br></div>  |Next
        * Merge into the last empty line of the current block.
        */
       describe('empty div lines at the start and end around a text line', function () {
@@ -2624,7 +2624,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P14: <div>abc</div>
+       * <div>abc</div>
       <div>def</div>
        * Merge into the last visual line of the current block.
        */
@@ -2846,7 +2846,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
   describe('Backspace, ArrowUp or ArrowLeft at the start of an empty first line', function () {
     describe('tool with line breaks', function () {
       /**
-       * L3: <p><br>abc</p>
+       * <br>abc
        * Keep the native behaviour (move onto the empty first line).
        */
       describe('leading soft break with a visible empty first line', function () {
@@ -2874,7 +2874,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
   describe('ArrowDown at the end of the line', function () {
     describe('paragraph', function () {
       /**
-       * P6: <p>abc|<br>def</p>
+       * abc|<br>def
        * Keep the native behaviour (move down within the block).
        */
       describe('soft break between two text lines', function () {
@@ -2888,7 +2888,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P7: <p>abc|<br><b>de</b>f</p>
+       * abc|<br><b>de</b>f
        * Keep the native behaviour (move down within the block).
        */
       describe('soft break before a formatted second line', function () {
@@ -2902,7 +2902,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P18: <p>abc <br>def</p>
+       * abc <br>def
        * Keep the native behaviour (move down within the block).
        */
       describe('space before a soft break between lines', function () {
@@ -2922,7 +2922,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P22: <p>□|<br>□</p>
+       * □|<br>□
        * Collapsed spaces make both sides empty after the trailing soft-break rule, so the
        * caret is at the end of the input — ArrowDown leaves to Next on the first press.
        */
@@ -2964,7 +2964,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         });
 
         /**
-         * P5: <p><br>|<br></p>
+         * <br>|<br>
          * Move the caret to the next block.
          */
         describe('two soft breaks only (two visible empty lines)', function () {
@@ -2984,7 +2984,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         });
 
         /**
-         * P21: <p>   </p>
+         *    
          * Move the caret to the next block.
          */
         describe('space-only content', function () {
@@ -3019,7 +3019,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
     describe('tool with line breaks', function () {
       /**
-       * L6: <p>abc|<br>def</p>
+       * abc|<br>def
        * Keep the native behaviour (move down within the block).
        */
       describe('soft break between two text lines', function () {
@@ -3033,7 +3033,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L7: <p>abc|<br><b>de</b>f</p>
+       * abc|<br><b>de</b>f
        * Keep the native behaviour (move down within the block).
        */
       describe('soft break before a formatted second line', function () {
@@ -3128,7 +3128,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         });
 
         /**
-         * L5: <p><br>|<br></p>
+         * <br>|<br>
          * Move the caret to the next block.
          */
         describe('two soft breaks only (two visible empty lines)', function () {
@@ -3180,7 +3180,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       describe('ArrowDown or ArrowRight', function () {
         /**
-         * L1: <p>abc<br></p>
+         * abc<br>
          * Move the caret to the next block.
          */
         describe('trailing soft break with no visible line after it', function () {
@@ -3233,7 +3233,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P5: <p>|<br><br></p>
+       * |<br><br>
        * Keep the native behaviour (move down within the empty lines).
        */
       describe('two soft breaks only (two visible empty lines)', function () {
@@ -3249,7 +3249,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
     describe('tool with line breaks', function () {
       /**
-       * L2: <p>abc|<br><br></p>
+       * abc|<br><br>
        * Keep the native behaviour (move down onto the empty last line).
        */
       describe('double trailing soft break with a visible empty last line', function () {
@@ -3269,7 +3269,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L4: <p><br></p>
+       * <br>
        * Move the caret to the next block.
        */
       describe('soft-break placeholder of an empty block', function () {
@@ -3313,7 +3313,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L5: <p>|<br><br></p>
+       * |<br><br>
        * Keep the native behaviour (move down within the empty lines).
        */
       describe('two soft breaks only (two visible empty lines)', function () {
@@ -3331,7 +3331,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
   describe('ArrowUp at the start of the line', function () {
     describe('paragraph', function () {
       /**
-       * P6: <p>abc<br>|def</p>
+       * abc<br>|def
        * Keep the native behaviour (move up within the block).
        */
       describe('soft break between two text lines', function () {
@@ -3345,7 +3345,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P19: <p>abc<br> def</p>
+       * abc<br> def
        * Keep the native behaviour (move up within the block).
        */
       describe('space after a soft break between lines', function () {
@@ -3366,7 +3366,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P22: <p> <br> </p>
+       *  <br> 
        * Keep the native behaviour (move up within the block).
        */
       describe('spaces with only a soft break between them', function () {
@@ -3388,7 +3388,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       describe('first visual line', function () {
         /**
-         * P5: <p>|<br><br></p>
+         * |<br><br>
          * Move the caret to the previous block.
          */
         describe('two soft breaks only (two visible empty lines)', function () {
@@ -3402,7 +3402,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         });
 
         /**
-         * P15: <p>| abc</p>
+         * | abc
          * Move the caret to the previous block.
          */
         describe('leading space before text', function () {
@@ -3416,7 +3416,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
         });
 
         /**
-         * P21: <p>   </p>
+         *    
          * Move the caret to the previous block.
          */
         describe('space-only content', function () {
@@ -3459,7 +3459,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
     describe('tool with line breaks', function () {
       /**
-       * L6: <p>abc<br>|def</p>
+       * abc<br>|def
        * Keep the native behaviour (move up within the block).
        */
       describe('soft break between two text lines', function () {
@@ -3488,7 +3488,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
       describe('first visual line', function () {
         /**
-         * L5: <p>|<br><br></p>
+         * |<br><br>
          * Move the caret to the previous block.
          */
         describe('two soft breaks only (two visible empty lines)', function () {
@@ -3569,7 +3569,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * P5: <p><br>|<br></p>
+       * <br>|<br>
        * Keep the native behaviour (move up within the empty lines).
        */
       describe('two soft breaks only (two visible empty lines)', function () {
@@ -3591,7 +3591,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
 
     describe('tool with line breaks', function () {
       /**
-       * L4: <p><br></p>
+       * <br>
        * Move the caret to the previous block.
        */
       describe('soft-break placeholder of an empty block', function () {
@@ -3617,7 +3617,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
       });
 
       /**
-       * L5: <p><br>|<br></p>
+       * <br>|<br>
        * Keep the native behaviour (move up within the empty lines).
        */
       describe('two soft breaks only (two visible empty lines)', function () {

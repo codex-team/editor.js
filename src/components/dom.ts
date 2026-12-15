@@ -373,7 +373,7 @@ export default class Dom {
 
     /**
      * Collapsed whitespace (spaces/tabs/newlines) is invisible in a contenteditable,
-     * so treat it like an empty text node — e.g. P22 `□<br>□` is an empty block.
+     * so treat it like an empty text node — e.g. `□<br>□` is an empty block.
      */
     return nodeText.length === 0 || isCollapsedWhitespaces(nodeText);
   }

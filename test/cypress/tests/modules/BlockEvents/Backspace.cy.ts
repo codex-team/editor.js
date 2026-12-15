@@ -1189,7 +1189,7 @@ describe('Backspace keydown', function () {
 
   describe('Backspace □|abc', function () {
     /**
-     * P15: <p>□|abc</p>
+     * □|abc
      * Collapsed leading space is absent — first Backspace merges with Previous.
      */
     it('should merge with the previous block when the leading space is collapsed', function () {
@@ -1205,7 +1205,7 @@ describe('Backspace keydown', function () {
 
   describe('Backspace □|abc□', function () {
     /**
-     * P17: <p>□|abc□</p>
+     * □|abc□
      * Collapsed leading space is absent — first Backspace merges with Previous.
      */
     it('should merge with the previous block when the leading space is collapsed', function () {
@@ -1221,7 +1221,7 @@ describe('Backspace keydown', function () {
 
   describe('Backspace □|<br>□', function () {
     /**
-     * P22: <p>□|<br>□</p>
+     * □|<br>□
      * Visually empty single-line block — Backspace removes it entirely.
      */
     it('should remove the visually empty spaced soft-break block', function () {
@@ -1237,7 +1237,7 @@ describe('Backspace keydown', function () {
 
   describe('Backspace |Next after □<br>□', function () {
     /**
-     * P22: <p>□<br>□</p><p>|Next</p>
+     * □<br>□ / |Next
      * The middle block is visually empty — Backspace removes it entirely (like an empty block).
      */
     it('should remove the visually empty spaced soft-break block when Backspace is pressed at the start of Next', function () {
