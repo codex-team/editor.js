@@ -1398,7 +1398,13 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           createEditor('lineBreaksTool', html);
           press(inFirstChild(3), 'Delete');
           expectBlocks(['Previous', 'Next']);
-          expectCaretInBlock(1);
+          cy.window()
+            .then((win) => {
+              const selection = requireSelection(win);
+
+              expect(selection.anchorNode?.textContent).to.equal('Next');
+              expect(selection.anchorOffset).to.equal(0);
+            });
         });
       });
 
@@ -1948,7 +1954,7 @@ describe('Caret at the boundaries of an input with line breaks', function () {
           createEditor('lineBreaksTool', html);
           press(inFirstChild(0), 'Backspace');
           expectBlocks(['Previous', 'Next']);
-          expectCaretInBlock(0);
+          expectCaretAfter('Previous', 0);
         });
       });
 
