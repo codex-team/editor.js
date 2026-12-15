@@ -532,11 +532,10 @@ export default class BlockManager extends Module {
   }
 
   /**
-   * Forward merge for Delete at the end of the block: append only the first visual
-   * line of `blockToMerge` into `targetBlock`, leaving later lines in the next block.
-   * Falls back to a full {@link BlockManager.mergeBlocks} when the next block is
-   * single-line, is a native input, is another tool, or the target has no import
-   * conversion.
+   * Merge only the first visual line of `blockToMerge` into `targetBlock`, leaving
+   * later lines in the next block (Delete at the end of the block). Falls back to a
+   * full {@link BlockManager.mergeBlocks} when the next block is single-line, is a
+   * native input, is another tool, or the target has no import conversion.
    *
    * The extracted line is HTML from a temporary wrapper (one visual line only, so
    * sanitizing away a line `<div>` cannot glue lines). It is converted with the
@@ -546,7 +545,7 @@ export default class BlockManager extends Module {
    * @param targetBlock - block that receives the first line
    * @param blockToMerge - block whose first visual line is extracted
    */
-  public async mergeBlocksForwards(targetBlock: Block, blockToMerge: Block): Promise<void> {
+  public async mergeBlockWithFirstLineOfAnotherBlock(targetBlock: Block, blockToMerge: Block): Promise<void> {
     const nextInput = blockToMerge.firstInput;
 
     if (nextInput === undefined || $.isNativeInput(nextInput) || !targetBlock.mergeable) {

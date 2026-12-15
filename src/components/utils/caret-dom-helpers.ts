@@ -386,7 +386,7 @@ export function getNodeByLineAwareOffset(root: Node, totalOffset: number): { nod
  * `removeFromRoot` is true; when false, `root` is left untouched (clone only).
  *
  * Callers must only use this when `root` has more than one visual line (see
- * BlockManager.mergeBlocksForwards); single-line / empty roots are handled by a
+ * BlockManager.mergeBlockWithFirstLineOfAnotherBlock); single-line / empty roots are handled by a
  * full block merge instead.
  *
  * Soft-break terminators are not included in the fragment: the range ends before the

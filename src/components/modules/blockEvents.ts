@@ -527,8 +527,9 @@ export default class BlockEvents extends Module {
    */
   private mergeBlocks(targetBlock: Block, blockToMerge: Block, options: { firstLineOnly?: boolean } = {}): void {
     const { BlockManager, Toolbar, Caret } = this.Editor;
+    const mergeInput = targetBlock.lastInput;
 
-    if (targetBlock.lastInput === undefined) {
+    if (mergeInput === undefined) {
       return;
     }
 
@@ -540,11 +541,10 @@ export default class BlockEvents extends Module {
      * edge, or adjacent text in one line. Plain getContentLength cannot disambiguate
      * those cases (`xyz` + leading `<br>` next both have textOffset 3).
      */
-    const mergeInput = targetBlock.lastInput;
     const glueOffset = getMergeGlueOffset(mergeInput);
 
     const mergePromise = options.firstLineOnly === true
-      ? BlockManager.mergeBlocksForwards(targetBlock, blockToMerge)
+      ? BlockManager.mergeBlockWithFirstLineOfAnotherBlock(targetBlock, blockToMerge)
       : BlockManager.mergeBlocks(targetBlock, blockToMerge);
 
     mergePromise
