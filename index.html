@@ -423,6 +423,10 @@
         '|Next (start of the next block) + Backspace → same as &lt;br&gt;&lt;br&gt;: fills the empty last line (&lt;br&gt;Next), caret at the glue',
         'End of Previous + Delete → consumes one empty line (leaves &lt;br&gt;), like Delete into &lt;br&gt;&lt;br&gt;',
       ] },
+      { id: 'P25', title: 'Trailing space after br', kind: 'paragraph', html: 'abc<br> ', expect: [
+        'End of Previous + Delete → one block <code>Previous blockabc</code> (no phantom empty block)',
+        '|Next + Backspace → one block <code>abcNext</code> (one line)',
+      ] },
 
       { id: 'L19', title: 'Leading space (lineBreaks): □abc', kind: 'lineBreaks', html: ' abc', expect: ['Same as P15 (□abc).'] },
       { id: 'L20', title: 'Trailing space (lineBreaks): abc□', kind: 'lineBreaks', html: 'abc ', expect: ['Same as P16 (abc□).'] },
