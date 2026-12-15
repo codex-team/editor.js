@@ -207,9 +207,13 @@ export default class InlineToolbar extends Module<InlineToolbarNodes> {
       },
     });
 
-    this.move(this.popover.size.width);
-
+    /**
+     * Attach before measuring size so PopoverDesktop.size inherits the editor
+     * direction (e.g. .codex-editor--rtl) instead of measuring a clone on <body>.
+     */
     this.nodes.wrapper?.append(this.popover.getElement());
+
+    this.move(this.popover.size.width);
 
     this.popover.show();
   }
