@@ -226,8 +226,11 @@ export default class BlocksAPI extends Module {
    */
   public async renderFromHTML(data: string): Promise<void> {
     await this.Editor.BlockManager.clear();
+    await this.Editor.Paste.processText(data, true);
 
-    return this.Editor.Paste.processText(data, true);
+    if (this.Editor.BlockManager.blocks.length === 0) {
+      this.Editor.BlockManager.insert();
+    }
   }
 
   /**
