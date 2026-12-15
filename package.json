@@ -38,7 +38,7 @@
     "@editorjs/code": "^2.7.0",
     "@editorjs/delimiter": "^1.2.0",
     "@editorjs/header": "^2.8.8",
-    "@editorjs/paragraph": "github:editor-js/paragraph#48db2f6c1c86cba9d6a346a0f314b22d57e53070",
+    "@editorjs/paragraph": "github:editor-js/paragraph#da9ec045c8d3643e94fc04747d9d5196a04515d9",
     "@editorjs/simple-image": "^1.4.1",
     "@types/node": "22.10.5",
     "chai-subset": "^1.6.0",
