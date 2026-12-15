@@ -1,5 +1,4 @@
 import $, { isCollapsedWhitespaces } from '../dom';
-import { isNodeInsideRange } from './range';
 
 /**
  * Returns the node and offset representing the current caret position.
@@ -184,8 +183,11 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
 
   tempDiv.appendChild(clonedContent);
 
-  const lineBreaks = Array.from(contenteditable.querySelectorAll('br'))
-    .filter((lineBreak) => isNodeInsideRange(lineBreak, range));
+  /**
+   * Count <br>s from the cloned slice only — same as filtering contenteditable's
+   * <br>s with isNodeInsideRange, without O(N²) indexOf+comparePoint walks.
+   */
+  const lineBreaks = Array.from(tempDiv.querySelectorAll('br'));
 
   /**
    * Direction "left": any <br> is content (ends a line above)
@@ -195,15 +197,32 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
   }
 
   /**
-   * Direction "right": the first <br> is ignored if no block element lies between the caret and it
+   * Direction "right": the first <br> is ignored if no block element lies between the caret and it.
+   * hasBlockBefore must use the live range: ending a tempDiv selectNodeContents range
+   * before the cloned <br> treats the caret's own partial clone wrapper as a block
+   * (e.g. `def|<br>` inside a div), so a same-line trailing soft break looks like content.
    */
   if (direction === 'right' && lineBreaks.length > 0) {
-    const [firstLineBreak, ...nextLineBreaks] = lineBreaks;
-    const toFirstLineBreak = range.cloneRange();
+    const nextLineBreaks = lineBreaks.slice(1);
+    let hasBlockBefore = false;
 
-    toFirstLineBreak.setEndBefore(firstLineBreak);
+    for (const br of Array.from(contenteditable.querySelectorAll('br'))) {
+      const brRange = document.createRange();
 
-    const hasBlockBefore = toFirstLineBreak.cloneContents().querySelector($.blockElements.join(',')) !== null;
+      brRange.selectNode(br);
+
+      /**
+       * First <br> fully inside the caret→end range (compareBoundaryPoints, no indexOf).
+       */
+      if (range.compareBoundaryPoints(Range.START_TO_START, brRange) <= 0 &&
+          range.compareBoundaryPoints(Range.END_TO_END, brRange) >= 0) {
+        const toFirstLineBreak = range.cloneRange();
+
+        toFirstLineBreak.setEndBefore(br);
+        hasBlockBefore = toFirstLineBreak.cloneContents().querySelector($.blockElements.join(',')) !== null;
+        break;
+      }
+    }
 
     /**
      * If there are more <br>s after the first, or a block element before it, there is content to the right
