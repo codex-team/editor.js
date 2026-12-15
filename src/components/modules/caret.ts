@@ -3,7 +3,10 @@ import Module from '../__module';
 import type Block from '../block';
 import * as caretUtils from '../utils/caret';
 import $ from '../dom';
-import { getNodeByLineAwareOffset } from '../utils/caret-dom-helpers';
+import {
+  getNodeByLineAwareOffset,
+  normalizeTrailingEmptyLineAfterSoftBreak
+} from '../utils/caret-dom-helpers';
 
 /**
  * Caret
@@ -89,6 +92,14 @@ export default class Caret extends Module {
       return;
     }
 
+    /**
+     * Spaced soft-break empty lines (`□<br>□`) must match `<br><br>` before we place the
+     * caret — otherwise END lands in a collapsed trailing space and ArrowLeft gets stuck.
+     */
+    if (!$.isNativeInput(element)) {
+      normalizeTrailingEmptyLineAfterSoftBreak(element);
+    }
+
     let nodeToSet: Node;
     let offsetToSet = offset;
 
@@ -168,6 +179,15 @@ export default class Caret extends Module {
    */
   public setToInput(input: HTMLElement, position: string = this.positions.DEFAULT, offset = 0): void {
     const { currentBlock } = this.Editor.BlockManager;
+
+    /**
+     * Same as {@link Caret.setToBlock}: normalize spaced soft-break empty lines so START/END
+     * land on real `<br>` placeholders like `<br><br>`.
+     */
+    if (!$.isNativeInput(input)) {
+      normalizeTrailingEmptyLineAfterSoftBreak(input);
+    }
+
     const atEnd = position === this.positions.END;
     const nodeToSet = $.getDeepestNode(input, atEnd);
 

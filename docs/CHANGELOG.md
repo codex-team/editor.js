@@ -24,6 +24,7 @@
 - `Fix` - Delete at the end of a block pulls up only the first line of the next block
 - `Fix` - A block made of several empty lines loses one line on Backspace instead of being deleted entirely
 - `Fix` - Caret moves to the real end of the previous field inside multi-field blocks
+- `Fix` - Arrow keys into a block that is only spaces around a soft break (`□<br>□`) treat it like `<br><br>`, so Left/Right can cross the empty lines instead of getting stuck
 - `Improvement` - Block appearance animation removed
 
 ### 2.31.7
