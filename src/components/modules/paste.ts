@@ -298,7 +298,7 @@ export default class Paste extends Module {
    */
   private processTool = (tool: BlockToolAdapter): void => {
     try {
-      const toolInstance = tool.create({}, {} as BlockAPI, false);
+      const toolInstance = tool.create({}, {} as BlockAPI, this.config.readOnly === true);
 
       if (tool.pasteConfig === false) {
         this.exceptionList.push(tool.name);
