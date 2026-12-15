@@ -344,13 +344,25 @@ export class PopoverDesktop extends PopoverAbstract {
 
     popoverClone.classList.add(css.popoverOpened);
     popoverClone.querySelector('.' + css.popoverNested)?.remove();
-    document.body.appendChild(popoverClone);
+
+    /**
+     * Measure inside a host that inherits the editor writing direction.
+     * Cloning onto document.body alone forces LTR and can under-report width for
+     * inline popovers shown under direction:rtl (content-edge clamp then misses).
+     */
+    const measureHost = document.createElement('div');
+
+    measureHost.style.position = 'absolute';
+    measureHost.style.top = '-1000px';
+    measureHost.style.direction = getComputedStyle(this.scopeElement).direction;
+    measureHost.appendChild(popoverClone);
+    document.body.appendChild(measureHost);
 
     const container = popoverClone.querySelector('.' + css.popoverContainer) as HTMLElement;
 
     size.height = container.offsetHeight;
     size.width = container.offsetWidth;
-    popoverClone.remove();
+    measureHost.remove();
 
     return size;
   }
