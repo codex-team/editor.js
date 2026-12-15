@@ -706,4 +706,35 @@ describe('api.blocks', () => {
       });
     });
   });
+
+  /**
+   * api.blocks.renderFromHTML(data)
+   */
+  describe('.renderFromHTML()', () => {
+    it('should not mark Blocks as selected in read-only mode', () => {
+      cy.createEditor({
+        readOnly: true,
+      }).as('editorInstance');
+
+      cy.get<EditorJS>('@editorInstance').then(async (editor) => {
+        await editor.blocks.renderFromHTML('<p>First</p><p>Second</p>');
+      });
+
+      cy.get('[data-cy=editorjs] .ce-block').should('have.length', 2);
+      cy.get('[data-cy=editorjs] .ce-block--selected').should('have.length', 0);
+    });
+
+    it('should not mark a single Block as selected in read-only mode', () => {
+      cy.createEditor({
+        readOnly: true,
+      }).as('editorInstance');
+
+      cy.get<EditorJS>('@editorInstance').then(async (editor) => {
+        await editor.blocks.renderFromHTML('<p>Only block</p>');
+      });
+
+      cy.get('[data-cy=editorjs] .ce-block').should('have.length', 1);
+      cy.get('[data-cy=editorjs] .ce-block--selected').should('have.length', 0);
+    });
+  });
 });

@@ -261,7 +261,7 @@ export default class Paste extends Module {
       async (content, i) => this.insertBlock(content, i === 0 && needToReplaceCurrentBlock)
     );
 
-    if (BlockManager.currentBlock) {
+    if (BlockManager.currentBlock && !this.Editor.ReadOnly.isEnabled) {
       Caret.setToBlock(BlockManager.currentBlock, Caret.positions.END);
     }
   }
@@ -885,20 +885,25 @@ export default class Paste extends Module {
    * @returns {void}
    */
   private insertBlock(data: PasteData, canReplaceCurrentBlock = false): void {
-    const { BlockManager, Caret } = this.Editor;
+    const { BlockManager, Caret, ReadOnly } = this.Editor;
     const { currentBlock } = BlockManager;
     let block: Block;
 
     if (canReplaceCurrentBlock && currentBlock && currentBlock.isEmpty) {
       block = BlockManager.paste(data.tool, data.event, true);
-      Caret.setToBlock(block, Caret.positions.END);
+
+      if (!ReadOnly.isEnabled) {
+        Caret.setToBlock(block, Caret.positions.END);
+      }
 
       return;
     }
 
     block = BlockManager.paste(data.tool, data.event);
 
-    Caret.setToBlock(block, Caret.positions.END);
+    if (!ReadOnly.isEnabled) {
+      Caret.setToBlock(block, Caret.positions.END);
+    }
   }
 
   /**
