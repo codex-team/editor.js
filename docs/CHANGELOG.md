@@ -17,6 +17,8 @@
 - `Fix` - Destroy Tools when their Blocks are replaced or removed, and call the `removed()` hook before destruction
 - `Fix` - Popovers no longer leave a `keydown` listener on `document` after they close
 - `Fix` - Inline Toolbar no longer overflows the content column by a classic scrollbar width in RTL (and similar tight layouts)
+- `Fix` - Sanitize rules for the same tag declared by several Inline Tools, Block Tool field rules, and paste configs are merged instead of overwriting each other
+- `Fix` - A `false` sanitize rule for a tag no longer overrides another rule that allows the tag, so a Block Tool field rule like `text: { b: false }` no longer removes the `<b>` tag allowed by an Inline Tool
 
 ### 2.31.7
 
