@@ -402,7 +402,7 @@ export function getFileExtension(file: File): string {
  * @returns {boolean}
  */
 export function isValidMimeType(type: string): boolean {
-  return /^[-\w]+\/([-+\w]+|\*)$/.test(type);
+  return /^[-\w]+\/([-+.\w]+|\*)$/.test(type);
 }
 
 /**
