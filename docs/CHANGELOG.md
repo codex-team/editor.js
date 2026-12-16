@@ -16,6 +16,7 @@
 - `Fix` - Data of a Block merged into a Block of the same Tool is sanitized with the Tool's sanitize config
 - `Fix` - Destroy Tools when their Blocks are replaced or removed, and call the `removed()` hook before destruction
 - `Fix` - Popovers no longer leave a `keydown` listener on `document` after they close
+- `Fix` - Inline Toolbar no longer overflows the content column by a classic scrollbar width in RTL (and similar tight layouts)
 - `Fix` - Tools listed after an overridden internal Tool (such as `paragraph`) are validated, so a Tool without a `class` gets the intended error instead of `Cannot read properties of undefined (reading 'prepare')`
 
 ### 2.31.7
