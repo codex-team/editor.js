@@ -853,7 +853,7 @@ export default class Paste extends Module {
    */
   private async processPattern(text: string): Promise<{ event: PasteEvent; tool: string }> {
     const pattern = this.toolsPatterns.find((substitute) => {
-      const execResult = substitute.pattern.exec(text);
+      const execResult = text.match(substitute.pattern);
 
       if (!execResult) {
         return false;
