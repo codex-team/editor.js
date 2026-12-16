@@ -14,6 +14,12 @@
 
   .ce-popover__items {
     display: flex;
+    /**
+     * Horizontal inline toolbar must not reserve a classic scrollbar gutter.
+     * With height sitting on a tight edge, overflow-y:auto can flash a ~15px
+     * scrollbar and inflate width:max-content past the content clamp.
+     */
+    overflow-y: visible;
   }
   
   .ce-popover__container {
@@ -111,6 +117,7 @@
     .ce-popover__items {
       display: block;
       width: 100%;
+      overflow-y: auto;
     }
 
     .ce-popover-item {
