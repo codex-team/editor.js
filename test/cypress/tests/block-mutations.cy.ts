@@ -10,18 +10,19 @@ describe('Block mutation exports', () => {
   };
 
   it('exports the mutation names alongside the default ES constructor', () => {
-    cy.readFile('dist/editorjs.mjs').then(async (source: string) => {
-      const url = URL.createObjectURL(new Blob([ source ], { type: 'text/javascript' }));
+    cy.window().then((win) => {
+      const script = win.document.createElement('script');
 
-      try {
-        const module = await import(/* @vite-ignore */ url);
-
-        expect(module.default).to.be.a('function');
-        Object.entries(expected).forEach(([key, value]) => expect(module).to.have.property(key, value));
-      } finally {
-        URL.revokeObjectURL(url);
-      }
+      script.type = 'module';
+      script.textContent = `import * as bundle from '../../../dist/editorjs.mjs'; window.editorBundle = bundle;`;
+      win.document.head.appendChild(script);
     });
+
+    cy.window().its('editorBundle')
+      .should((bundle) => {
+        expect(bundle.default).to.be.a('function');
+        Object.entries(expected).forEach(([key, value]) => expect(bundle).to.have.property(key, value));
+      });
   });
 
   it('keeps the UMD constructor and exposes the same mutation names', () => {
