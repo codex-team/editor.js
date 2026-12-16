@@ -18,7 +18,8 @@ export default {
   build: {
     copyPublicDir: false,
     lib: {
-      entry: path.resolve(__dirname, 'src', 'codex.ts'),
+      entry: path.resolve(__dirname, 'src', 'index.ts'),
+      formats: ['es'],
       name: 'EditorJS',
       fileName: 'editorjs',
     },
