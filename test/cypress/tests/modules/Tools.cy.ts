@@ -98,7 +98,8 @@ describe('Tools module', () => {
         err = e;
       }
 
-      expect(err?.message).to.eq('Tool «header» must be a constructor function or an object with function in the «class» property');
+      expect(err).to.be.instanceOf(Error);
+      expect((err as Error).message).to.eq('Tool «header» must be a constructor function or an object with function in the «class» property');
     });
 
     // eslint-disable-next-line cypress/no-async-tests
