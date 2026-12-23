@@ -245,6 +245,75 @@ describe('Copy pasting from Editor', function () {
         });
     });
 
+    it('should pass a pasted file to the Tool that lists its vendor MIME type', function () {
+      const onPasteStub = cy.stub().as('onPaste');
+
+      /**
+       * Tool that accepts spreadsheet files by MIME type only (no extensions)
+       */
+      class SpreadsheetTool implements BlockTool {
+        public static pasteConfig = {
+          files: {
+            mimeTypes: [ 'application/vnd.ms-excel' ],
+          },
+        };
+
+        /**
+         * Receive pasted file
+         *
+         * @param event - paste event
+         */
+        public onPaste(event: CustomEvent<{ file: File }>): void {
+          onPasteStub(event.detail.file.name);
+        }
+
+        /**
+         * Render block
+         */
+        public render(): HTMLElement {
+          return $.make('div', 'ce-spreadsheet');
+        }
+
+        /**
+         * Save block content
+         */
+        public save(): BlockToolData {
+          return {};
+        }
+      }
+
+      cy.createEditor({
+        tools: {
+          spreadsheet: SpreadsheetTool,
+        },
+      });
+
+      cy.get('[data-cy=editorjs]')
+        .get('div.ce-block')
+        .click()
+        .then(($block) => {
+          const file = new File([ 'a,b' ], 'report', { type: 'application/vnd.ms-excel' });
+          const pasteEvent = Object.assign(new Event('paste', {
+            bubbles: true,
+            cancelable: true,
+          }), {
+            clipboardData: {
+              getData: (): string => '',
+              types: [ 'Files' ],
+              files: [ file ],
+            },
+          });
+
+          $block[0].dispatchEvent(pasteEvent);
+        });
+
+      cy.get('@onPaste').should('have.been.calledOnceWith', 'report');
+
+      cy.get('[data-cy=editorjs]')
+        .get('div.ce-spreadsheet')
+        .should('exist');
+    });
+
     it('should parse pattern', function () {
       cy.createEditor({
         tools: {
