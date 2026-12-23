@@ -17,6 +17,17 @@
 - `Fix` - Destroy Tools when their Blocks are replaced or removed, and call the `removed()` hook before destruction
 - `Fix` - Popovers no longer leave a `keydown` listener on `document` after they close
 - `Fix` - Inline Toolbar no longer overflows the content column by a classic scrollbar width in RTL (and similar tight layouts)
+- `Fix` - Backspace and Delete remove the line break between lines of a Tool with `enableLineBreaks` instead of moving the caret to another line
+- `Fix` - `isCaretAtStartOfInput` / `isCaretAtEndOfInput` measure from the caret to the enclosing contenteditable boundary and treat line breaks as content, so Backspace, Delete and arrow keys leave intra-block lines to the browser
+- `Fix` - Delete at the end of a multi-line block merges with the next block even after you clicked a middle or last line
+- `Fix` - Backspace/Delete between blocks keeps line breaks, fills a trailing empty line (including one that only has spaces), and puts the caret where the text joined
+- `Fix` - Delete at the end of a block pulls up only the first line of the next block
+- `Fix` - A block made of several empty lines loses one line on Backspace instead of being deleted entirely
+- `Fix` - Caret moves to the real end of the previous field inside multi-field blocks
+- `Fix` - Arrow Left into a block that is only spaces around a soft break (`□<br>□`) places the caret on the empty line without rewriting the DOM, so further Left presses can leave to the previous block
+- `Improvement` - Block appearance animation removed
+- `Fix` - Sanitize rules for the same tag declared by several Inline Tools, Block Tool field rules, and paste configs are merged instead of overwriting each other
+- `Fix` - A `false` sanitize rule for a tag no longer overrides another rule that allows the tag, so a Block Tool field rule like `text: { b: false }` no longer removes the `<b>` tag allowed by an Inline Tool
 - `Fix` - Pressing CMD+A when all Blocks are already selected no longer breaks the selection
 
 ### 2.31.7
