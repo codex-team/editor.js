@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Editor.js — caret / line-break cases</title>
+  <title>Editor.js — caret / line-break cases: this branch vs CDN @latest</title>
   <link href="https://fonts.googleapis.com/css?family=PT+Mono" rel="stylesheet">
   <link href="/assets/demo.css" rel="stylesheet">
   <script src="/assets/json-preview.js"></script>
@@ -10,14 +10,14 @@
   <style>
     .ce-example__content, .thin-mode .ce-example__content {
       max-width: none;
-      min-width: 640px;
+      min-width: 900px;
       padding-bottom: 70px;
     }
 
     .cmp-head,
     .cmp-row {
       display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(220px, 0.9fr);
+      grid-template-columns: minmax(0, 1fr) minmax(200px, 0.72fr) minmax(0, 1fr);
       gap: 0 12px;
       padding: 0 12px;
     }
@@ -115,8 +115,9 @@
     </div>
     <div class="ce-example__content">
       <div class="cmp-head">
-        <div><b>Local Editor.js (<span id="version-local">…</span>)</b><span>../src/codex.ts — current branch</span></div>
+        <div><b>This branch — unified caret (<span id="version-left">…</span>)</b><span>local ../src/codex.ts — current branch</span></div>
         <div><b>Expected behavior</b><span>Start / End of a line, Backspace / Delete / arrows</span></div>
+        <div><b>CDN @latest (<span id="version-right">…</span>)</b><span>@editorjs/editorjs@latest</span></div>
       </div>
       <div id="cases"></div>
 
@@ -164,16 +165,30 @@
 
 
 
+  <!-- CDN published build for side-by-side comparison. Resolves to whatever @latest currently points at. -->
+  <script src="https://cdn.jsdelivr.net/npm/@editorjs/editorjs@latest/dist/editorjs.umd.js"></script>
+  <script>
+    /**
+     * The UMD bundle sets window.EditorJS. Keep it under its own name and free the global,
+     * so the local ES module build can never be confused with it.
+     */
+    window.EditorJSNext = window.EditorJS;
+    delete window.EditorJS;
+  </script>
+
   <!-- Load Tools (exact versions) -->
   <script src="https://cdn.jsdelivr.net/npm/@editorjs/quote@2.7.6/dist/quote.umd.js"></script><!-- Quote -->
 
   <!-- Initialization -->
   <script type="module">
-    import EditorJS from '../src/codex.ts';
+    import EditorJSLocal from '../src/codex.ts';
 
-    window.EditorJS = EditorJS;
+    window.EditorJSLocal = EditorJSLocal;
 
-    document.getElementById('version-local').textContent = EditorJS.version;
+    const EditorJSNext = window.EditorJSNext;
+
+    document.getElementById('version-left').textContent = EditorJSLocal.version + ' + unified caret';
+    document.getElementById('version-right').textContent = EditorJSNext.version;
 
     /**
      * Single contenteditable that keeps native line breaks (Enter does not create a Block).
@@ -236,7 +251,7 @@
 
     /**
      * Cases. kind: 'paragraph' | 'lineBreaks' | 'quote'
-     * expect: lines for the expected-behavior column; save: sanitize-on-save caveat
+     * expect: lines for the middle column; save: sanitize-on-save caveat
      */
     const P_DIV_SAVE = 'Paragraph sanitize has no <code>div</code>; <code>save()</code> must run <code>normalizeDivLines</code> first or merge collapses to one line.';
     const CASES = [
@@ -505,7 +520,7 @@
       return [PREV, caseBlock(c), NEXT];
     };
     /**
-     * Build the grid: one row per case — local editor + expected behavior
+     * Build the grid: one row per case, this branch / expected / CDN @latest
      */
     const casesHolder = document.getElementById('cases');
     const rows = [];
@@ -527,15 +542,16 @@
       row.dataset.case = c.id;
       row.innerHTML =
         '<div class="cmp-title">' + c.id + '. ' + c.title + '<code>' + escapeHtml(sourceOf(c)) + '</code></div>' +
-        '<div class="cmp-editor cmp-editor--unified" id="ed-' + c.id + '"></div>' +
+        '<div class="cmp-editor cmp-editor--unified" id="ed-left-' + c.id + '"></div>' +
         '<div class="cmp-expect"><ul>' + c.expect.map((e) => '<li>' + e + '</li>').join('') + '</ul>' +
-          (c.save ? '<div class="cmp-save">Save: ' + c.save + '</div>' : '') + '</div>';
+          (c.save ? '<div class="cmp-save">Save: ' + c.save + '</div>' : '') + '</div>' +
+        '<div class="cmp-editor" id="ed-right-' + c.id + '"></div>';
       casesHolder.appendChild(row);
       rows.push(c);
     });
 
     /**
-     * Tools shared by all case editors
+     * Tools shared by both editors
      */
     const tools = {
       lineBreaks: LineBreaksTool,
@@ -557,20 +573,22 @@
       editors = [];
 
       rows.forEach((c) => {
-        const holder = 'ed-' + c.id;
+        [['left', EditorJSLocal], ['right', EditorJSNext]].forEach(([side, Ctor]) => {
+          const holder = 'ed-' + side + '-' + c.id;
 
-        document.getElementById(holder).innerHTML = '';
+          document.getElementById(holder).innerHTML = '';
 
-        const instance = new EditorJS({
-          holder,
-          tools,
-          readOnly: readOnlyOn,
-          autofocus: false,
-          placeholder: '',
-          data: { blocks: clone(blocksForCase(c)) },
+          const instance = new Ctor({
+            holder,
+            tools,
+            readOnly: readOnlyOn,
+            autofocus: false,
+            placeholder: '',
+            data: { blocks: clone(blocksForCase(c)) },
+          });
+
+          editors.push({ id: c.id, side, instance });
         });
-
-        editors.push({ id: c.id, instance });
       });
 
       return Promise.all(editors.map((e) => e.instance.isReady));
@@ -585,7 +603,7 @@
     });
 
     /**
-     * Saving: saves every case editor (middle block data when sandwiched)
+     * Saving: saves every editor and shows both columns per case
      */
     const saveButton = document.getElementById('saveButton');
 
@@ -594,9 +612,12 @@
 
       for (const e of editors) {
         const saved = await e.instance.save();
-        const block = saved.blocks.length > 1 ? saved.blocks[1] : saved.blocks[0];
+        const block = saved.blocks[1];
 
-        result[e.id] = block ? block.data : null;
+        result[e.id] = result[e.id] || {};
+        const labels = { left: 'this-branch', right: 'latest-cdn' };
+
+        result[e.id][labels[e.side]] = block ? block.data : null;
       }
 
       cPreview.show(result, document.getElementById('output'));
