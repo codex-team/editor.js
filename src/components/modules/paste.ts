@@ -946,7 +946,7 @@ export default class Paste extends Module {
     const toolTags = this.tagsByTool[tool?.name] || [];
 
     const isSubstitutable = this.isTagSubstitutable(element);
-    const isBlockElement = $.blockElements.includes(element.tagName.toLowerCase());
+    const isBlockElement = $.isBlockElement(element);
     const containsAnotherToolTags = Array
       .from(element.children)
       .some(
@@ -954,7 +954,7 @@ export default class Paste extends Module {
       );
 
     const containsBlockElements = Array.from(element.children).some(
-      ({ tagName }) => $.blockElements.includes(tagName.toLowerCase())
+      (child) => $.isBlockElement(child)
     );
 
     /** Append inline elements to previous fragment */
