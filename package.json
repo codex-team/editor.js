@@ -1,6 +1,6 @@
 {
   "name": "@editorjs/editorjs",
-  "version": "2.32.0-rc.6",
+  "version": "2.32.0-rc.7",
   "description": "Editor.js — open source block-style WYSIWYG editor with JSON output",
   "main": "dist/editorjs.umd.js",
   "module": "dist/editorjs.mjs",
@@ -39,6 +39,7 @@
     "@editorjs/delimiter": "^1.2.0",
     "@editorjs/header": "^2.8.8",
     "@editorjs/paragraph": "^2.11.8",
+    "@editorjs/paragraph": "2.11.10",
     "@editorjs/simple-image": "^1.4.1",
     "@types/node": "22.10.5",
     "chai-subset": "^1.6.0",

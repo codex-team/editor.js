@@ -133,7 +133,7 @@ export default class Flipper {
     this.activated = false;
     this.dropCursor();
 
-    document.removeEventListener('keydown', this.onKeyDown);
+    document.removeEventListener('keydown', this.onKeyDown, true);
   }
 
   /**

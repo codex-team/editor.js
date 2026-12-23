@@ -9,7 +9,7 @@ import type {
   SanitizerRule
 } from '../../../types';
 import type { SavedData } from '../../../types/data-formats';
-import { clean, sanitizeBlocks } from '../utils/sanitizer';
+import { clean, mergeSanitizerConfigs, sanitizeBlocks } from '../utils/sanitizer';
 import type BlockToolAdapter from '../tools/block';
 import type Block from '../block';
 
@@ -219,7 +219,10 @@ export default class Paste extends Module {
       return result;
     }, {});
 
-    const customConfig = Object.assign({}, toolsTags, Tools.getAllInlineToolsSanitizeConfig(), { br: {} });
+    const customConfig = {
+      ...mergeSanitizerConfigs(toolsTags, Tools.getAllInlineToolsSanitizeConfig()),
+      br: {},
+    };
     const cleanData = clean(htmlData, customConfig);
 
     /** If there is no HTML or HTML string is equal to plain one, process it as plain text */
@@ -705,7 +708,7 @@ export default class Paste extends Module {
           return result;
         }, {});
 
-        const customConfig = Object.assign({}, toolTags, tool.baseSanitizeConfig);
+        const customConfig = mergeSanitizerConfigs(toolTags, tool.baseSanitizeConfig);
 
         /**
          * A workaround for the HTMLJanitor bug with Tables (incorrect sanitizing of table.innerHTML)
@@ -942,7 +945,7 @@ export default class Paste extends Module {
     const toolTags = this.tagsByTool[tool?.name] || [];
 
     const isSubstitutable = this.isTagSubstitutable(element);
-    const isBlockElement = $.blockElements.includes(element.tagName.toLowerCase());
+    const isBlockElement = $.isBlockElement(element);
     const containsAnotherToolTags = Array
       .from(element.children)
       .some(
@@ -950,7 +953,7 @@ export default class Paste extends Module {
       );
 
     const containsBlockElements = Array.from(element.children).some(
-      ({ tagName }) => $.blockElements.includes(tagName.toLowerCase())
+      (child) => $.isBlockElement(child)
     );
 
     /** Append inline elements to previous fragment */

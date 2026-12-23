@@ -20,7 +20,7 @@ describe('api.blocks', () => {
     ],
   };
 
-  const createLifecycleTool = (onRemoved: () => void, onDestroy: () => void) => {
+  const createLifecycleTool = (onRemoved: () => void, onDestroy: () => void): typeof ToolMock => {
     return class LifecycleTool extends ToolMock {
       public removed(): void {
         onRemoved();
