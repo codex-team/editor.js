@@ -33,6 +33,21 @@ interface Document {
  *
  * @typedef {SelectionUtils} SelectionUtils
  */
+/**
+ * Returns the node at the selection boundary.
+ * When the boundary is an element, the child at the boundary offset is returned.
+ *
+ * @param node - selection boundary node
+ * @param offset - selection boundary offset
+ */
+function getBoundaryNode(node: Node, offset: number): Node {
+  if (node.nodeType !== Node.TEXT_NODE && node.childNodes.length > 0) {
+    return node.childNodes[offset] ?? node.childNodes[offset - 1] ?? node;
+  }
+
+  return node;
+}
+
 export default class SelectionUtils {
   /**
    * Selection instances
@@ -499,9 +514,9 @@ export default class SelectionUtils {
      */
     const boundNodes = [
       /** the Node in which the selection begins */
-      selection.anchorNode as HTMLElement,
+      getBoundaryNode(selection.anchorNode, selection.anchorOffset) as HTMLElement,
       /** the Node in which the selection ends */
-      selection.focusNode as HTMLElement,
+      getBoundaryNode(selection.focusNode, selection.focusOffset) as HTMLElement,
     ];
 
     /**
