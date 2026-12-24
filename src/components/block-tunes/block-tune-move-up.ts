@@ -6,6 +6,7 @@
 import type { API, BlockTune } from '../../../types';
 import { IconChevronUp } from '@codexteam/icons';
 import type { TunesMenuConfig } from '../../../types/tools';
+import { getScrollContainer } from '../utils/scroll-container';
 
 /**
  *
@@ -67,25 +68,35 @@ export default class MoveUpTune implements BlockTune {
     const previousBlockElement = previousBlock.holder;
 
     /**
-     * Here is two cases:
-     *  - when previous block has negative offset and part of it is visible on window, then we scroll
-     *  by window's height and add offset which is mathematically difference between two blocks
-     *
-     *  - when previous block is visible and has offset from the window,
-     *      than we scroll window to the difference between this offsets.
+     * Editor can be placed in its own scrollable container (for example, in a modal),
+     * so the page should be scrolled only if it is what actually scrolls the Block
      */
-    const currentBlockCoords = currentBlockElement.getBoundingClientRect(),
-        previousBlockCoords = previousBlockElement.getBoundingClientRect();
+    const scrollContainer = getScrollContainer(currentBlockElement);
 
-    let scrollUpOffset;
+    if (scrollContainer !== null) {
+      /**
+       * Here is two cases:
+       *  - when previous block has negative offset and part of it is visible in the container, then we scroll
+       *  by its height and add offset which is mathematically difference between two blocks
+       *
+       *  - when previous block is visible and has offset from the container top,
+       *      than we scroll container to the difference between this offsets.
+       */
+      const containerTop = scrollContainer instanceof HTMLElement ? scrollContainer.getBoundingClientRect().top : 0;
+      const currentBlockTop = currentBlockElement.getBoundingClientRect().top - containerTop;
+      const previousBlockCoords = previousBlockElement.getBoundingClientRect();
+      const previousBlockTop = previousBlockCoords.top - containerTop;
 
-    if (previousBlockCoords.top > 0) {
-      scrollUpOffset = Math.abs(currentBlockCoords.top) - Math.abs(previousBlockCoords.top);
-    } else {
-      scrollUpOffset = Math.abs(currentBlockCoords.top) + previousBlockCoords.height;
+      let scrollUpOffset;
+
+      if (previousBlockTop > 0) {
+        scrollUpOffset = Math.abs(currentBlockTop) - Math.abs(previousBlockTop);
+      } else {
+        scrollUpOffset = Math.abs(currentBlockTop) + previousBlockCoords.height;
+      }
+
+      scrollContainer.scrollBy(0, -1 * scrollUpOffset);
     }
-
-    window.scrollBy(0, -1 * scrollUpOffset);
 
     /** Change blocks positions */
     this.api.blocks.move(currentBlockIndex - 1);
