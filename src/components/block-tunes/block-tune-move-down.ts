@@ -7,6 +7,7 @@
 import type { API, BlockTune } from '../../../types';
 import { IconChevronDown } from '@codexteam/icons';
 import type { TunesMenuConfig } from '../../../types/tools';
+import { getScrollContainer } from '../utils/scroll-container';
 
 
 /**
@@ -66,19 +67,14 @@ export default class MoveDownTune implements BlockTune {
     }
 
     const nextBlockElement = nextBlock.holder;
-    const nextBlockCoords = nextBlockElement.getBoundingClientRect();
-
-    let scrollOffset = Math.abs(window.innerHeight - nextBlockElement.offsetHeight);
 
     /**
-     * Next block ends on screen.
-     * Increment scroll by next block's height to save element onscreen-position
+     * Scroll by next block's height to save element onscreen-position.
+     *
+     * Editor can be placed in its own scrollable container (for example, in a modal),
+     * so the page should be scrolled only if it is what actually scrolls the Block
      */
-    if (nextBlockCoords.top < window.innerHeight) {
-      scrollOffset = window.scrollY + nextBlockElement.offsetHeight;
-    }
-
-    window.scrollTo(0, scrollOffset);
+    getScrollContainer(nextBlockElement)?.scrollBy(0, nextBlockElement.offsetHeight);
 
     /** Change blocks positions */
     this.api.blocks.move(currentBlockIndex + 1);

@@ -30,6 +30,7 @@
 - `Fix` - A `false` sanitize rule for a tag no longer overrides another rule that allows the tag, so a Block Tool field rule like `text: { b: false }` no longer removes the `<b>` tag allowed by an Inline Tool
 - `Fix` - Tools listed after an overridden internal Tool (such as `paragraph`) are validated, so a Tool without a `class` gets the intended error instead of `Cannot read properties of undefined (reading 'prepare')`
 - `Fix` - Pressing CMD+A when all Blocks are already selected no longer breaks the selection
+- `Fix` - Moving a Block up or down no longer scrolls the page behind when the Editor is placed in a modal or another scrollable container
 
 ### 2.31.7
 
