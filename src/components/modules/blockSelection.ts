@@ -392,6 +392,16 @@ export default class BlockSelection extends Module {
   private handleCommandA(event: KeyboardEvent): void {
     this.Editor.RectangleSelection.clearSelection();
 
+    /**
+     * All Blocks are already selected, so there is nothing more to select.
+     * Prevent native selection, otherwise it appears inside the focused input on top of the Blocks selection
+     */
+    if (this.allBlocksSelected) {
+      event.preventDefault();
+
+      return;
+    }
+
     /** allow default selection on native inputs */
     if ($.isNativeInput(event.target) && !this.readyToBlockSelection) {
       this.readyToBlockSelection = true;
