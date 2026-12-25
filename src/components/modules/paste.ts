@@ -188,7 +188,7 @@ export default class Paste extends Module {
 
     const editorJSData = dataTransfer.getData(this.MIME_TYPE);
     const plainData = dataTransfer.getData('text/plain');
-    let htmlData = dataTransfer.getData('text/html');
+    let htmlData = this.removeDocumentTitle(dataTransfer.getData('text/html'));
 
     /**
      * If EditorJS json is passed, insert it
@@ -267,6 +267,35 @@ export default class Paste extends Module {
     if (BlockManager.currentBlock) {
       Caret.setToBlock(BlockManager.currentBlock, Caret.positions.END);
     }
+  }
+
+  /**
+   * Some applications (for example, macOS Preview) put the whole HTML document to the clipboard.
+   * Sanitizer unwraps not allowed tags and keeps their text, so <title> should be removed with its content
+   *
+   * @param html - pasted HTML string
+   */
+  private removeDocumentTitle(html: string): string {
+    /**
+     * Content of the <template> is inert, so scripts are not executed and images are not loaded
+     */
+    const template = document.createElement('template');
+
+    template.innerHTML = html;
+
+    /**
+     * <title> of the SVG is not an HTMLTitleElement. It is a part of the image, so leave it
+     */
+    const titles = Array.from(template.content.querySelectorAll('title'))
+      .filter((element) => element instanceof HTMLTitleElement);
+
+    if (titles.length === 0) {
+      return html;
+    }
+
+    titles.forEach((title) => title.remove());
+
+    return template.innerHTML;
   }
 
   /**

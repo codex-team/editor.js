@@ -76,6 +76,59 @@ describe('Copy pasting from Editor', function () {
         });
     });
 
+    it('should not paste the title of the copied document', function () {
+      cy.createEditor({});
+
+      /**
+       * Format of the HTML that macOS applications put to the clipboard
+       */
+      cy.get('[data-cy=editorjs]')
+        .get('div.ce-block')
+        .click()
+        .paste({
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          'text/plain': 'First paragraph\nSecond paragraph',
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          'text/html': `<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+            <html>
+              <head>
+                <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+                <title>test-file.pages</title>
+                <style type="text/css">p.p1 { margin: 0; }</style>
+              </head>
+              <body>
+                <p class="p1">First paragraph</p>
+                <p class="p1">Second <b>paragraph</b></p>
+              </body>
+            </html>`,
+        });
+
+      cy.get('[data-cy=editorjs]')
+        .find('div.ce-block')
+        .should('have.length', 2)
+        .then((blocks) => {
+          expect(blocks[0].textContent).to.eq('First paragraph');
+          expect(blocks[1].textContent).to.eq('Second paragraph');
+          expect(blocks[1].querySelector('b')).to.not.eq(null);
+        });
+    });
+
+    it('should not paste the title of the copied document when an inline fragment is copied', function () {
+      cy.createEditor({});
+
+      cy.get('[data-cy=editorjs]')
+        .get('div.ce-block')
+        .click()
+        .paste({
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          'text/html': '<html><head><title>test-file.pages</title></head><body>Some <b>bold</b> text</body></html>',
+        });
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-paragraph')
+        .should('have.html', 'Some <b>bold</b> text');
+    });
+
     it('should paste using custom data type', function () {
       cy.createEditor({});
 
