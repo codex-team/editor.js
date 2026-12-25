@@ -1,5 +1,64 @@
 # Changelog
 
+### 2.32.0
+
+- `Improvement` - Removed "Narrow" ("Thin") mode. On non-mobile viewports, Plus and Block Tunes controls now use a responsive action rail beside the editor content.
+- `Improvement` - `paste` config supports filter functions for tag-based substitution
+- `Fix` - "Convert to" is not shown in the Inline Toolbar when there are no tools to convert to
+- `Fix` - Invoke tool `reset()` methods on `Tools.destroy()`, catching and logging any errors as warnings
+- `Fix` - `blocks.insertMany()` now triggers `onChange` with a `block-added` event for each inserted block
+- `Fix` - Restore autofocus when switching from read-only to editable mode
+- `Fix` - Inline Tools shortcuts work in every Editor instance on a page and are released when an Editor is destroyed
+- `Fix` - Focus the contenteditable input when setting the caret, so autofocus works inside iframes
+- `Fix` - Save failures now propagate to callers (#3030)
+- `Fix` - `readOnly.toggle()` now restores editor to consistent state if save fails
+- `Fix` - Inline formatting is no longer removed when a Block is converted to, or merged into, a Tool with per-field `sanitize` rules (`ConversionConfig.import` now receives the unsanitized exported string and sanitization runs on the returned data)
+- `Fix` - Data of a Block merged into a Block of the same Tool is sanitized with the Tool's sanitize config
+- `Fix` - Destroy Tools when their Blocks are replaced or removed, and call the `removed()` hook before destruction
+- `Fix` - Popovers no longer leave a `keydown` listener on `document` after they close
+- `Fix` - Inline Toolbar no longer overflows the content column by a classic scrollbar width in RTL (and similar tight layouts)
+- `Fix` - Backspace and Delete remove the line break between lines of a Tool with `enableLineBreaks` instead of moving the caret to another line
+- `Fix` - `isCaretAtStartOfInput` / `isCaretAtEndOfInput` measure from the caret to the enclosing contenteditable boundary and treat line breaks as content, so Backspace, Delete and arrow keys leave intra-block lines to the browser
+- `Fix` - Delete at the end of a multi-line block merges with the next block even after you clicked a middle or last line
+- `Fix` - Backspace/Delete between blocks keeps line breaks, fills a trailing empty line (including one that only has spaces), and puts the caret where the text joined
+- `Fix` - Delete at the end of a block pulls up only the first line of the next block
+- `Fix` - A block made of several empty lines loses one line on Backspace instead of being deleted entirely
+- `Fix` - Caret moves to the real end of the previous field inside multi-field blocks
+- `Fix` - Arrow Left into a block that is only spaces around a soft break (`□<br>□`) places the caret on the empty line without rewriting the DOM, so further Left presses can leave to the previous block
+- `Improvement` - Block appearance animation removed
+- `Fix` - Sanitize rules for the same tag declared by several Inline Tools, Block Tool field rules, and paste configs are merged instead of overwriting each other
+- `Fix` - A `false` sanitize rule for a tag no longer overrides another rule that allows the tag, so a Block Tool field rule like `text: { b: false }` no longer removes the `<b>` tag allowed by an Inline Tool
+- `Fix` - Tools listed after an overridden internal Tool (such as `paragraph`) are validated, so a Tool without a `class` gets the intended error instead of `Cannot read properties of undefined (reading 'prepare')`
+- `Fix` - Pressing CMD+A when all Blocks are already selected no longer breaks the selection
+
+### 2.31.7
+
+- `Fix` - Trigger `onChange` for native `<select>` changes
+
+### 2.31.6
+
+- `Fix` - Widen `sanitize` type on `BlockTool` and `BaseToolConstructable` to accept per-field `SanitizerConfig`
+
+### 2.31.5
+
+- `Fix` - Handle __Ctrl + click__ on links with inline styles applied (e.g., bold, italic)
+
+### 2.31.4
+
+- `Fix` - Prevent inline-toolbar re-renders when linked text is selected
+
+### 2.31.3
+
+- `Fix` - Prevent text formatting removal when applying link
+
+### 2.31.2
+
+- `Fix` - Prevent link removal when applying bold to linked text
+
+### 2.31.1
+
+- `Fix` - Prevent the warning from appearing when `readOnly` mode is initially set to `true`
+
 ### 2.31.0
 
 - `New` - Inline tools (those with `isReadOnlySupported` specified) can now be used in read-only mode
@@ -16,6 +75,11 @@
 - `DX` - Tools submodules removed from the repository
 - `Improvement` - Shift + Down/Up will allow to select next/previous line instead of Inline Toolbar flipping
 - `Improvement` - The API `caret.setToBlock()` offset now works across the entire block content, not just the first or last node.
+- `Improvement` - The API `blocks.renderFromHTML()` became async and now can be awaited.
+- `Fix` - `blocks.renderFromHTML()` — Error  "Can't find a Block to remove." fixed
+- `Fix` - The API `.clear()` index invalidation fixed
+
+
 
 ### 2.30.7
 

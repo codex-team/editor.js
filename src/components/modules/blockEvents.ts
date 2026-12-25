@@ -8,7 +8,10 @@ import Flipper from '../flipper';
 import type Block from '../block';
 import { areBlocksMergeable } from '../utils/blocks';
 import * as caretUtils from '../utils/caret';
-import { focus } from '@editorjs/caret';
+import {
+  getMergeGlueOffset,
+  hasMultipleVisualLines
+} from '../utils/caret-dom-helpers';
 
 /**
  *
@@ -390,9 +393,11 @@ export default class BlockEvents extends Module {
     }
 
     /**
-     * If prev Block is empty, it should be removed just like a character
+     * If prev Block is empty, it should be removed just like a character.
+     * Exception: more than one visual line (e.g. `<br><br>`) — merge instead so
+     * the tool can keep one empty line (`<br>Next`).
      */
-    if (previousBlock.isEmpty) {
+    if (previousBlock.isEmpty && !hasMultipleVisualLines(previousBlock.lastInput)) {
       BlockManager.removeBlock(previousBlock);
 
       return;
@@ -474,9 +479,10 @@ export default class BlockEvents extends Module {
     }
 
     /**
-     * If next Block is empty, it should be removed just like a character
+     * If next Block is empty, it should be removed just like a character.
+     * Multi-line empty (e.g. `<br><br>`) falls through to first-line-only merge instead.
      */
-    if (nextBlock.isEmpty) {
+    if (nextBlock.isEmpty && !hasMultipleVisualLines(nextBlock.firstInput)) {
       BlockManager.removeBlock(nextBlock);
 
       return;
@@ -500,7 +506,13 @@ export default class BlockEvents extends Module {
      * Otherwise, just navigate to the next block
      */
     if (bothBlocksMergeable) {
-      this.mergeBlocks(currentBlock, nextBlock);
+      /**
+       * Delete merges only the first visual line of the next block when it has more
+       * than one line; the rest stays in the next block. Backspace still merges whole.
+       */
+      this.mergeBlocks(currentBlock, nextBlock, {
+        firstLineOnly: true,
+      });
     } else {
       Caret.setToBlock(nextBlock, Caret.positions.START);
     }
@@ -511,19 +523,33 @@ export default class BlockEvents extends Module {
    *
    * @param targetBlock - to which Block we want to merge
    * @param blockToMerge - what Block we want to merge
+   * @param options - firstLineOnly: Delete path pulls only the next block's first visual line
    */
-  private mergeBlocks(targetBlock: Block, blockToMerge: Block): void {
-    const { BlockManager, Toolbar } = this.Editor;
+  private mergeBlocks(targetBlock: Block, blockToMerge: Block, options: { firstLineOnly?: boolean } = {}): void {
+    const { BlockManager, Toolbar, Caret } = this.Editor;
+    const mergeInput = targetBlock.lastInput;
 
-    if (targetBlock.lastInput === undefined) {
+    if (mergeInput === undefined) {
       return;
     }
 
-    focus(targetBlock.lastInput, false);
+    /**
+     * Remember a line-aware glue offset before merge: visible text length plus one
+     * per visual line break before the last line. After the tool joins nextFirst into
+     * prevLast, the same offset resolves to the caret inside the glued line (after
+     * prevLast, before nextFirst) — whether that boundary is a soft `<br>`, a div-line
+     * edge, or adjacent text in one line. Plain getContentLength cannot disambiguate
+     * those cases (`xyz` + leading `<br>` next both have textOffset 3).
+     */
+    const glueOffset = getMergeGlueOffset(mergeInput);
 
-    BlockManager
-      .mergeBlocks(targetBlock, blockToMerge)
+    const mergePromise = options.firstLineOnly === true
+      ? BlockManager.mergeBlockWithFirstLineOfAnotherBlock(targetBlock, blockToMerge)
+      : BlockManager.mergeBlocks(targetBlock, blockToMerge);
+
+    mergePromise
       .then(() => {
+        Caret.setToBlockAtLineOffset(targetBlock, glueOffset);
         Toolbar.close();
       });
   }

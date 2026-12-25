@@ -57,10 +57,9 @@ export default class SelectionUtils {
   public isFakeBackgroundEnabled = false;
 
   /**
-   * Native Document's commands for fake background
+   * Native Document's command for fake background
    */
   private readonly commandBackground: string = 'backColor';
-  private readonly commandRemoveFormat: string = 'removeFormat';
 
   /**
    * Editor styles
@@ -327,7 +326,7 @@ export default class SelectionUtils {
    * @param element - element where to set focus
    * @param offset - offset of cursor
    */
-  public static setCursor(element: HTMLElement, offset = 0): DOMRect {
+  public static setCursor(element: Node, offset = 0): DOMRect {
     const range = document.createRange();
     const selection = window.getSelection();
 
@@ -342,6 +341,11 @@ export default class SelectionUtils {
 
       return element.getBoundingClientRect();
     }
+
+    const editable = (element instanceof Element ? element : element.parentElement)
+      ?.closest<HTMLElement>('[contenteditable="true"]');
+
+    editable?.focus({ preventScroll: true });
 
     range.setStart(element, offset);
     range.setEnd(element, offset);
@@ -416,9 +420,9 @@ export default class SelectionUtils {
     if (!this.isFakeBackgroundEnabled) {
       return;
     }
+    document.execCommand(this.commandBackground, false, 'transparent');
 
     this.isFakeBackgroundEnabled = false;
-    document.execCommand(this.commandRemoveFormat);
   }
 
   /**

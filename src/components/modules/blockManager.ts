@@ -9,7 +9,11 @@ import Module from '../__module';
 import $ from '../dom';
 import * as _ from '../utils';
 import Blocks from '../blocks';
-import type { BlockToolData, PasteEvent } from '../../../types';
+import {
+  extractFirstVisualLine,
+  getVisualLines
+} from '../utils/caret-dom-helpers';
+import type { BlockToolData, PasteEvent, ToolConfig } from '../../../types';
 import type { BlockTuneData } from '../../../types/block-tunes/block-tune-data';
 import BlockAPI from '../block/api';
 import type { BlockMutationEventMap, BlockMutationType } from '../../../types/events/block';
@@ -21,6 +25,7 @@ import { BlockChanged } from '../events';
 import { clean, sanitizeBlocks } from '../utils/sanitizer';
 import { convertStringToBlockData, isBlockConvertable } from '../utils/blocks';
 import PromiseQueue from '../utils/promise-queue';
+import type BlockToolAdapter from '../tools/block';
 
 /**
  * @typedef {BlockManager} BlockManager
@@ -331,6 +336,14 @@ export default class BlockManager extends Module {
    */
   public insertMany(blocks: Block[], index = 0): void {
     this._blocks.insertMany(blocks, index);
+
+    const firstBlockIndex = this.getBlockIndex(blocks[0]);
+
+    blocks.forEach((block, blockIndex) => {
+      this.blockDidMutated(BlockAddedMutationType, block, {
+        index: firstBlockIndex + blockIndex,
+      });
+    });
   }
 
   /**
@@ -493,7 +506,10 @@ export default class BlockManager extends Module {
         return;
       }
 
-      const [ cleanData ] = sanitizeBlocks([ blockToMergeDataRaw ], targetBlock.tool.sanitizeConfig);
+      const [ { data: cleanData } ] = sanitizeBlocks([ {
+        tool: targetBlock.name,
+        data: blockToMergeDataRaw,
+      } ], targetBlock.tool.sanitizeConfig);
 
       blockToMergeData = cleanData;
 
@@ -502,9 +518,8 @@ export default class BlockManager extends Module {
      */
     } else if (targetBlock.mergeable && isBlockConvertable(blockToMerge, 'export') && isBlockConvertable(targetBlock, 'import')) {
       const blockToMergeDataStringified = await blockToMerge.exportDataAsString();
-      const cleanData = clean(blockToMergeDataStringified, targetBlock.tool.sanitizeConfig);
 
-      blockToMergeData = convertStringToBlockData(cleanData, targetBlock.tool.conversionConfig);
+      blockToMergeData = this.convertStringToSanitizedBlockData(blockToMergeDataStringified, targetBlock.tool, targetBlock.tool.settings);
     }
 
     if (blockToMergeData === undefined) {
@@ -513,6 +528,76 @@ export default class BlockManager extends Module {
 
     await targetBlock.mergeWith(blockToMergeData);
     this.removeBlock(blockToMerge);
+    this.currentBlockIndex = this._blocks.indexOf(targetBlock);
+  }
+
+  /**
+   * Merge only the first visual line of `blockToMerge` into `targetBlock`, leaving
+   * later lines in the next block (Delete at the end of the block). Falls back to a
+   * full {@link BlockManager.mergeBlocks} when the next block is single-line, is a
+   * native input, is another tool, or the target has no import conversion.
+   *
+   * The extracted line is HTML from a temporary wrapper (one visual line only, so
+   * sanitizing away a line `<div>` cannot glue lines). It is converted with the
+   * target tool's {@link ConversionConfig.import} — the same path as cross-tool
+   * merges — so Tool `save()` is never called on a foreign element.
+   *
+   * @param targetBlock - block that receives the first line
+   * @param blockToMerge - block whose first visual line is extracted
+   */
+  public async mergeBlockWithFirstLineOfAnotherBlock(targetBlock: Block, blockToMerge: Block): Promise<void> {
+    const nextInput = blockToMerge.firstInput;
+
+    if (nextInput === undefined || $.isNativeInput(nextInput) || !targetBlock.mergeable) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    const lines = getVisualLines(nextInput as HTMLElement);
+
+    if (lines.length <= 1) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    /**
+     * Different tools, or a target without import conversion — whole-block merge.
+     */
+    if (targetBlock.name !== blockToMerge.name || !isBlockConvertable(targetBlock, 'import')) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    /**
+     * Clone the first visual line for merge data without mutating the next block yet.
+     * Only after mergeWith succeeds do we delete that line from the next input.
+     */
+    const fragment = extractFirstVisualLine(nextInput as HTMLElement, false);
+    const wrapper = $.make('div');
+
+    wrapper.appendChild(fragment);
+
+    /**
+     * Empty extracted line → convert `''` (import yields the tool's empty data shape).
+     * Non-empty → convert the line HTML via conversionConfig.import + sanitize.
+     */
+    const lineHtml = $.isEmpty(wrapper) ? '' : wrapper.innerHTML;
+    const cleanData = this.convertStringToSanitizedBlockData(
+      lineHtml,
+      targetBlock.tool,
+      targetBlock.tool.settings
+    );
+
+    await targetBlock.mergeWith(cleanData);
+
+    extractFirstVisualLine(nextInput as HTMLElement, true);
+
+    /**
+     * Drop the next block only when the remainder has no nodes left. A leftover sole
+     * `<br>` (after consuming one empty line from `<br><br>` / `□<br>□`) isEmpty but must
+     * stay — that empty line is the remaining content.
+     */
+    if ((nextInput as HTMLElement).childNodes.length === 0) {
+      this.removeBlock(blockToMerge);
+    }
+
     this.currentBlockIndex = this._blocks.indexOf(targetBlock);
   }
 
@@ -533,7 +618,6 @@ export default class BlockManager extends Module {
         throw new Error('Can\'t find a Block to remove');
       }
 
-      block.destroy();
       this._blocks.remove(index);
 
       /**
@@ -853,17 +937,9 @@ export default class BlockManager extends Module {
     const exportedData = await blockToConvert.exportDataAsString();
 
     /**
-     * Clean exported data with replacing sanitizer config
+     * Convert the exported string to the replacing Tool's data and sanitize it
      */
-    const cleanData: string = clean(
-      exportedData,
-      replacingTool.sanitizeConfig
-    );
-
-    /**
-     * Now using Conversion Config "import" we compose a new Block data
-     */
-    let newBlockData = convertStringToBlockData(cleanData, replacingTool.conversionConfig, replacingTool.settings);
+    let newBlockData = this.convertStringToSanitizedBlockData(exportedData, replacingTool, replacingTool.settings);
 
     /**
      * Optional data overrides.
@@ -894,7 +970,10 @@ export default class BlockManager extends Module {
   public async clear(needToAddDefaultBlock = false): Promise<void> {
     const queue = new PromiseQueue();
 
-    this.blocks.forEach((block) => {
+    // Create a copy of the blocks array to avoid issues with array modification during iteration
+    const blocksToRemove = [...this.blocks];
+    
+    blocksToRemove.forEach((block) => {
       queue.add(async () => {
         await this.removeBlock(block, false);
       });
@@ -922,6 +1001,33 @@ export default class BlockManager extends Module {
     await Promise.all(this.blocks.map((block) => {
       return block.destroy();
     }));
+  }
+
+  /**
+   * Converts a string exported from another Block to the passed Tool's data
+   * and sanitizes this data with the Tool's sanitizer config, the same way as on saving
+   *
+   * @param exportedString - string got from another Block via its Conversion Config "export"
+   * @param tool - Tool to convert the string to
+   * @param toolConfig - Tool's user config (`tools.<name>.config`), passed as the 2nd argument to the Conversion Config "import" function
+   */
+  private convertStringToSanitizedBlockData(exportedString: string, tool: BlockToolAdapter, toolConfig?: ToolConfig): BlockToolData {
+    /**
+     * The Tool has no sanitizer rules (no own `sanitize` and no Inline Tools or Tunes with rules).
+     * sanitizeBlocks() leaves data untouched in this case, but the converted string must not bring
+     * any markup to such a Tool, so strip all tags before importing
+     */
+    if (_.isEmpty(tool.sanitizeConfig)) {
+      return convertStringToBlockData(clean(exportedString), tool.conversionConfig, toolConfig);
+    }
+
+    const data = convertStringToBlockData(exportedString, tool.conversionConfig, toolConfig);
+    const [ sanitized ] = sanitizeBlocks([ {
+      tool: tool.name,
+      data,
+    } ], tool.sanitizeConfig);
+
+    return sanitized.data;
   }
 
   /**

@@ -5,15 +5,23 @@ on: [pull_request]
 jobs:
   run-tests:
     strategy:
+      fail-fast: false
       matrix:
         browser: [firefox, chrome, edge]
 
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v3
         with:
-          node-version: 18
-      - uses: actions/checkout@v4
+          node-version: 22.11.0
+
+      - name: Setup Firefox
+        if: matrix.browser == 'firefox'
+        uses: browser-actions/setup-firefox@v1
+        with:
+          firefox-version: '140.0'
+
       - uses: cypress-io/github-action@v6
         with:
           config: video=false

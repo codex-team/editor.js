@@ -1,76 +1,86 @@
 name: Create a release draft
 
-# Caution:
-# the use of "pull_request_target" trigger allows to successfully
-# run workflow even when triggered from a fork. The trigger grants
-# access to repo's secrets and gives write permission to the runner.
-# This can be used to run malicious code on untrusted PR, so, please
-# DO NOT checkout any PR's ongoing commits (aka github.event.pull_request.head.sha)
-# while using this trigger.
 on:
-  pull_request_target:
+  push:
     branches:
       - next
-    types: [closed]
 
 jobs:
-  # If pull request was merged then we should check for a package version update
+  # Check whether package.json version changed compared to the previous tip of next
   check-version-changing:
-    if: github.event.pull_request.merged == true
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
     permissions:
-      actions: write
+      contents: read
+    outputs:
+      version_changed: ${{ steps.compare.outputs.version_changed }}
     steps:
-      - uses: actions/setup-node@v3
-        with:
-          node-version: 16
-      # Checkout to target branch
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.11.0'
 
       # Get package new version name
       - name: Get package info
         id: packageNew
         uses: codex-team/action-nodejs-package-info@v1
 
-      # Checkout to the base commit before merge
-      - name: Checkout to the base commit before merge
-        run: git checkout ${{ github.event.pull_request.base.sha }}
+      # Checkout to the commit before push (skip initial/empty before SHA)
+      - name: Checkout to the commit before push
+        id: before
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "No previous commit; treating version as unchanged."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git checkout "$BEFORE_SHA"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
 
       # Get package old version name
       - name: Get package info
         id: packageOld
+        if: steps.before.outputs.skip != 'true'
         uses: codex-team/action-nodejs-package-info@v1
 
-      # Stop workflow if version was not changed
-      - name: Stop workflow if version was not changed
-        if: steps.packageOld.outputs.version == steps.packageNew.outputs.version
+      - name: Compare versions
+        id: compare
+        env:
+          SKIP_COMPARE: ${{ steps.before.outputs.skip }}
+          OLD_VERSION: ${{ steps.packageOld.outputs.version }}
+          NEW_VERSION: ${{ steps.packageNew.outputs.version }}
         run: |
-          curl -L \
-          -X POST \
-          -H "Accept: application/vnd.github+json" \
-          -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-          -H "X-GitHub-Api-Version: 2022-11-28" \
-          https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel
+          if [ "$SKIP_COMPARE" = "true" ]; then
+            echo "version_changed=false" >> "$GITHUB_OUTPUT"
+          elif [ "$OLD_VERSION" = "$NEW_VERSION" ]; then
+            echo "version_changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "version_changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
   # Create a new draft release
   release-draft:
     needs: check-version-changing
+    if: needs.check-version-changing.outputs.version_changed == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       # Checkout to target branch
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           # Pull submodules
           submodules: 'recursive'
 
       # Setup node environment
-      - uses: actions/setup-node@v1
+      - uses: actions/setup-node@v4
         with:
-          node-version: 16
+          node-version: '22.11.0'
 
       # Prepare, build and publish project
       - name: Install dependencies
@@ -85,6 +95,16 @@ jobs:
         id: package
         uses: codex-team/action-nodejs-package-info@v1
 
+      # Squash-merges into next already set the subject to "<PR title> (#<number>)"
+      - name: Get commit subject
+        id: commit
+        run: |
+          {
+            echo "subject<<EOF"
+            git log -1 --pretty=%s
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Create Release
         id: create_release
         uses: actions/create-release@v1
@@ -94,8 +114,8 @@ jobs:
           tag_name: v${{ steps.package.outputs.version }}
           release_name: v${{ steps.package.outputs.version }}
 
-          # Fill release description from pull request body name
-          body: "${{ github.event.pull_request.title }} #${{ github.event.pull_request.number }}"
+          # Fill release description from the head commit subject
+          body: ${{ steps.commit.outputs.subject }}
 
           # Save as a draft release
           draft: true

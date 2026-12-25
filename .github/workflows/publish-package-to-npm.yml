@@ -7,7 +7,10 @@ on:
 
 jobs:
   publish:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       # Checkout to target branch
       - uses: actions/checkout@v4
@@ -20,10 +23,13 @@ jobs:
         uses: codex-team/action-nodejs-package-info@v1
 
       # Setup node environment
-      - uses: actions/setup-node@v1
+      - uses: actions/setup-node@v4
         with:
-          node-version: 16
+          node-version: '22.11.0'
           registry-url: https://registry.npmjs.org/
+
+      - name: Upgrade npm for OIDC trusted publishing
+        run: npm install --global npm@11.12.1
 
       # Prepare, build and publish project
       - name: Install dependencies
@@ -33,19 +39,17 @@ jobs:
         run: yarn build
 
       - name: Publish the package with a NEXT tag
-        run: yarn publish --access=public --tag=next
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public --provenance --tag next
 
       - name: Add LATEST tag for the published package if this is not a prerelease version
         if: github.event.release.prerelease != true
         run: npm dist-tag add ${{ steps.package.outputs.name }}@${{ steps.package.outputs.version }} latest
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   notify:
     needs: publish
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
       GITHUB_LINK: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
     steps:

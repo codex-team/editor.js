@@ -1,70 +1,84 @@
 name: Bump version on merge
 
-# Caution:
-# the use of "pull_request_target" trigger allows to successfully
-# run workflow even when triggered from a fork. The trigger grants
-# access to repo's secrets and gives write permission to the runner.
-# This can be used to run malicious code on untrusted PR, so, please
-# DO NOT checkout any PR's ongoing commits (aka github.event.pull_request.head.sha)
-# while using this trigger.
 on:
-  pull_request_target:
+  push:
     branches:
       - next
-    types: [closed]
 
 jobs:
-  # If pull request was merged then we should check for a package version update
+  # Check whether package.json version was left unchanged compared to the previous tip of next
   check-for-no-version-changing:
-    if: github.event.pull_request.merged == true
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
     permissions:
-      actions: write
+      contents: read
+    outputs:
+      version_changed: ${{ steps.compare.outputs.version_changed }}
     steps:
       # Checkout to target branch
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.11.0'
 
       # Get package new version name
       - name: Get package info
         id: packageNew
         uses: codex-team/action-nodejs-package-info@v1
 
-      # Checkout to the base commit before merge
-      - name: Checkout to the base commit before merge
-        run: git checkout ${{ github.event.pull_request.base.sha }}
+      # Checkout to the commit before push (skip initial/empty before SHA)
+      - name: Checkout to the commit before push
+        id: before
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "No previous commit; treating version as unchanged."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git checkout "$BEFORE_SHA"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
 
       # Get package old version name
       - name: Get package info
         id: packageOld
+        if: steps.before.outputs.skip != 'true'
         uses: codex-team/action-nodejs-package-info@v1
 
-      # Stop workflow and do not bump version if it was changed already
-      - name: Stop workflow if version was changed already
-        if: steps.packageOld.outputs.version != steps.packageNew.outputs.version
+      - name: Compare versions
+        id: compare
+        env:
+          SKIP_COMPARE: ${{ steps.before.outputs.skip }}
+          OLD_VERSION: ${{ steps.packageOld.outputs.version }}
+          NEW_VERSION: ${{ steps.packageNew.outputs.version }}
         run: |
-          curl -L \
-          -X POST \
-          -H "Accept: application/vnd.github+json" \
-          -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-          -H "X-GitHub-Api-Version: 2022-11-28" \
-          https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel
+          if [ "$SKIP_COMPARE" = "true" ]; then
+            echo "version_changed=false" >> "$GITHUB_OUTPUT"
+          elif [ "$OLD_VERSION" = "$NEW_VERSION" ]; then
+            echo "version_changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "version_changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
   bump-version:
     needs: check-for-no-version-changing
+    if: needs.check-for-no-version-changing.outputs.version_changed == 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
     steps:
       # Checkout to target branch
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
       # Setup node environment
-      - uses: actions/setup-node@v1
+      - uses: actions/setup-node@v4
         with:
-          node-version: 16
+          node-version: '22.11.0'
 
       # Bump version to the next prerelease (patch) with rc suffix
       - name: Suggest the new version
@@ -75,17 +89,27 @@ jobs:
         id: package
         uses: codex-team/action-nodejs-package-info@v1
 
+      # Squash-merges into next already set the subject to "<PR title> (#<number>)"
+      - name: Get commit subject
+        id: commit
+        run: |
+          {
+            echo "subject<<EOF"
+            git log -1 --pretty=%s
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       # Create pull request with changes
       - name: Create Pull Request
-        uses: peter-evans/create-pull-request@v3
+        uses: peter-evans/create-pull-request@v6
         with:
           commit-message: Bump version
           committer: github-actions <action@github.com>
           author: github-actions <action@github.com>
           branch: auto-bump-version
-          base: ${{ steps.vars.outputs.base_branch }}
+          base: next
           delete-branch: true
           title: "Bump version up to ${{ steps.package.outputs.version }}"
           body: |
-            Auto-generated bump version suggestion because of PR:
-            **${{ github.event.pull_request.title }}** #${{ github.event.pull_request.number }}
+            Auto-generated bump version suggestion because of:
+            **${{ steps.commit.outputs.subject }}**
