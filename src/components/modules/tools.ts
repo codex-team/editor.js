@@ -1,6 +1,7 @@
 import Paragraph from '@editorjs/paragraph';
 import Module from '../__module';
 import * as _ from '../utils';
+import { mergeSanitizerConfigs } from '../utils/sanitizer';
 import type { SanitizerConfig, ToolConfig, ToolConstructable, ToolSettings } from '../../../types';
 import BoldInlineTool from '../inline-tools/inline-tool-bold';
 import ItalicInlineTool from '../inline-tools/inline-tool-italic';
@@ -150,23 +151,22 @@ export default class Tools extends Module {
    */
   @_.cacheable
   public getAllInlineToolsSanitizeConfig(): SanitizerConfig {
-    const config: SanitizerConfig = {} as SanitizerConfig;
-
-    Array.from(this.inlineTools.values())
-      .forEach(inlineTool => {
-        Object.assign(config, inlineTool.sanitizeConfig);
-      });
-
-    return config;
+    return mergeSanitizerConfigs(
+      ...Array.from(this.inlineTools.values()).map(inlineTool => inlineTool.sanitizeConfig)
+    );
   }
 
   /**
    * Calls each Tool reset method to clean up anything set by Tool
    */
   public destroy(): void {
-    Object.values(this.available).forEach(async tool => {
+    Array.from(this.available.values()).forEach(async tool => {
       if (_.isFunction(tool.reset)) {
-        await tool.reset();
+        try {
+          await tool.reset();
+        } catch (e) {
+          _.log(`Tool «${tool.name}» reset method throws an Error %o`, 'warn', e);
+        }
       }
     });
   }
@@ -383,7 +383,7 @@ export default class Tools extends Module {
     for (const toolName in this.config.tools) {
       if (Object.prototype.hasOwnProperty.call(this.config.tools, toolName)) {
         if (toolName in this.internalTools) {
-          return;
+          continue;
         }
 
         const tool = this.config.tools[toolName];

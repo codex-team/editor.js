@@ -1,4 +1,5 @@
 import * as _ from '../../../src/components/utils';
+import { createEditorWithTextBlocks } from '../support/utils/createEditorWithTextBlocks';
 
 describe('Blocks selection', () => {
   beforeEach(function () {
@@ -31,5 +32,74 @@ describe('Blocks selection', () => {
       .click()
       .find('div.ce-block')
       .should('not.have.class', '.ce-block--selected');
+  });
+});
+
+describe('Selecting all blocks by CMD+A', () => {
+  /**
+   * Press CMD+A in the second block and check whether the browser's own "select all" is prevented
+   *
+   * @param isPrevented - true if native selection should not happen
+   */
+  const pressSelectAll = (isPrevented: boolean): void => {
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .eq(1)
+      .then(($paragraph) => {
+        const event = new KeyboardEvent('keydown', {
+          key: 'a',
+          code: 'KeyA',
+          keyCode: 65,
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        });
+
+        $paragraph[0].dispatchEvent(event);
+
+        expect(event.defaultPrevented).to.eq(isPrevented);
+      });
+  };
+
+  beforeEach(() => {
+    createEditorWithTextBlocks(['First', 'Second', 'Third']);
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .eq(1)
+      .click();
+
+    /** The first press selects the text of the block natively, the second one selects all blocks */
+    pressSelectAll(false);
+    pressSelectAll(true);
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-block--selected')
+      .should('have.length', 3);
+  });
+
+  it('should keep all blocks selected without native selection on further presses', () => {
+    pressSelectAll(true);
+    pressSelectAll(true);
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-block--selected')
+      .should('have.length', 3);
+  });
+
+  it('should start from native selection again after blocks selection is cleared', () => {
+    pressSelectAll(true);
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .eq(1)
+      .trigger('keydown', { keyCode: _.keyCodes.ESC });
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-block--selected')
+      .should('not.exist');
+
+    pressSelectAll(false);
+    pressSelectAll(true);
   });
 });
