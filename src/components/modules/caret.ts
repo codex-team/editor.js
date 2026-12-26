@@ -460,10 +460,19 @@ export default class Caret extends Module {
     /** Cross-browser caret insertion */
     const newRange = document.createRange();
 
-    const nodeToSetCaret = lastChild.nodeType === Node.TEXT_NODE ? lastChild : lastChild.firstChild;
+    let nodeToSetCaret: Node = lastChild;
 
-    if (nodeToSetCaret !== null && nodeToSetCaret.textContent !== null) {
-      newRange.setStart(nodeToSetCaret, nodeToSetCaret.textContent.length);
+    /**
+     * Inserted text can end inside of nested tags, for example <b><i>text</i></b>
+     */
+    while (nodeToSetCaret.lastChild !== null) {
+      nodeToSetCaret = nodeToSetCaret.lastChild;
+    }
+
+    if (nodeToSetCaret.nodeType === Node.TEXT_NODE) {
+      newRange.setStart(nodeToSetCaret, (nodeToSetCaret as Text).length);
+    } else {
+      newRange.setStartAfter(nodeToSetCaret);
     }
 
     selection.removeAllRanges();

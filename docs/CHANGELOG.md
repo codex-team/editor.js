@@ -35,6 +35,7 @@
 - `Fix` - Tools listed after an overridden internal Tool (such as `paragraph`) are validated, so a Tool without a `class` gets the intended error instead of `Cannot read properties of undefined (reading 'prepare')`
 - `Fix` - Pressing CMD+A when all Blocks are already selected no longer breaks the selection
 - `Improvement` - Default protocol for inline links changed to "https"
+- `Fix` - Pasted text is no longer lost on the next key press when it ends with nested formatting, for example bold and italic, or a bold link
 
 ### 2.31.7
 
