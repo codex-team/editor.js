@@ -464,8 +464,9 @@ export default class Caret extends Module {
 
     /**
      * Inserted text can end inside of nested tags, for example <b><i>text</i></b>
+     * Elements that are not editable are skipped, because the caret can't be placed inside of them
      */
-    while (nodeToSetCaret.lastChild !== null) {
+    while (nodeToSetCaret.lastChild !== null && (nodeToSetCaret as HTMLElement).isContentEditable) {
       nodeToSetCaret = nodeToSetCaret.lastChild;
     }
 
