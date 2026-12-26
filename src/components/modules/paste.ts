@@ -240,36 +240,39 @@ export default class Paste extends Module {
    * @param {boolean} isHTML - if passed string is HTML, this parameter should be true
    */
   public async processText(data: string, isHTML = false): Promise<void> {
-    const { Caret, BlockManager } = this.Editor;
+    const { BlockManager } = this.Editor;
     const dataToInsert = isHTML ? this.processHTML(data) : this.processPlain(data);
 
     if (!dataToInsert.length) {
       return;
     }
 
-    if (dataToInsert.length === 1) {
-      if (!dataToInsert[0].isBlock) {
-        await this.processInlinePaste(dataToInsert.pop());
+    /**
+     * A single inline fragment still goes through pattern matching and caret insertion
+     */
+    if (dataToInsert.length === 1 && !dataToInsert[0].isBlock) {
+      await this.processInlinePaste(dataToInsert[0]);
+
+      return;
+    }
+
+    const { currentBlock } = BlockManager;
+
+    /**
+     * Until split and multi-input paste are implemented, keep the previous behaviour
+     * for a non-empty current Block
+     */
+    if (currentBlock && currentBlock.isEmpty === false) {
+      if (dataToInsert.length === 1) {
+        await this.processSingleBlock(dataToInsert[0]);
       } else {
-        await this.processSingleBlock(dataToInsert.pop());
+        await this.insertPastedBlocks(dataToInsert);
       }
 
       return;
     }
 
-    const isCurrentBlockDefault = BlockManager.currentBlock && BlockManager.currentBlock.tool.isDefault;
-    const needToReplaceCurrentBlock = isCurrentBlockDefault && BlockManager.currentBlock.isEmpty;
-
-    const blocks = dataToInsert.map((content, i) => BlockManager.insert({
-      tool: content.tool,
-      replace: i === 0 && needToReplaceCurrentBlock,
-    }));
-
-    await Promise.all(blocks.map((block, i) => BlockManager.callOnPaste(block, dataToInsert[i].event)));
-
-    if (BlockManager.currentBlock) {
-      Caret.setToBlock(BlockManager.currentBlock, Caret.positions.END);
-    }
+    await this.processBlocksPaste(dataToInsert);
   }
 
   /**
@@ -778,6 +781,247 @@ export default class Paste extends Module {
           event,
         };
       });
+  }
+
+  /**
+   * Insert pasted Blocks: inline into the current Block when its content allows it, otherwise replace the current Block or insert below
+   *
+   * @param dataToInsert - Blocks to insert
+   */
+  private async processBlocksPaste(dataToInsert: PasteData[]): Promise<void> {
+    const { BlockManager } = this.Editor;
+    const { currentBlock } = BlockManager;
+
+    /**
+     * blocks.renderFromHTML() clears the editor without creating a new Block
+     */
+    if (!currentBlock) {
+      await this.insertPastedBlocks(dataToInsert);
+
+      return;
+    }
+
+    /**
+     * An empty default Block is always replaced, and the pasted Blocks keep their Tools
+     */
+    if (currentBlock.tool.isDefault && currentBlock.isEmpty) {
+      await this.insertPastedBlocks(dataToInsert, true);
+
+      return;
+    }
+
+    const blocks = this.expandLeadingInlinePres(dataToInsert);
+
+    if (!blocks.length) {
+      return;
+    }
+
+    const { currentInput } = currentBlock;
+
+    /**
+     * HTML cannot be inserted into a native input, and a Block without inputs has nowhere to paste
+     */
+    if (!currentInput || $.isNativeInput(currentInput)) {
+      await this.insertPastedBlocks(blocks);
+
+      return;
+    }
+
+    const firstBlock = blocks[0];
+    const canPasteFirstInline = this.canPasteInline(firstBlock.content);
+
+    /**
+     * A list pasted into an empty List should stay a list, not flatten into one item
+     */
+    if (canPasteFirstInline === false && firstBlock.tool === currentBlock.name) {
+      await this.insertPastedBlocks(blocks, true);
+
+      return;
+    }
+
+    let pastedInline = false;
+    let blocksBelow = blocks;
+
+    if (currentBlock.tool.isLineBreaksEnabled === true) {
+      const inlineBlocks: PasteData[] = [];
+      let index = 0;
+
+      /**
+       * shortcut: lists and tables are not split into lines yet, upgrade when paste sanitizer keeps those tags
+       */
+      while (index < blocks.length && this.canPasteInline(blocks[index].content)) {
+        inlineBlocks.push(blocks[index]);
+        index++;
+      }
+
+      blocksBelow = blocks.slice(index);
+
+      if (inlineBlocks.length) {
+        this.pasteInline(inlineBlocks);
+        pastedInline = true;
+      }
+    } else if (canPasteFirstInline === true) {
+      this.pasteInline([ firstBlock ]);
+      pastedInline = true;
+      blocksBelow = blocks.slice(1);
+    }
+
+    if (pastedInline) {
+      if (blocksBelow.length) {
+        await this.insertPastedBlocks(blocksBelow);
+      }
+
+      return;
+    }
+
+    /**
+     * Nothing was pasted inline: replace a single-input Block, keep a multi-input or inputless one
+     */
+    if (currentBlock.inputs.length === 1) {
+      await this.insertPastedBlocks(blocks, true);
+    } else {
+      await this.insertPastedBlocks(blocks);
+    }
+  }
+
+  /**
+   * Split a <pre> that would be pasted inline into default Blocks, one per non-empty line.
+   * A <pre> that will be inserted below keeps its Tool.
+   *
+   * @param dataToInsert - Blocks to insert
+   * @returns Blocks with leading inline <pre> expanded
+   */
+  private expandLeadingInlinePres(dataToInsert: PasteData[]): PasteData[] {
+    const expanded: PasteData[] = [];
+
+    for (let index = 0; index < dataToInsert.length; index++) {
+      const block = dataToInsert[index];
+
+      if (this.canPasteInline(block.content) === false) {
+        expanded.push(...dataToInsert.slice(index));
+        break;
+      }
+
+      if (block.content.tagName === 'PRE') {
+        expanded.push(...this.processPlain(block.content.textContent ?? ''));
+      } else {
+        expanded.push(block);
+      }
+    }
+
+    return expanded;
+  }
+
+  /**
+   * True when Block content can be inserted inline: it has text, no media, and at most one nested block per level
+   *
+   * @param content - pasted Block content
+   * @returns {boolean}
+   */
+  private canPasteInline(content: HTMLElement): boolean {
+    if ($.isSingleTag(content) || $.isNodeEmpty(content) || $.hasMedia(content)) {
+      return false;
+    }
+
+    return this.hasInlinePasteStructure(content);
+  }
+
+  /**
+   * At each nesting level the content is either inline-only, or a single block with only whitespace beside it
+   *
+   * @param element - element to check
+   * @returns {boolean}
+   */
+  private hasInlinePasteStructure(element: HTMLElement): boolean {
+    const childNodes = Array.from(element.childNodes);
+    const blockChildren = childNodes.filter((node) => {
+      return node.nodeType === Node.ELEMENT_NODE && this.isInlinePasteBlockElement(node as HTMLElement);
+    });
+
+    if (blockChildren.length === 0) {
+      return true;
+    }
+
+    if (blockChildren.length !== 1) {
+      return false;
+    }
+
+    const [ blockChild ] = blockChildren;
+    const hasForeignContent = childNodes.some((node) => {
+      if (node === blockChild) {
+        return false;
+      }
+
+      if (node.nodeType === Node.TEXT_NODE) {
+        return (node.textContent ?? '').trim() !== '';
+      }
+
+      return node.nodeType !== Node.COMMENT_NODE;
+    });
+
+    if (hasForeignContent) {
+      return false;
+    }
+
+    return this.hasInlinePasteStructure(blockChild as HTMLElement);
+  }
+
+  /**
+   * Block-level tags for the inline-paste check. td, th and dd are included here and not in $.blockElements,
+   * because that list is used to split pasted HTML into Blocks
+   *
+   * @param element - element to check
+   * @returns {boolean}
+   */
+  private isInlinePasteBlockElement(element: HTMLElement): boolean {
+    const tag = element.tagName.toLowerCase();
+
+    return $.isBlockElement(element) || tag === 'td' || tag === 'th' || tag === 'dd';
+  }
+
+  /**
+   * Sanitize each piece with the current Tool and insert them at the caret, joined by <br>
+   *
+   * @param blocks - Blocks to paste inline
+   */
+  private pasteInline(blocks: PasteData[]): void {
+    const { Caret, BlockManager } = this.Editor;
+    const { currentBlock } = BlockManager;
+
+    if (!currentBlock) {
+      return;
+    }
+
+    const html = blocks
+      .map((block) => clean(block.content.innerHTML, currentBlock.tool.baseSanitizeConfig))
+      .join('<br>');
+
+    Caret.insertContentAtCaretPosition(html);
+  }
+
+  /**
+   * Insert pasted Blocks after the current one. Optionally replace the current Block with the first pasted Block.
+   * Inserts every Block before waiting for onPaste, so delayed Tools still apply in one turn.
+   *
+   * @param dataToInsert - Blocks to insert
+   * @param replaceCurrentBlock - if true, the first Block replaces the current empty Block
+   */
+  private async insertPastedBlocks(dataToInsert: PasteData[], replaceCurrentBlock = false): Promise<void> {
+    const { BlockManager, Caret } = this.Editor;
+    const { currentBlock } = BlockManager;
+    const canReplace = replaceCurrentBlock && currentBlock !== undefined && currentBlock.isEmpty;
+    const blocks = dataToInsert.map((content, i) => BlockManager.insert({
+      tool: content.tool,
+      replace: i === 0 && canReplace,
+    }));
+
+    await Promise.all(blocks.map((block, i) => BlockManager.callOnPaste(block, dataToInsert[i].event)));
+
+    const lastBlock = blocks[blocks.length - 1];
+
+    if (lastBlock !== undefined) {
+      Caret.setToBlock(lastBlock, Caret.positions.END);
+    }
   }
 
   /**

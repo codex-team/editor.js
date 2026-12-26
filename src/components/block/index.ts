@@ -414,23 +414,7 @@ export default class Block extends EventsDispatcher<BlockEvents> {
    * @returns {boolean}
    */
   public get hasMedia(): boolean {
-    /**
-     * This tags represents media-content
-     *
-     * @type {string[]}
-     */
-    const mediaTags = [
-      'img',
-      'iframe',
-      'video',
-      'audio',
-      'source',
-      'input',
-      'textarea',
-      'twitterwidget',
-    ];
-
-    return !!this.holder.querySelector(mediaTags.join(','));
+    return $.hasMedia(this.holder);
   }
 
   /**
