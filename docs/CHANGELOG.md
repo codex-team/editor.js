@@ -33,6 +33,7 @@
 - `Fix` - Tools listed after an overridden internal Tool (such as `paragraph`) are validated, so a Tool without a `class` gets the intended error instead of `Cannot read properties of undefined (reading 'prepare')`
 - `Fix` - Pressing CMD+A when all Blocks are already selected no longer breaks the selection
 - `Improvement` - Default protocol for inline links changed to "https"
+- `Fix` - Changes made synchronously inside the `onChange` callback are no longer dropped and followed by a call with an empty list of events
 
 ### 2.31.7
 
