@@ -53,6 +53,81 @@ describe('Paste: Editor does not handle paste', function () {
     });
   });
 
+  context('Drag-n-drop to a native input', function () {
+    it('should leave text dropped to a native input to the browser', function () {
+      /**
+       * Create the textarea in the editor window. A Tool imported by the spec
+       * would allocate it in another document, and Block lookup on dragover would fail
+       */
+      cy.window().then((win) => {
+        const NativeInputInEditorWindow = class {
+          /**
+           * Render a textarea
+           */
+          public render(): HTMLElement {
+            const input = win.document.createElement('textarea');
+
+            input.dataset.cy = 'native-input-tool';
+
+            return input;
+          }
+
+          /**
+           * Save the textarea value
+           * @param element - rendered textarea
+           */
+          public save(element: HTMLElement): { text: string } {
+            return {
+              text: (element as HTMLTextAreaElement).value,
+            };
+          }
+        };
+
+        cy.createEditor({
+          tools: {
+            nativeInput: NativeInputInEditorWindow,
+          },
+          data: {
+            blocks: [ {
+              type: 'nativeInput',
+              data: {},
+            } ],
+          },
+        });
+      });
+
+      /**
+       * Browser inserts the dropped text only if none of these events is prevented
+       */
+      cy.get('[data-cy=native-input-tool]')
+        .then(($input) => {
+          const view = $input[0].ownerDocument.defaultView as Window;
+
+          return ['dragover', 'drop'].filter((eventName) => {
+            const dataTransfer = new view.DataTransfer();
+
+            dataTransfer.setData('text/plain', 'dropped');
+            dataTransfer.setData('text/html', '<b>dropped</b>');
+
+            const event = new view.DragEvent(eventName, {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer,
+            });
+
+            $input[0].dispatchEvent(event);
+
+            return event.defaultPrevented;
+          });
+        })
+        .should('deep.equal', []);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .should('have.length', 1);
+    });
+  });
+
   context('Read-only mode', function () {
     it('should leave paste in read-only mode to the browser', function () {
       cy.createEditor({

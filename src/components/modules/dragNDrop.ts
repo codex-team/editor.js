@@ -1,4 +1,5 @@
 import SelectionUtils from '../selection';
+import $ from '../dom';
 
 import Module from '../__module';
 /**
@@ -73,6 +74,24 @@ export default class DragNDrop extends Module {
       Caret,
     } = this.Editor;
 
+    /**
+     * Leave text drops on native inputs to the browser, same as paste.
+     * Files stay with the Editor so the browser does not navigate away to the file.
+     */
+    if (
+      $.isNativeInput(dropEvent.target) &&
+      dropEvent.dataTransfer !== null &&
+      !dropEvent.dataTransfer.types.includes('Files')
+    ) {
+      BlockManager.blocks.forEach((block) => {
+        block.dropTarget = false;
+      });
+
+      this.isStartedAtEditor = false;
+
+      return;
+    }
+
     dropEvent.preventDefault();
 
     BlockManager.blocks.forEach((block) => {
@@ -117,6 +136,17 @@ export default class DragNDrop extends Module {
    * @param {DragEvent} dragEvent - drag event
    */
   private processDragOver(dragEvent: DragEvent): void {
+    /**
+     * Both dragover and drop must stay uncancelled, otherwise the browser will not insert the text
+     */
+    if (
+      $.isNativeInput(dragEvent.target) &&
+      dragEvent.dataTransfer !== null &&
+      !dragEvent.dataTransfer.types.includes('Files')
+    ) {
+      return;
+    }
+
     dragEvent.preventDefault();
   }
 }
