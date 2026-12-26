@@ -91,11 +91,24 @@ export default class DragNDrop extends Module {
      * Files stay with the Editor so the browser does not navigate away to the file.
      */
     if (isNativeInputTextDrag(dropEvent)) {
+      const input = dropEvent.target as HTMLInputElement | HTMLTextAreaElement;
+
       BlockManager.blocks.forEach((block) => {
         block.dropTarget = false;
       });
 
       this.isStartedAtEditor = false;
+
+      /**
+       * Browser inserts after this handler and selects the inserted text
+       */
+      input.ownerDocument.defaultView?.requestAnimationFrame(() => {
+        const caret = input.selectionEnd;
+
+        if (caret !== null && input.selectionStart !== caret) {
+          input.setSelectionRange(caret, caret);
+        }
+      });
 
       return;
     }
@@ -154,6 +167,27 @@ export default class DragNDrop extends Module {
      * Both dragover and drop must stay uncancelled, otherwise the browser will not insert the text
      */
     if (isNativeInputTextDrag(dragEvent)) {
+      const input = dragEvent.target as HTMLInputElement | HTMLTextAreaElement;
+
+      /**
+       * The browser draws the insertion caret in a native input only while it is focused
+       */
+      if (input.ownerDocument.activeElement !== input) {
+        input.focus();
+      }
+
+      /**
+       * Native drop caret does not move the input selection, so place the caret under the pointer
+       */
+      const caretDocument = input.ownerDocument as Document & {
+        caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+      };
+      const position = caretDocument.caretPositionFromPoint?.(dragEvent.clientX, dragEvent.clientY);
+
+      if (position != null && position.offsetNode === input) {
+        input.setSelectionRange(position.offset, position.offset);
+      }
+
       return;
     }
 

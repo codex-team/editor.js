@@ -101,19 +101,24 @@ describe('Paste: Editor does not handle paste', function () {
        */
       cy.get('[data-cy=native-input-tool]')
         .then(($input) => {
-          const view = $input[0].ownerDocument.defaultView as Window;
+          const input = $input[0] as HTMLTextAreaElement;
+          const view = input.ownerDocument.defaultView as Window;
           const dataTransfer = new view.DataTransfer();
+          const rect = input.getBoundingClientRect();
 
+          input.value = 'hello world from textarea';
           dataTransfer.setData('text/plain', 'dropped');
           dataTransfer.setData('text/html', '<b>dropped</b>');
 
           const dragOver = new view.DragEvent('dragover', {
             bubbles: true,
             cancelable: true,
+            clientX: rect.left + 12,
+            clientY: rect.top + 16,
             dataTransfer,
           });
 
-          $input[0].dispatchEvent(dragOver);
+          input.dispatchEvent(dragOver);
 
           return dragOver.defaultPrevented;
         })
@@ -122,6 +127,15 @@ describe('Paste: Editor does not handle paste', function () {
       cy.get('[data-cy=editorjs]')
         .find('.ce-block')
         .should('not.have.class', 'ce-block--drop-target');
+
+      cy.get('[data-cy=native-input-tool]')
+        .should('be.focused')
+        .should(($input) => {
+          const input = $input[0] as HTMLTextAreaElement;
+
+          expect(input.selectionStart).to.eq(input.selectionEnd);
+          expect(input.selectionStart).to.be.lessThan(input.value.length);
+        });
 
       cy.get('[data-cy=native-input-tool]')
         .then(($input) => {
