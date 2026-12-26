@@ -1,5 +1,3 @@
-import { isEmpty } from '../utils';
-
 /**
  * Event Dispatcher event listener
  */
@@ -23,9 +21,9 @@ type Subscriptions<EventMap> = {
 export default class EventsDispatcher<EventMap> {
   /**
    * All subscribers grouped by event name
-   * Object with events` names as key and array of callback functions as value
+   * A null prototype lets tools use event names such as 'constructor'.
    */
-  private subscribers = <Subscriptions<EventMap>>{};
+  private subscribers = Object.create(null) as Subscriptions<EventMap>;
 
   /**
    * Subscribe any event on callback
@@ -76,7 +74,7 @@ export default class EventsDispatcher<EventMap> {
    * @param data - subscribers get this data when they were fired
    */
   public emit<Name extends keyof EventMap>(eventName: Name, data?: EventMap[Name]): void {
-    if (isEmpty(this.subscribers) || !this.subscribers[eventName]) {
+    if (this.subscribers[eventName] === undefined) {
       return;
     }
 
@@ -113,6 +111,6 @@ export default class EventsDispatcher<EventMap> {
    * clears subscribers list
    */
   public destroy(): void {
-    this.subscribers = {} as Subscriptions<EventMap>;
+    this.subscribers = Object.create(null) as Subscriptions<EventMap>;
   }
 }
