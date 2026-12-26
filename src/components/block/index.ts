@@ -164,6 +164,11 @@ export default class Block extends EventsDispatcher<BlockEvents> {
   private toolRenderedElement: HTMLElement | null = null;
 
   /**
+   * Block content element wrapped by Block Tunes
+   */
+  private tunesWrappedElement: HTMLElement | null = null;
+
+  /**
    * Tool class instance
    */
   private readonly toolInstance: IBlockTool;
@@ -797,6 +802,7 @@ export default class Block extends EventsDispatcher<BlockEvents> {
         }
       });
 
+    this.tunesWrappedElement = wrappedContentNode;
     wrapper.appendChild(wrappedContentNode);
 
     return wrapper;
@@ -992,7 +998,8 @@ export default class Block extends EventsDispatcher<BlockEvents> {
     this.redactorDomChangedCallback = (payload) => {
       const { mutations } = payload;
 
-      const mutationBelongsToBlock = mutations.some(record => isMutationBelongsToElement(record, this.toolRenderedElement));
+      const blockContent = this.tunesWrappedElement ?? this.toolRenderedElement;
+      const mutationBelongsToBlock = blockContent !== null && mutations.some(record => isMutationBelongsToElement(record, blockContent));
 
       if (mutationBelongsToBlock) {
         this.didMutated(mutations);
