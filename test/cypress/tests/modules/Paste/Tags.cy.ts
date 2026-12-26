@@ -1,3 +1,4 @@
+import createTagTool from '../../../fixtures/tools/createTagTool';
 import { expectBlocks, pasteInto, pasteIntoParagraph } from '../../../support/utils/paste';
 
 describe('Paste: Lists, tables, images and preformatted text', function () {
@@ -50,6 +51,27 @@ describe('Paste: Lists, tables, images and preformatted text', function () {
 
       cy.window()
         .should('not.have.property', 'pasteXss');
+    });
+  });
+
+  context('Two Tools on one tag: first Tool wins', function () {
+    it('should use the first Tool that claimed the pasted tag', function () {
+      cy.createEditor({
+        tools: {
+          firstTag: createTagTool('first-tag-tool'),
+          secondTag: createTagTool('second-tag-tool'),
+        },
+      });
+      pasteInto('.ce-paragraph', {
+        html: '<h2>Conflict</h2>',
+        text: 'Conflict',
+      });
+
+      cy.get('[data-cy=first-tag-tool]')
+        .should('have.text', 'Conflict');
+
+      cy.get('[data-cy=second-tag-tool]')
+        .should('not.exist');
     });
   });
 });

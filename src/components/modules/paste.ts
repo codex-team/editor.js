@@ -373,10 +373,10 @@ export default class Paste extends Module {
        */
       toolTags.push(...tags);
       tags.forEach((tag) => {
-        if (Object.prototype.hasOwnProperty.call(this.toolsTags, tag)) {
+        if (Object.prototype.hasOwnProperty.call(this.toolsTags, tag.toUpperCase())) {
           _.log(
             `Paste handler for «${tool.name}» Tool on «${tag}» tag is skipped ` +
-            `because it is already used by «${this.toolsTags[tag].tool.name}» Tool.`,
+            `because it is already used by «${this.toolsTags[tag.toUpperCase()].tool.name}» Tool.`,
             'warn'
           );
 
