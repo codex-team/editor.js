@@ -27,6 +27,7 @@
 - `Fix` - A block made of several empty lines loses one line on Backspace instead of being deleted entirely
 - `Fix` - Caret moves to the real end of the previous field inside multi-field blocks
 - `Fix` - Arrow Left into a block that is only spaces around a soft break (`□<br>□`) places the caret on the empty line without rewriting the DOM, so further Left presses can leave to the previous block
+- `Fix` - Title of the copied document is no longer inserted as text when pasting from applications that put the whole HTML document to the clipboard (for example, macOS Preview)
 - `Improvement` - Block appearance animation removed
 - `Fix` - Sanitize rules for the same tag declared by several Inline Tools, Block Tool field rules, and paste configs are merged instead of overwriting each other
 - `Fix` - A `false` sanitize rule for a tag no longer overrides another rule that allows the tag, so a Block Tool field rule like `text: { b: false }` no longer removes the `<b>` tag allowed by an Inline Tool
