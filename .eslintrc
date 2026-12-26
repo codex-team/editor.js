@@ -37,6 +37,7 @@
   },
   "rules": {
     "jsdoc/require-returns-type": "off",
+    "jsdoc/tag-lines": ["warn", "any", { "startLines": 1 }],
     "@typescript-eslint/strict-boolean-expressions": "warn",
     "@typescript-eslint/consistent-type-imports": "error",
     "@typescript-eslint/consistent-type-exports": "error"
