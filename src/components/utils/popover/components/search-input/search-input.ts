@@ -58,6 +58,8 @@ export class SearchInput extends EventsDispatcher<SearchInputEventMap> {
 
     this.input = Dom.make('input', css.input, {
       placeholder,
+      type: 'search',
+      autocomplete: 'off',
       /**
        * Used to prevent focusing on the input by Tab key
        * (Popover in the Toolbar lays below the blocks,

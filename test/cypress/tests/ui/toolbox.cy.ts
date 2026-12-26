@@ -215,4 +215,23 @@ describe('Toolbox', function () {
         .should('exist');
     });
   });
+
+  describe('Search input', function () {
+    it('should prevent browser autofill suggestions', function () {
+      cy.createEditor();
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-paragraph')
+        .click();
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-toolbar__plus')
+        .click();
+
+      cy.get('[data-cy=toolbox]')
+        .find('.cdx-search-field__input')
+        .should('have.attr', 'type', 'search')
+        .should('have.attr', 'autocomplete', 'off');
+    });
+  });
 });
