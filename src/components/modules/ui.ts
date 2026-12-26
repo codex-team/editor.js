@@ -733,6 +733,10 @@ export default class UI extends Module<UINodes> {
    *      - otherwise, add a new empty Block and set a Caret to that
    */
   private redactorClicked(event: MouseEvent): void {
+    if (Selection.anchorNode) {
+      this.Editor.BlockManager.setCurrentBlockByChildNode(Selection.anchorNode);
+    }
+
     if (!Selection.isCollapsed) {
       return;
     }
