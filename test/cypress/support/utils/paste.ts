@@ -85,7 +85,7 @@ export function pasteInto(selector: string, content: ClipboardContent, offset?: 
  * @param tools - Tools to connect
  */
 export function pasteIntoParagraph(textWithCaret: string, html: string, tools: EditorConfig['tools'] = {}): void {
-  createEditorWithBlock('paragraph', { text: textWithCaret.replace('|', '') }, tools);
+  createEditorWithBlock('paragraph', { text: textWithCaret.replace(/\|/g, '') }, tools);
   pasteInto('.ce-paragraph', { html }, textWithCaret.indexOf('|'));
 }
 
