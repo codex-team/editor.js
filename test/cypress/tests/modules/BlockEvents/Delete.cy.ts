@@ -788,4 +788,114 @@ describe('Delete keydown', function () {
         });
     });
   });
+
+  describe('contentless and missing current block handling', function () {
+    it('should not throw when pressing Delete on a focusable contentless block with no editable inputs', function () {
+      /**
+       * Mock tool without editable inputs
+       */
+      class ContentlessFocusableTool {
+        public static contentless = true;
+
+        /**
+         * Render focusable contentless block
+         */
+        public render(): HTMLElement {
+          const wrapper = document.createElement('div');
+
+          wrapper.tabIndex = 0;
+          wrapper.textContent = '***';
+          wrapper.setAttribute('data-cy', 'contentless-focusable');
+
+          return wrapper;
+        }
+
+        /**
+         * Saving logic is not necessary for this test
+         */
+        // eslint-disable-next-line @typescript-eslint/no-empty-function
+        public save(): void {}
+      }
+
+      cy.createEditor({
+        tools: {
+          contentless: ContentlessFocusableTool,
+        },
+        data: {
+          blocks: [
+            {
+              type: 'paragraph',
+              data: {
+                text: 'hello',
+              },
+            },
+            {
+              type: 'contentless',
+              data: {},
+            },
+          ],
+        },
+      });
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-paragraph')
+        .click();
+
+      cy.get('[data-cy=contentless-focusable]')
+        .trigger('mousedown')
+        .focus()
+        .type('{del}');
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .should('have.length', 2);
+    });
+
+    it('should not throw when pressing Delete while there is no current block', function () {
+      const editorErrors: Error[] = [];
+
+      cy.on('uncaught:exception', (err) => {
+        editorErrors.push(err);
+
+        return false;
+      });
+
+      cy.createEditor({
+        data: {
+          blocks: [
+            {
+              type: 'paragraph',
+              data: {
+                text: 'hello',
+              },
+            },
+          ],
+        },
+      });
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .first()
+        .then(($block) => {
+          const blockHolder = $block[0];
+          const win = blockHolder.ownerDocument.defaultView;
+
+          if (win) {
+            blockHolder.dispatchEvent(new win.KeyboardEvent('keydown', {
+              keyCode: 46,
+              bubbles: true,
+              cancelable: true,
+            }));
+          }
+        });
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .should('have.length', 1);
+
+      cy.then(() => {
+        expect(editorErrors).to.have.length(0);
+      });
+    });
+  });
 });
