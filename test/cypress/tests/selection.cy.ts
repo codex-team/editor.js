@@ -12,6 +12,45 @@ describe('Blocks selection', () => {
     }
   });
 
+  it('should not select blocks on mouse move after a text drop', () => {
+    createEditorWithTextBlocks(['First', 'Second', 'Third']);
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .then(($paragraphs) => {
+        const first = $paragraphs[0];
+        const second = $paragraphs[1];
+        const third = $paragraphs[2];
+        const view = first.ownerDocument.defaultView as Window;
+
+        first.dispatchEvent(new view.MouseEvent('mousedown', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+        }));
+
+        const dataTransfer = new view.DataTransfer();
+
+        dataTransfer.setData('text/plain', 'Dropped');
+
+        second.dispatchEvent(new view.DragEvent('drop', {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer,
+        }));
+
+        third.dispatchEvent(new view.MouseEvent('mouseover', {
+          bubbles: true,
+          cancelable: true,
+          relatedTarget: second,
+        }));
+      });
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-block--selected')
+      .should('not.exist');
+  });
+
   it('should remove block selection on click', () => {
     cy.get('[data-cy=editorjs]')
       .find('div.ce-block')
