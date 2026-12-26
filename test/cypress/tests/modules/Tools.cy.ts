@@ -74,6 +74,34 @@ describe('Tools module', () => {
       expect(err).to.be.instanceOf(Error);
     });
 
+    it('should validate Tools listed after an overridden internal Tool', async () => {
+      const module = constructModule({
+        tools: {
+          paragraph: {
+            config: {
+              placeholder: 'Type here',
+            },
+          },
+          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+          // @ts-ignore
+          header: {
+            inlineToolbar: true,
+          },
+        },
+      });
+
+      let err;
+
+      try {
+        await module.prepare();
+      } catch (e) {
+        err = e;
+      }
+
+      expect(err).to.be.instanceOf(Error);
+      expect((err as Error).message).to.eq('Tool «header» must be a constructor function or an object with function in the «class» property');
+    });
+
     // eslint-disable-next-line cypress/no-async-tests
     it('should call Tools prepare method with user config', async () => {
       class WithSuccessfulPrepare {
@@ -101,6 +129,62 @@ describe('Tools module', () => {
         toolName: 'withSuccessfulPrepare',
         config,
       });
+    });
+  });
+
+  context('.destroy()', () => {
+    it('should call Tools reset method on destroy', () => {
+      const resetStub = cy.stub();
+
+      class WithReset {
+        public static reset = resetStub;
+      }
+
+      const module = constructModule({
+        defaultBlock: 'withReset',
+        tools: {
+          withReset: {
+            class: WithReset as any,
+          },
+        },
+      });
+
+      return module.prepare().then(() => {
+        module.destroy();
+
+        expect(resetStub).to.be.calledOnce;
+      });
+    });
+
+    it('should catch and log warning if tool reset rejects', () => {
+      const resetStub = cy.stub().rejects(new Error('Reset error'));
+      const warnSpy = cy.spy(console, 'warn');
+
+      class WithFailingReset {
+        public static reset = resetStub;
+      }
+
+      const module = constructModule({
+        defaultBlock: 'withFailingReset',
+        tools: {
+          withFailingReset: {
+            class: WithFailingReset as any,
+          },
+        },
+      });
+
+      return module.prepare()
+        .then(() => {
+          expect(() => {
+            module.destroy();
+          }).not.to.throw();
+
+          expect(resetStub).to.be.calledOnce;
+        })
+        .then(() => new Promise((resolve) => setTimeout(resolve, 10)))
+        .then(() => {
+          expect(warnSpy).to.be.called;
+        });
     });
   });
 

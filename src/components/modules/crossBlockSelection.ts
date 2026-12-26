@@ -239,7 +239,7 @@ export default class CrossBlockSelection extends Module {
 
     /**
      * If first and last block have the different selection state
-     * it means we should't toggle selection of the first selected block.
+     * it means we shouldn't toggle selection of the first selected block.
      * In the other case we shouldn't toggle the last selected block.
      */
     const shouldntSelectFirstBlock = firstBlock.selected !== lastBlock.selected;

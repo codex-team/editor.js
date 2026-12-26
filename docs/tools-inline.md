@@ -69,7 +69,7 @@ selection | Selection | current Selection |
 
 type | description | 
 -- | -- |
-`Boolean` | `true` if Tool is active, otherwise `false` |
+`Boolean` | `true` if Tool is active, otherwise `false`. Note: if your Tool implements `renderActions()`, `checkState()` must return boolean `true` (strict `=== true`) for the actions element to open automatically when the Inline Toolbar is built or rebuilt (e.g. on `selectionchange`). |
 
 ---
 
@@ -88,6 +88,16 @@ Method does not accept any parameters
 type | description | 
 -- | -- |
 `HTMLElement` | element that will be added to the Inline Toolbar |
+
+> **Note:** On every `selectionchange`, the Inline Toolbar is rebuilt. When it is rebuilt, the element returned by `renderActions()` is opened automatically only if `checkState()` returns boolean `true` (strict `=== true`; truthy values like a DOM node won't work).
+
+```js
+checkState(selection) {
+  const mark = this.api.selection.findParentTag('MARK');
+
+  return Boolean(mark);
+}
+```
 
 ---
 
@@ -146,3 +156,33 @@ export default class BoldInlineTool implements InlineTool {
   // ... other methods
 }
 ```
+
+---
+
+## Prepare and reset
+
+If you need to prepare some data for an Inline Tool (e.g. load an external script or create HTML nodes in the document), you can use the static `prepare` method.
+
+It accepts the tools config passed during Editor initialization as an argument:
+
+```javascript
+class InlineTool {
+  static prepare(config) {
+    loadScript();
+    insertNodes();
+  }
+}
+```
+
+On Editor destroy, you can use the opposite method `reset` to clean up all prepared data:
+
+```javascript
+class InlineTool {
+  static reset() {
+    cleanUpScripts();
+    deleteNodes();
+  }
+}
+```
+
+Both methods might be async.
