@@ -1,0 +1,56 @@
+import Header from '@editorjs/header';
+import PatternTool from '../../../fixtures/tools/PatternTool';
+import { createEditorWithBlock, expectBlocks, pasteInto } from '../../../support/utils/paste';
+
+describe('Paste: Inline fragment', function () {
+  context('Empty Default Block', function () {
+    beforeEach(function () {
+      cy.createEditor({
+        tools: {
+          pattern: PatternTool,
+        },
+      });
+    });
+
+    it('should replace an empty default block when the paste pattern matches', function () {
+      pasteInto('.ce-paragraph', { text: 'paste-pattern' });
+
+      cy.get('[data-cy=pattern-tool]')
+        .should('exist');
+
+      expectBlocks([ 'matched' ]);
+    });
+
+    it('should paste inline into an empty default block when no pattern matches', function () {
+      pasteInto('.ce-paragraph', { text: 'plain inline' });
+
+      expectBlocks([ 'plain inline' ]);
+    });
+
+    it('should paste inline when the pattern matches only part of the string', function () {
+      pasteInto('.ce-paragraph', { text: 'paste-pattern extra' });
+
+      expectBlocks([ 'paste-pattern extra' ]);
+    });
+
+    it('should paste inline when the pasted string is 450 characters or longer', function () {
+      const longMatch = 'x'.repeat(450);
+
+      pasteInto('.ce-paragraph', { text: longMatch });
+
+      expectBlocks([ longMatch ]);
+    });
+  });
+
+  context('Non Default Block', function () {
+    it('should paste inline into a non-default block', function () {
+      createEditorWithBlock('header', {
+        text: 'Title',
+        level: 2,
+      }, { header: Header });
+      pasteInto('.ce-header', { text: 'More' }, 5);
+
+      expectBlocks([ 'TitleMore' ]);
+    });
+  });
+});
