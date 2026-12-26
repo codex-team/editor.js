@@ -184,7 +184,10 @@ export default class DragNDrop extends Module {
       };
       const position = caretDocument.caretPositionFromPoint?.(dragEvent.clientX, dragEvent.clientY);
 
-      if (position != null && position.offsetNode === input) {
+      /**
+       * Inputs such as number and email do not support text selection
+       */
+      if (position != null && position.offsetNode === input && input.selectionStart !== null) {
         input.setSelectionRange(position.offset, position.offset);
       }
 

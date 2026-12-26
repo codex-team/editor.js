@@ -161,6 +161,69 @@ describe('Paste: Editor does not handle paste', function () {
         .find('.ce-block')
         .should('have.length', 1);
     });
+
+    it('should not set selection on a native input that cannot select text', function () {
+      cy.window().then((win) => {
+        const NumberInputInEditorWindow = class {
+          /**
+           * Render a number input
+           */
+          public render(): HTMLElement {
+            const input = win.document.createElement('input');
+
+            input.type = 'number';
+            input.dataset.cy = 'native-number-tool';
+
+            return input;
+          }
+
+          /**
+           * Save the number input value
+           * @param element - rendered input
+           */
+          public save(element: HTMLElement): { text: string } {
+            return {
+              text: (element as HTMLInputElement).value,
+            };
+          }
+        };
+
+        cy.createEditor({
+          tools: {
+            nativeNumber: NumberInputInEditorWindow,
+          },
+          data: {
+            blocks: [ {
+              type: 'nativeNumber',
+              data: {},
+            } ],
+          },
+        });
+      });
+
+      cy.get('[data-cy=native-number-tool]')
+        .then(($input) => {
+          const input = $input[0] as HTMLInputElement;
+          const view = input.ownerDocument.defaultView as Window;
+          const dataTransfer = new view.DataTransfer();
+          const rect = input.getBoundingClientRect();
+
+          dataTransfer.setData('text/plain', 'dropped');
+
+          const dragOver = new view.DragEvent('dragover', {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.left + 8,
+            clientY: rect.top + 8,
+            dataTransfer,
+          });
+
+          input.dispatchEvent(dragOver);
+
+          return dragOver.defaultPrevented;
+        })
+        .should('eq', false);
+    });
   });
 
   context('Read-only mode', function () {
