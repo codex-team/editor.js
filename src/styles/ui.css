@@ -6,6 +6,10 @@
   box-sizing: border-box;
   z-index: 1;
 
+  &:focus-within {
+    z-index: 2;
+  }
+
   .hide {
     display: none;
   }
