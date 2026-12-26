@@ -2,6 +2,7 @@
 
 ### 2.32.0
 
+- `Fix` - When two Tools claim the same paste tag, the first Tool is used regardless of tag case
 - `Fix` - Paste patterns are matched only in an empty default Block, so a matching string pasted into existing text stays inline
 - `Improvement` - Removed "Narrow" ("Thin") mode. On non-mobile viewports, Plus and Block Tunes controls now use a responsive action rail beside the editor content.
 - `Improvement` - `paste` config supports filter functions for tag-based substitution
