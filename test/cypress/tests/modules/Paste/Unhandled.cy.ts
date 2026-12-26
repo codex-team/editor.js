@@ -53,6 +53,179 @@ describe('Paste: Editor does not handle paste', function () {
     });
   });
 
+  context('Drag-n-drop to a native input', function () {
+    it('should leave text dropped to a native input to the browser', function () {
+      /**
+       * Create the textarea in the editor window. A Tool imported by the spec
+       * would allocate it in another document, and Block lookup on dragover would fail
+       */
+      cy.window().then((win) => {
+        const NativeInputInEditorWindow = class {
+          /**
+           * Render a textarea
+           */
+          public render(): HTMLElement {
+            const input = win.document.createElement('textarea');
+
+            input.dataset.cy = 'native-input-tool';
+
+            return input;
+          }
+
+          /**
+           * Save the textarea value
+           * @param element - rendered textarea
+           */
+          public save(element: HTMLElement): { text: string } {
+            return {
+              text: (element as HTMLTextAreaElement).value,
+            };
+          }
+        };
+
+        cy.createEditor({
+          tools: {
+            nativeInput: NativeInputInEditorWindow,
+          },
+          data: {
+            blocks: [ {
+              type: 'nativeInput',
+              data: {},
+            } ],
+          },
+        });
+      });
+
+      /**
+       * Browser inserts the dropped text only if none of these events is prevented
+       */
+      cy.get('[data-cy=native-input-tool]')
+        .then(($input) => {
+          const input = $input[0] as HTMLTextAreaElement;
+          const view = input.ownerDocument.defaultView as Window;
+          const dataTransfer = new view.DataTransfer();
+          const rect = input.getBoundingClientRect();
+
+          input.value = 'hello world from textarea';
+          dataTransfer.setData('text/plain', 'dropped');
+          dataTransfer.setData('text/html', '<b>dropped</b>');
+
+          const dragOver = new view.DragEvent('dragover', {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.left + 12,
+            clientY: rect.top + 16,
+            dataTransfer,
+          });
+
+          input.dispatchEvent(dragOver);
+
+          return dragOver.defaultPrevented;
+        })
+        .should('eq', false);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .should('not.have.class', 'ce-block--drop-target');
+
+      cy.get('[data-cy=native-input-tool]')
+        .should('be.focused')
+        .should(($input) => {
+          const input = $input[0] as HTMLTextAreaElement;
+
+          expect(input.selectionStart).to.eq(input.selectionEnd);
+          expect(input.selectionStart).to.be.lessThan(input.value.length);
+        });
+
+      cy.get('[data-cy=native-input-tool]')
+        .then(($input) => {
+          const view = $input[0].ownerDocument.defaultView as Window;
+          const dataTransfer = new view.DataTransfer();
+
+          dataTransfer.setData('text/plain', 'dropped');
+          dataTransfer.setData('text/html', '<b>dropped</b>');
+
+          const drop = new view.DragEvent('drop', {
+            bubbles: true,
+            cancelable: true,
+            dataTransfer,
+          });
+
+          $input[0].dispatchEvent(drop);
+
+          return drop.defaultPrevented;
+        })
+        .should('eq', false);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .should('have.length', 1);
+    });
+
+    it('should not set selection on a native input that cannot select text', function () {
+      cy.window().then((win) => {
+        const NumberInputInEditorWindow = class {
+          /**
+           * Render a number input
+           */
+          public render(): HTMLElement {
+            const input = win.document.createElement('input');
+
+            input.type = 'number';
+            input.dataset.cy = 'native-number-tool';
+
+            return input;
+          }
+
+          /**
+           * Save the number input value
+           * @param element - rendered input
+           */
+          public save(element: HTMLElement): { text: string } {
+            return {
+              text: (element as HTMLInputElement).value,
+            };
+          }
+        };
+
+        cy.createEditor({
+          tools: {
+            nativeNumber: NumberInputInEditorWindow,
+          },
+          data: {
+            blocks: [ {
+              type: 'nativeNumber',
+              data: {},
+            } ],
+          },
+        });
+      });
+
+      cy.get('[data-cy=native-number-tool]')
+        .then(($input) => {
+          const input = $input[0] as HTMLInputElement;
+          const view = input.ownerDocument.defaultView as Window;
+          const dataTransfer = new view.DataTransfer();
+          const rect = input.getBoundingClientRect();
+
+          dataTransfer.setData('text/plain', 'dropped');
+
+          const dragOver = new view.DragEvent('dragover', {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.left + 8,
+            clientY: rect.top + 8,
+            dataTransfer,
+          });
+
+          input.dispatchEvent(dragOver);
+
+          return dragOver.defaultPrevented;
+        })
+        .should('eq', false);
+    });
+  });
+
   context('Read-only mode', function () {
     it('should leave paste in read-only mode to the browser', function () {
       cy.createEditor({

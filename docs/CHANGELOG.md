@@ -2,6 +2,10 @@
 
 ### 2.32.0
 
+- `Fix` - Text dropped onto a native input or textarea is left to the browser, same as paste
+- `Fix` - Dragging text over a native input shows the insertion caret under the pointer, and the caret stays after the inserted text
+- `Fix` - A Block with a native input is not highlighted as a drop target while text is dragged over the field
+- `Fix` - Blocks are no longer selected on mouse move after a text drop
 - `Fix` - When two Tools claim the same paste tag, the first Tool is used regardless of tag case
 - `Fix` - Paste patterns are matched only in an empty default Block, so a matching string pasted into existing text stays inline
 - `Improvement` - Removed "Narrow" ("Thin") mode. On non-mobile viewports, Plus and Block Tunes controls now use a responsive action rail beside the editor content.
