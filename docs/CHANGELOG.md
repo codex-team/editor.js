@@ -2,6 +2,7 @@
 
 ### 2.32.0
 
+- `Fix` - Blocks pasted into an empty non-default Block are inserted inline when the Block content allows it
 - `Fix` - Text dropped onto a native input or textarea is left to the browser, same as paste
 - `Fix` - Dragging text over a native input shows the insertion caret under the pointer, and the caret stays after the inserted text
 - `Fix` - A Block with a native input is not highlighted as a drop target while text is dragged over the field

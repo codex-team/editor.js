@@ -319,6 +319,33 @@ export default class Dom {
   }
 
   /**
+   * Check if the element or its descendants contain media such as images, iframe and other
+   *
+   * @param element - element to check, including the element itself
+   * @returns {boolean}
+   */
+  public static hasMedia(element: Element): boolean {
+    /**
+     * This tags represents media-content
+     *
+     * @type {string[]}
+     */
+    const mediaTags = [
+      'img',
+      'iframe',
+      'video',
+      'audio',
+      'source',
+      'input',
+      'textarea',
+      'twitterwidget',
+    ];
+    const selector = mediaTags.join(',');
+
+    return element.matches(selector) || element.querySelector(selector) !== null;
+  }
+
+  /**
    * Checks if we can set caret
    * @param {HTMLElement} target - target to check
    * @returns {boolean}

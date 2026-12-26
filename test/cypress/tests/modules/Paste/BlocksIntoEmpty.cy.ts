@@ -1,5 +1,7 @@
 import Header from '@editorjs/header';
 import createTagTool from '../../../fixtures/tools/createTagTool';
+import EditableListTool from '../../../fixtures/tools/EditableListTool';
+import ToolWithLineBreaks from '../../../fixtures/tools/ToolWithLineBreaks';
 import ToolWithSeveralInputs from '../../../fixtures/tools/ToolWithSeveralInputs';
 import { clipboard, createEditorWithBlock, expectBlocks, pasteInto } from '../../../support/utils/paste';
 
@@ -35,7 +37,71 @@ describe('Paste: Blocks into the empty Block', function () {
     });
   });
 
+  context('Non Default, enableLineBreaks = true', function () {
+    beforeEach(function () {
+      createEditorWithBlock('lineBreaksTool', { text: '' }, {
+        lineBreaksTool: ToolWithLineBreaks,
+        list: createTagTool('list-tool', ['ul', 'li']),
+        image: createTagTool('image-tool', [ 'img' ]),
+      });
+    });
+
+    it('should paste blocks inline with <br> into an empty tool with line breaks', function () {
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<p>First</p><p>Second</p>',
+        text: 'First\nSecond',
+      });
+
+      expectBlocks([ 'FirstSecond' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', 'First<br>Second');
+    });
+
+    it('should paste an image and everything after it below a tool with line breaks', function () {
+      pasteInto('[data-cy=line-breaks-tool]', { html: '<p>First</p><img><p>Last</p>' });
+
+      expectBlocks(['First', '', 'Last']);
+    });
+  });
+
+  context('Non Default, enableLineBreaks = false', function () {
+    it('should paste the first block inline and the rest below into an empty header', function () {
+      createEditorWithBlock('header', {
+        text: '',
+        level: 2,
+      }, { header: Header });
+      pasteInto('.ce-header', {
+        html: '<p>First</p><p>Second</p>',
+        text: 'First\nSecond',
+      });
+
+      expectBlocks(['First', 'Second']);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-header')
+        .should('have.text', 'First');
+    });
+  });
+
   context('Non Default, nothing can be pasted inline', function () {
+    it('should replace an empty header with a list', function () {
+      createEditorWithBlock('header', {
+        text: '',
+        level: 2,
+      }, {
+        header: Header,
+        list: createTagTool('list-tool', ['ul', 'li']),
+      });
+      pasteInto('.ce-header', { html: '<ul><li>One</li><li>Two</li></ul><p>Last</p>' });
+
+      expectBlocks(['OneTwo', 'Last']);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-header')
+        .should('not.exist');
+    });
+
     it('should keep an empty tool with several inputs and paste an image below', function () {
       createEditorWithBlock('severalInputs', {}, {
         severalInputs: ToolWithSeveralInputs,
@@ -50,6 +116,30 @@ describe('Paste: Blocks into the empty Block', function () {
         .should('exist');
 
       expectBlocks(['', '']);
+    });
+  });
+
+  context('Non Default, Tool of the current Block claims the pasted tag', function () {
+    beforeEach(function () {
+      createEditorWithBlock('list', { text: '' }, { list: EditableListTool });
+    });
+
+    it('should paste text inline into an empty list', function () {
+      pasteInto('[data-cy=editable-list-tool]', { html: '<p>Text</p>' });
+
+      expectBlocks([ 'Text' ]);
+
+      cy.get('[data-cy=editable-list-tool]')
+        .should('have.html', 'Text');
+    });
+
+    it('should replace an empty list with the pasted one', function () {
+      pasteInto('[data-cy=editable-list-tool]', { html: '<ul><li>One</li><li>Two</li></ul>' });
+
+      expectBlocks([ 'OneTwo' ]);
+
+      cy.get('[data-cy=editable-list-tool]')
+        .should('have.html', '<li>One</li><li>Two</li>');
     });
   });
 
