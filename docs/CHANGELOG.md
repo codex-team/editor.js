@@ -4,7 +4,9 @@
 
 - `Improvement` - Removed "Narrow" ("Thin") mode. On non-mobile viewports, Plus and Block Tunes controls now use a responsive action rail beside the editor content.
 - `Improvement` - `paste` config supports filter functions for tag-based substitution
+- `Improvement` - Block Tool `onPaste` can return a Promise. The Editor waits for it before setting the caret after paste
 - `Fix` - "Convert to" is not shown in the Inline Toolbar when there are no tools to convert to
+- `Fix` - Place the caret after multi-block pasted content has been applied.
 - `Fix` - Invoke tool `reset()` methods on `Tools.destroy()`, catching and logging any errors as warnings
 - `Fix` - `blocks.insertMany()` now triggers `onChange` with a `block-added` event for each inserted block
 - `Fix` - Restore autofocus when switching from read-only to editable mode
@@ -30,6 +32,7 @@
 - `Fix` - A `false` sanitize rule for a tag no longer overrides another rule that allows the tag, so a Block Tool field rule like `text: { b: false }` no longer removes the `<b>` tag allowed by an Inline Tool
 - `Fix` - Tools listed after an overridden internal Tool (such as `paragraph`) are validated, so a Tool without a `class` gets the intended error instead of `Cannot read properties of undefined (reading 'prepare')`
 - `Fix` - Pressing CMD+A when all Blocks are already selected no longer breaks the selection
+- `Improvement` - Default protocol for inline links changed to "https"
 
 ### 2.31.7
 
