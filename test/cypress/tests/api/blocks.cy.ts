@@ -322,13 +322,16 @@ describe('api.blocks', () => {
    * api.blocks.insertMany(blocks, index)
    */
   describe('.insertMany()', function () {
-    it('should preserve each inserted block tune without changing existing blocks', function () {
+    it('should preserve registered and unavailable tunes without changing existing blocks', function () {
       const blocks = [
         {
           id: 'first-inserted',
           type: 'paragraph',
           data: { text: 'First inserted block' },
-          tunes: { exampleTune: 'citation' },
+          tunes: {
+            exampleTune: 'citation',
+            unavailableTune: false,
+          },
         },
         {
           id: 'second-inserted',
@@ -355,6 +358,8 @@ describe('api.blocks', () => {
         },
       ];
 
+      const expectedBlocks = window.structuredClone([existingBlocks[0], ...blocks, existingBlocks[1]]);
+
       cy.createEditor({
         tools: { exampleTune: ExampleTune },
         tunes: [ 'exampleTune' ],
@@ -368,11 +373,7 @@ describe('api.blocks', () => {
           expect(block.name).to.equal('paragraph');
           expect(block.holder).to.equal(editor.blocks.getBlockByIndex(index + 1).holder);
         });
-        expect(saved.blocks.map(({ id }) => id)).to.deep.equal([firstBlock.id, 'first-inserted', 'second-inserted', 'last-existing']);
-        expect(saved.blocks.map(({ data }) => data.text)).to.deep.equal([firstBlock.data.text, 'First inserted block', 'Second inserted block', 'Last existing block']);
-        expect(saved.blocks[0]).to.deep.equal(existingBlocks[0]);
-        expect(saved.blocks[3]).to.deep.equal(existingBlocks[1]);
-        expect(saved.blocks.slice(1, 3).map(({ tunes }) => tunes)).to.deep.equal(blocks.map(({ tunes }) => tunes));
+        expect(saved.blocks).to.deep.equal(expectedBlocks);
       });
     });
 
