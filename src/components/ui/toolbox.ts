@@ -403,7 +403,7 @@ export default class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * @param {string} toolName - Tool name
    * @param blockDataOverrides - predefined Block data
    */
-  private async insertNewBlock(toolName: string, blockDataOverrides?: BlockToolData): Promise<void> {
+  private insertNewBlock(toolName: string, blockDataOverrides?: BlockToolData): void {
     const currentBlockIndex = this.api.blocks.getCurrentBlockIndex();
     const currentBlock = this.api.blocks.getBlockByIndex(currentBlockIndex);
 
@@ -417,20 +417,13 @@ export default class Toolbox extends EventsDispatcher<ToolboxEventMap> {
      */
     const index = currentBlock.isEmpty ? currentBlockIndex : currentBlockIndex + 1;
 
-    let blockData;
-
-    if (blockDataOverrides) {
-      /**
-       * Merge real tool's data with data overrides
-       */
-      const defaultBlockData = await this.api.blocks.composeBlockData(toolName);
-
-      blockData = Object.assign(defaultBlockData, blockDataOverrides);
-    }
-
+    /**
+     * Let the Tool apply its defaults without rendering a temporary Block.
+     * Copy the preset so the Tool can modify its data without changing the Toolbox entry.
+     */
     const newBlock = this.api.blocks.insert(
       toolName,
-      blockData,
+      { ...blockDataOverrides },
       undefined,
       index,
       undefined,
