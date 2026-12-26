@@ -3,6 +3,7 @@
 ### 2.32.0
 
 - `Fix` - Text dropped onto a native input or textarea is left to the browser, same as paste
+- `Fix` - A Block with a native input is not highlighted as a drop target while text is dragged over the field
 - `Fix` - Blocks are no longer selected on mouse move after a text drop
 - `Fix` - When two Tools claim the same paste tag, the first Tool is used regardless of tag case
 - `Fix` - Paste patterns are matched only in an empty default Block, so a matching string pasted into existing text stays inline

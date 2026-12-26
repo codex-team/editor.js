@@ -102,25 +102,46 @@ describe('Paste: Editor does not handle paste', function () {
       cy.get('[data-cy=native-input-tool]')
         .then(($input) => {
           const view = $input[0].ownerDocument.defaultView as Window;
+          const dataTransfer = new view.DataTransfer();
 
-          return ['dragover', 'drop'].filter((eventName) => {
-            const dataTransfer = new view.DataTransfer();
+          dataTransfer.setData('text/plain', 'dropped');
+          dataTransfer.setData('text/html', '<b>dropped</b>');
 
-            dataTransfer.setData('text/plain', 'dropped');
-            dataTransfer.setData('text/html', '<b>dropped</b>');
-
-            const event = new view.DragEvent(eventName, {
-              bubbles: true,
-              cancelable: true,
-              dataTransfer,
-            });
-
-            $input[0].dispatchEvent(event);
-
-            return event.defaultPrevented;
+          const dragOver = new view.DragEvent('dragover', {
+            bubbles: true,
+            cancelable: true,
+            dataTransfer,
           });
+
+          $input[0].dispatchEvent(dragOver);
+
+          return dragOver.defaultPrevented;
         })
-        .should('deep.equal', []);
+        .should('eq', false);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .should('not.have.class', 'ce-block--drop-target');
+
+      cy.get('[data-cy=native-input-tool]')
+        .then(($input) => {
+          const view = $input[0].ownerDocument.defaultView as Window;
+          const dataTransfer = new view.DataTransfer();
+
+          dataTransfer.setData('text/plain', 'dropped');
+          dataTransfer.setData('text/html', '<b>dropped</b>');
+
+          const drop = new view.DragEvent('drop', {
+            bubbles: true,
+            cancelable: true,
+            dataTransfer,
+          });
+
+          $input[0].dispatchEvent(drop);
+
+          return drop.defaultPrevented;
+        })
+        .should('eq', false);
 
       cy.get('[data-cy=editorjs]')
         .find('.ce-block')

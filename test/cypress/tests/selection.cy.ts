@@ -13,10 +13,14 @@ describe('Blocks selection', () => {
   });
 
   it('should not select blocks on mouse move after a text drop', () => {
-    createEditorWithTextBlocks(['First', 'Second', 'Third']);
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .click()
+      .type('First{enter}Second{enter}Third');
 
     cy.get('[data-cy=editorjs]')
       .find('.ce-paragraph')
+      .should('have.length', 3)
       .then(($paragraphs) => {
         const first = $paragraphs[0];
         const second = $paragraphs[1];
