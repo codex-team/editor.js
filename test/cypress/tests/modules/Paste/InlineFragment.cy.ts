@@ -42,6 +42,15 @@ describe('Paste: Inline fragment', function () {
     });
   });
 
+  context('Non Empty Default Block', function () {
+    it('should paste inline into a non-empty default block', function () {
+      createEditorWithBlock('paragraph', { text: 'Keep' }, { pattern: PatternTool });
+      pasteInto('.ce-paragraph', { text: 'paste-pattern' }, 4);
+
+      expectBlocks([ 'Keeppaste-pattern' ]);
+    });
+  });
+
   context('Non Default Block', function () {
     it('should paste inline into a non-default block', function () {
       createEditorWithBlock('header', {
