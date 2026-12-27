@@ -1,19 +1,8 @@
 import SelectionUtils from '../selection';
-import $ from '../dom';
+import { isNativeInputTextTransfer } from '../utils/paste';
 
 import Module from '../__module';
 
-/**
- * Text dragged onto a native input is inserted by the browser.
- * A file drag stays with the Editor, otherwise the browser opens the file.
- *
- * @param event - drag or drop event
- */
-export function isNativeInputTextDrag(event: DragEvent): boolean {
-  return $.isNativeInput(event.target) &&
-    event.dataTransfer !== null &&
-    !event.dataTransfer.types.includes('Files');
-}
 /**
  *
  */
@@ -90,7 +79,7 @@ export default class DragNDrop extends Module {
      * Leave text drops on native inputs to the browser, same as paste.
      * Files stay with the Editor so the browser does not navigate away to the file.
      */
-    if (isNativeInputTextDrag(dropEvent)) {
+    if (isNativeInputTextTransfer(dropEvent.target, dropEvent.dataTransfer)) {
       const input = dropEvent.target as HTMLInputElement | HTMLTextAreaElement;
 
       BlockManager.blocks.forEach((block) => {
@@ -166,7 +155,7 @@ export default class DragNDrop extends Module {
     /**
      * Both dragover and drop must stay uncancelled, otherwise the browser will not insert the text
      */
-    if (isNativeInputTextDrag(dragEvent)) {
+    if (isNativeInputTextTransfer(dragEvent.target, dragEvent.dataTransfer)) {
       const input = dragEvent.target as HTMLInputElement | HTMLTextAreaElement;
 
       /**

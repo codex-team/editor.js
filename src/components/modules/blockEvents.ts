@@ -2,7 +2,7 @@
  * Contains keyboard and mouse events bound on each Block by Block Manager
  */
 import Module from '../__module';
-import { isNativeInputTextDrag } from './dragNDrop';
+import { isNativeInputTextTransfer } from '../utils/paste';
 import * as _ from '../utils';
 import SelectionUtils from '../selection';
 import Flipper from '../flipper';
@@ -149,7 +149,7 @@ export default class BlockEvents extends Module {
     /**
      * Browser inserts text dropped onto a native input, so this Block is not a drop target
      */
-    if (isNativeInputTextDrag(event)) {
+    if (isNativeInputTextTransfer(event.target, event.dataTransfer)) {
       block.dropTarget = false;
 
       return;
