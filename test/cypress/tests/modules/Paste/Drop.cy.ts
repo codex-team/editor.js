@@ -114,7 +114,13 @@ describe('Paste: Drop', function () {
 
     cy.get('[data-cy=editorjs]')
       .find('.ce-paragraph')
-      .should('have.text', 'World foo Hello bar');
+      .should(($paragraph) => {
+        /**
+         * Firefox insertHTML turns the space before the inserted text into &nbsp;, same as paste.
+         * The move is correct when the words match after that space is treated as a regular space.
+         */
+        expect(($paragraph[0].textContent ?? '').replace(/\u00a0/g, ' ')).to.eq('World foo Hello bar');
+      });
   });
 
   it('should keep the source text when an internal drag is cancelled and text is dropped later', function () {
