@@ -1,6 +1,22 @@
 import $ from '../dom';
 
 /**
+ * True when the browser should insert the text: the target is a native input or textarea, and the transfer has no files.
+ * File paste and drop stay with the Editor, otherwise the browser would open the file.
+ *
+ * @param target - paste or drop target
+ * @param dataTransfer - clipboard or drag data
+ * @returns {boolean}
+ */
+export function isNativeInputTextTransfer(target: EventTarget | null, dataTransfer: DataTransfer | null): boolean {
+  if (dataTransfer === null) {
+    return false;
+  }
+
+  return $.isNativeInput(target) && dataTransfer.types.includes('Files') === false;
+}
+
+/**
  * True when this element is a separate piece of pasted content and must not be flattened into neighbouring text.
  *
  * Most such tags are already in $.blockElements: p, li, tr, and so on.

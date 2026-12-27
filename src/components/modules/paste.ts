@@ -10,7 +10,7 @@ import type {
 } from '../../../types';
 import type { SavedData } from '../../../types/data-formats';
 import { clean, mergeSanitizerConfigs, sanitizeBlocks } from '../utils/sanitizer';
-import { hasInlinePasteStructure } from '../utils/paste';
+import { hasInlinePasteStructure, isNativeInputTextTransfer } from '../utils/paste';
 import type BlockToolAdapter from '../tools/block';
 import type Block from '../block';
 
@@ -512,16 +512,6 @@ export default class Paste extends Module {
   }
 
   /**
-   * Check if browser behavior suits better
-   *
-   * @param {EventTarget} element - element where content has been pasted
-   * @returns {boolean}
-   */
-  private isNativeBehaviour(element: EventTarget): boolean {
-    return $.isNativeInput(element);
-  }
-
-  /**
    * Check if Editor should process pasted data and pass data transfer object to handler
    *
    * @param {ClipboardEvent} event - clipboard event
@@ -536,7 +526,7 @@ export default class Paste extends Module {
 
     /** If target is native input or is not Block, use browser behaviour */
     if (
-      !currentBlock || (this.isNativeBehaviour(event.target) && !event.clipboardData.types.includes('Files'))
+      !currentBlock || isNativeInputTextTransfer(event.target, event.clipboardData)
     ) {
       return;
     }

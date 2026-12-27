@@ -1,4 +1,4 @@
-import { hasInlinePasteStructure } from '../../../../src/components/utils/paste';
+import { hasInlinePasteStructure, isNativeInputTextTransfer } from '../../../../src/components/utils/paste';
 
 /**
  * Parse HTML into an element
@@ -44,5 +44,34 @@ describe('hasInlinePasteStructure', function () {
 
   it('should reject text beside a nested block', function () {
     expect(hasInlinePasteStructure(elementFromHTML('<li>One<ul><li>Two</li></ul></li>'))).to.eq(false);
+  });
+});
+
+describe('isNativeInputTextTransfer', function () {
+  it('should leave text transfer on a native input to the browser', function () {
+    const input = document.createElement('textarea');
+    const dataTransfer = new DataTransfer();
+
+    dataTransfer.setData('text/plain', 'from clipboard');
+
+    expect(isNativeInputTextTransfer(input, dataTransfer)).to.eq(true);
+  });
+
+  it('should keep file transfer on a native input with the Editor', function () {
+    const input = document.createElement('textarea');
+    const dataTransfer = new DataTransfer();
+
+    dataTransfer.items.add(new File([ 'file' ], 'note.txt'));
+
+    expect(isNativeInputTextTransfer(input, dataTransfer)).to.eq(false);
+  });
+
+  it('should keep text transfer on a non-input target with the Editor', function () {
+    const target = document.createElement('div');
+    const dataTransfer = new DataTransfer();
+
+    dataTransfer.setData('text/plain', 'from clipboard');
+
+    expect(isNativeInputTextTransfer(target, dataTransfer)).to.eq(false);
   });
 });
