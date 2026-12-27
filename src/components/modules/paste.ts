@@ -10,6 +10,7 @@ import type {
 } from '../../../types';
 import type { SavedData } from '../../../types/data-formats';
 import { clean, mergeSanitizerConfigs, sanitizeBlocks } from '../utils/sanitizer';
+import { hasInlinePasteStructure } from '../utils/paste';
 import type BlockToolAdapter from '../tools/block';
 import type Block from '../block';
 
@@ -802,6 +803,15 @@ export default class Paste extends Module {
     }
 
     /**
+     * currentInput is undefined when the Block has no inputs, for example Delimiter
+     */
+    if (!currentBlock.currentInput) {
+      await this.insertPastedBlocks(dataToInsert);
+
+      return;
+    }
+
+    /**
      * An empty default Block is always replaced, and the pasted Blocks keep their Tools
      */
     if (currentBlock.tool.isDefault && currentBlock.isEmpty) {
@@ -810,20 +820,9 @@ export default class Paste extends Module {
       return;
     }
 
-    const blocks = this.expandLeadingInlinePres(dataToInsert);
+    const blocks = this.prepareBlocksForInlinePaste(dataToInsert);
 
     if (!blocks.length) {
-      return;
-    }
-
-    const { currentInput } = currentBlock;
-
-    /**
-     * HTML cannot be inserted into a native input, and a Block without inputs has nowhere to paste
-     */
-    if (!currentInput || $.isNativeInput(currentInput)) {
-      await this.insertPastedBlocks(blocks);
-
       return;
     }
 
@@ -885,31 +884,35 @@ export default class Paste extends Module {
   }
 
   /**
-   * Split a <pre> that would be pasted inline into default Blocks, one per non-empty line.
-   * A <pre> that will be inserted below keeps its Tool.
+   * Prepare Blocks for inline paste.
+   * Leading Blocks that can go inline stay as they are, except a <pre>, which is split into default Blocks, one per non-empty line.
+   * The first Block that cannot go inline, and everything after it, is left unchanged.
    *
    * @param dataToInsert - Blocks to insert
-   * @returns Blocks with leading inline <pre> expanded
+   * @returns Blocks ready for inline paste
    */
-  private expandLeadingInlinePres(dataToInsert: PasteData[]): PasteData[] {
-    const expanded: PasteData[] = [];
+  private prepareBlocksForInlinePaste(dataToInsert: PasteData[]): PasteData[] {
+    const pastingBlocks: PasteData[] = [];
 
     for (let index = 0; index < dataToInsert.length; index++) {
       const block = dataToInsert[index];
 
       if (this.canPasteInline(block.content) === false) {
-        expanded.push(...dataToInsert.slice(index));
+        pastingBlocks.push(...dataToInsert.slice(index));
         break;
       }
 
+      /**
+       * Newlines inside <pre> are separate lines. Pasting it as one Block would glue them into a single string.
+       */
       if (block.content.tagName === 'PRE') {
-        expanded.push(...this.processPlain(block.content.textContent ?? ''));
+        pastingBlocks.push(...this.processPlain(block.content.textContent ?? ''));
       } else {
-        expanded.push(block);
+        pastingBlocks.push(block);
       }
     }
 
-    return expanded;
+    return pastingBlocks;
   }
 
   /**
@@ -923,60 +926,7 @@ export default class Paste extends Module {
       return false;
     }
 
-    return this.hasInlinePasteStructure(content);
-  }
-
-  /**
-   * At each nesting level the content is either inline-only, or a single block with only whitespace beside it
-   *
-   * @param element - element to check
-   * @returns {boolean}
-   */
-  private hasInlinePasteStructure(element: HTMLElement): boolean {
-    const childNodes = Array.from(element.childNodes);
-    const blockChildren = childNodes.filter((node) => {
-      return node.nodeType === Node.ELEMENT_NODE && this.isInlinePasteBlockElement(node as HTMLElement);
-    });
-
-    if (blockChildren.length === 0) {
-      return true;
-    }
-
-    if (blockChildren.length !== 1) {
-      return false;
-    }
-
-    const [ blockChild ] = blockChildren;
-    const hasForeignContent = childNodes.some((node) => {
-      if (node === blockChild) {
-        return false;
-      }
-
-      if (node.nodeType === Node.TEXT_NODE) {
-        return (node.textContent ?? '').trim() !== '';
-      }
-
-      return node.nodeType !== Node.COMMENT_NODE;
-    });
-
-    if (hasForeignContent) {
-      return false;
-    }
-
-    return this.hasInlinePasteStructure(blockChild as HTMLElement);
-  }
-
-  /**
-   * Block-level tags for the inline-paste check. td, th and dd are included here and not in $.blockElements,
-   * because that list is used to split pasted HTML into Blocks
-   *
-   * @param element - element to check
-   * @returns {boolean}
-   */
-  private isInlinePasteBlockElement(element: HTMLElement): boolean {
-    const tag = element.tagName.toLowerCase();
-
-    return $.isBlockElement(element) || tag === 'td' || tag === 'th' || tag === 'dd';
+    return hasInlinePasteStructure(content);
   }
 
   /**
