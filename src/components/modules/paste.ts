@@ -844,7 +844,9 @@ export default class Paste extends Module {
      * go into the current input joined by <br>. The same join is used when line breaks are enabled.
      * Without either, only the first Block can go inline. The rest stay in blocksBelow.
      */
-    const pasteWithLineBreaks = (currentBlock.isEmpty === false && currentBlock.inputs.length > 1)
+    const isNonEmptyBlockWithSeveralInputs = currentBlock.isEmpty === false
+      && currentBlock.inputs.length > 1;
+    const pasteWithLineBreaks = isNonEmptyBlockWithSeveralInputs
       || currentBlock.tool.isLineBreaksEnabled === true;
 
     if (pasteWithLineBreaks === true) {
