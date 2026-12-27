@@ -1,0 +1,68 @@
+import $ from '../dom';
+
+/**
+ * True when this element is a separate piece of pasted content and must not be flattened into neighbouring text.
+ *
+ * Most such tags are already in $.blockElements: p, li, tr, and so on.
+ * td, th and dd are missing from that list. Paste uses $.blockElements to cut HTML into editor Blocks,
+ * so adding cells there would change that split.
+ *
+ * They still have to count here. A row with two cells, <tr><td>A</td><td>B</td></tr>,
+ * would otherwise have no block children, look like plain text, and paste into the current Block as AB.
+ *
+ * @param element - element to check
+ * @returns {boolean}
+ */
+function isInlinePasteBlockElement(element: HTMLElement): boolean {
+  const tag = element.tagName.toLowerCase();
+
+  return $.isBlockElement(element) || tag === 'td' || tag === 'th' || tag === 'dd';
+}
+
+/**
+ * True when pasted HTML can be flattened into the current Block without losing its structure.
+ * Text and media are checked separately; this only looks at nesting.
+ *
+ * At each level the content is either inline-only, or a single block with only whitespace beside it.
+ * Then the same check runs inside that block.
+ *
+ * Yes: <p><b>Hello</b></p>, and <ul><li><p>Text</p></li></ul> — one block per level.
+ * No: a <ul> with two <li> — two blocks on one level.
+ * No: <li>One<ul><li>Two</li></ul></li> — text beside a nested list would paste as OneTwo.
+ *
+ * @param element - element to check
+ * @returns {boolean}
+ */
+export function hasInlinePasteStructure(element: HTMLElement): boolean {
+  const childNodes = Array.from(element.childNodes);
+  const blockChildren = childNodes.filter((node) => {
+    return node.nodeType === Node.ELEMENT_NODE && isInlinePasteBlockElement(node as HTMLElement);
+  });
+
+  if (blockChildren.length === 0) {
+    return true;
+  }
+
+  if (blockChildren.length !== 1) {
+    return false;
+  }
+
+  const [ blockChild ] = blockChildren;
+  const hasForeignContent = childNodes.some((node) => {
+    if (node === blockChild) {
+      return false;
+    }
+
+    if (node.nodeType === Node.TEXT_NODE) {
+      return (node.textContent ?? '').trim() !== '';
+    }
+
+    return node.nodeType !== Node.COMMENT_NODE;
+  });
+
+  if (hasForeignContent) {
+    return false;
+  }
+
+  return hasInlinePasteStructure(blockChild as HTMLElement);
+}
