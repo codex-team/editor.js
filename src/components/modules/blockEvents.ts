@@ -2,7 +2,6 @@
  * Contains keyboard and mouse events bound on each Block by Block Manager
  */
 import Module from '../__module';
-import { isNativeInputTextTransfer } from '../utils/paste';
 import * as _ from '../utils';
 import SelectionUtils from '../selection';
 import Flipper from '../flipper';
@@ -132,41 +131,6 @@ export default class BlockEvents extends Module {
      * Check if editor is empty on each keyup and add special css class to wrapper
      */
     this.Editor.UI.checkEmptiness();
-  }
-
-  /**
-   * Add drop target styles
-   *
-   * @param {DragEvent} event - drag over event
-   */
-  public dragOver(event: DragEvent): void {
-    const block = this.Editor.BlockManager.getBlockByChildNode(event.target as Node);
-
-    if (block === undefined) {
-      return;
-    }
-
-    /**
-     * Browser inserts text dropped onto a native input, so this Block is not a drop target
-     */
-    if (isNativeInputTextTransfer(event.target, event.dataTransfer)) {
-      block.dropTarget = false;
-
-      return;
-    }
-
-    block.dropTarget = true;
-  }
-
-  /**
-   * Remove drop target style
-   *
-   * @param {DragEvent} event - drag leave event
-   */
-  public dragLeave(event: DragEvent): void {
-    const block = this.Editor.BlockManager.getBlockByChildNode(event.target as Node);
-
-    block.dropTarget = false;
   }
 
   /**
