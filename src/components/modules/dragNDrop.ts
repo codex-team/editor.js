@@ -1,6 +1,7 @@
 import SelectionUtils from '../selection';
 import $ from '../dom';
 import { isNativeInputTextTransfer } from '../utils/paste';
+import { getRangeAtPoint } from '../utils/range';
 import Block from '../block';
 
 import Module from '../__module';
@@ -11,7 +12,7 @@ import Module from '../__module';
  * Accepts drops on the editor zone and passes the transferred data to Paste.
  * A text drop on a native input is left to the browser. A text drop beside that field is ignored.
  * If the drag started in the Editor, the selected source text is removed after a successful drop.
- * While text is dragged over a non-empty Block, a caret marks the insertion point at the end of that Block.
+ * While text is dragged over a contenteditable input, dragover stays uncancelled so the browser moves the caret.
  * When the drop will insert below the Block, a line under that Block marks the insertion point.
  * In read-only mode the handlers are unbound.
  */
@@ -25,9 +26,10 @@ export default class DragNDrop extends Module {
   private isStartedAtEditor = false;
 
   /**
-   * Visible caret that marks where a text drop will be inserted inside a Block
+   * Selection that started an internal drag.
+   * Drop restores this Range before deleting the source text.
    */
-  private dropCaret: HTMLElement | null = null;
+  private draggedRange: Range | null = null;
 
   /**
    * Block that will receive the current drop.
@@ -106,7 +108,6 @@ export default class DragNDrop extends Module {
     const {
       BlockManager,
       Paste,
-      Caret,
     } = this.Editor;
 
     /**
@@ -118,6 +119,7 @@ export default class DragNDrop extends Module {
       const input = dropEvent.target as HTMLInputElement | HTMLTextAreaElement;
 
       this.isStartedAtEditor = false;
+      this.draggedRange = null;
       this.clearDropDestination();
 
       /**
@@ -148,29 +150,41 @@ export default class DragNDrop extends Module {
      */
     if (this.dropMissedNativeInput(dropEvent)) {
       this.isStartedAtEditor = false;
+      this.draggedRange = null;
 
       return;
     }
 
-    if (SelectionUtils.isAtEditor && SelectionUtils.isCollapsed === false && this.isStartedAtEditor) {
-      document.execCommand('delete');
+    /**
+     * Internal drag is a move: restore the saved source Range and delete that text before inserting at the drop point.
+     */
+    if (this.isStartedAtEditor && this.draggedRange !== null) {
+      const selection = window.getSelection();
+
+      if (selection !== null) {
+        selection.removeAllRanges();
+        selection.addRange(this.draggedRange);
+        document.execCommand('delete');
+      }
     }
 
     this.isStartedAtEditor = false;
+    this.draggedRange = null;
 
     /**
      * Try to set current block by drop target.
      * If drop target is not part of the Block, set last Block as current.
+     * Text is inserted at the caret under the pointer, or at the end of the Block when that point is outside it.
      */
     const targetBlock = BlockManager.setCurrentBlockByChildNode(dropEvent.target as Node);
 
     if (targetBlock) {
-      this.Editor.Caret.setToBlock(targetBlock, Caret.positions.END);
+      this.setCaretAtDropPoint(dropEvent, targetBlock);
     } else {
       const lastBlock = BlockManager.setCurrentBlockByChildNode(BlockManager.lastBlock.holder);
 
       if (lastBlock !== undefined) {
-        this.Editor.Caret.setToBlock(lastBlock, Caret.positions.END);
+        this.setCaretAtDropPoint(dropEvent, lastBlock);
       }
     }
 
@@ -187,6 +201,7 @@ export default class DragNDrop extends Module {
   private processDragStart(): void {
     if (SelectionUtils.isAtEditor && SelectionUtils.isCollapsed === false) {
       this.isStartedAtEditor = true;
+      this.draggedRange = SelectionUtils.range?.cloneRange() ?? null;
     }
 
     this.Editor.InlineToolbar.close();
@@ -214,10 +229,7 @@ export default class DragNDrop extends Module {
       /**
        * Native drop caret does not move the input selection, so place the caret under the pointer
        */
-      const caretDocument = input.ownerDocument as Document & {
-        caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
-      };
-      const position = caretDocument.caretPositionFromPoint?.(dragEvent.clientX, dragEvent.clientY);
+      const position = input.ownerDocument.caretPositionFromPoint?.(dragEvent.clientX, dragEvent.clientY);
 
       /**
        * Inputs such as number and email do not support text selection
@@ -235,18 +247,27 @@ export default class DragNDrop extends Module {
      * Leave dragover uncancelled so the browser does not show the drop cursor.
      */
     if (this.dropMissedNativeInput(dragEvent)) {
-      this.removeDropCaret();
       this.setDropTargetBlock(null);
 
       return;
     }
 
+    this.updateDropLine(dragEvent);
+
+    /**
+     * A contenteditable input is already a drop target, and the browser moves the caret there.
+     * Cancelling dragover hides that caret. Files and drops outside the input still need the cancel,
+     * otherwise the browser will not deliver the drop.
+     */
+    if (this.browserMovesDropCaret(dragEvent)) {
+      return;
+    }
+
     dragEvent.preventDefault();
-    this.updateDropIndicators(dragEvent);
   }
 
   /**
-   * Hide the drop caret and drop line when the pointer leaves the editor
+   * Hide the drop line when the pointer leaves the editor
    *
    * @param event - drag leave event
    */
@@ -262,63 +283,75 @@ export default class DragNDrop extends Module {
   }
 
   /**
-   * Show where the drop will land: a caret inside a non-empty Block, or a line under the Block.
-   * The real selection stays untouched, otherwise an internal drag would lose the dragged text.
+   * Show the drop line when the drop inserts below the Block.
+   * A text drop into a contenteditable input hides the line: the browser caret marks the insertion point.
    *
    * @param event - dragover event
    */
-  private updateDropIndicators(event: DragEvent): void {
+  private updateDropLine(event: DragEvent): void {
     const destinationBlock = this.getDropDestinationBlock(event.target);
     const hoveredBlock = this.getHoveredDropBlock(event.target, destinationBlock);
     const transferTypes = event.dataTransfer?.types;
     const isFileDrop = transferTypes !== undefined && transferTypes.includes('Files');
+    const input = destinationBlock.lastInput;
+    const canInsertAtCaret = isFileDrop === false &&
+      input !== undefined &&
+      $.isNativeInput(input) === false &&
+      destinationBlock.inputs.length > 0;
 
     /**
-     * A file drop inserts a new Block below, so the line is the indicator
+     * A file drop, or a drop into a Block without a contenteditable input, inserts a new Block below
      */
-    if (isFileDrop === true) {
-      this.removeDropCaret();
+    if (canInsertAtCaret === false) {
       this.setDropTargetBlock(hoveredBlock);
 
       return;
     }
 
-    const input = destinationBlock.lastInput;
-    const insertInsideBlock = input !== undefined &&
-      $.isNativeInput(input) === false &&
-      destinationBlock.inputs.length > 0 &&
-      destinationBlock.isEmpty === false;
+    this.setDropTargetBlock(null);
+  }
 
-    /**
-     * A text drop into a non-empty Block with inputs goes to the end of that Block
-     */
-    if (insertInsideBlock === true) {
-      this.setDropTargetBlock(null);
+  /**
+   * True when the browser can move the drop caret itself.
+   * That happens for a text drag over a contenteditable input. Files are excluded: the Editor handles those drops.
+   *
+   * @param event - dragover event
+   * @returns {boolean}
+   */
+  private browserMovesDropCaret(event: DragEvent): boolean {
+    const transferTypes = event.dataTransfer?.types;
 
-      /**
-       * dragover fires on every pointer move. If the caret is already in this input, skip DOM writes.
-       */
-      if (this.dropCaret !== null && input.contains(this.dropCaret)) {
-        return;
-      }
-
-      this.removeDropCaret();
-
-      const caret = input.ownerDocument.createElement('span');
-
-      caret.className = 'ce-drop-caret';
-      caret.dataset.mutationFree = 'true';
-      input.appendChild(caret);
-      this.dropCaret = caret;
-
-      return;
+    if (transferTypes !== undefined && transferTypes.includes('Files')) {
+      return false;
     }
 
-    /**
-     * Empty Blocks and Blocks without inputs insert below, so the drop line is the indicator
-     */
-    this.removeDropCaret();
-    this.setDropTargetBlock(hoveredBlock);
+    return this.getContentEditableFromTarget(event.target) !== null;
+  }
+
+  /**
+   * Return the contenteditable input that contains the event target
+   *
+   * @param target - dragover target. null: the event has no target
+   * @returns {HTMLElement | null}
+   */
+  private getContentEditableFromTarget(target: EventTarget | null): HTMLElement | null {
+    if (!(target instanceof Node)) {
+      return null;
+    }
+
+    const element = $.isElement(target) ? target : target.parentElement;
+
+    if (element === null) {
+      return null;
+    }
+
+    const input = element.closest('[contenteditable="true"]');
+
+    if (input === null || $.isNativeInput(input)) {
+      return null;
+    }
+
+    return input as HTMLElement;
   }
 
   /**
@@ -359,22 +392,57 @@ export default class DragNDrop extends Module {
   }
 
   /**
-   * Remove the drop caret from the Block
+   * Place the native caret at the drop point inside the Block.
+   * If the point is outside the Block, put the caret at the end of the Block.
+   *
+   * @param {DragEvent} dropEvent - drop event
+   * @param block - Block that will receive the drop
    */
-  private removeDropCaret(): void {
-    if (this.dropCaret === null) {
+  private setCaretAtDropPoint(dropEvent: DragEvent, block: Block): void {
+    const range = getRangeAtPoint(dropEvent);
+    const input = this.getContentEditableFromRange(range);
+
+    if (range !== null && input !== null && block.holder.contains(input)) {
+      this.Editor.BlockManager.setCurrentBlockByChildNode(input);
+
+      if (input.ownerDocument.activeElement !== input) {
+        input.focus();
+      }
+
+      const selection = input.ownerDocument.defaultView?.getSelection();
+
+      /**
+       * Paste inserts at the current selection, so place the caret at the drop point.
+       */
+      if (selection !== null && selection !== undefined) {
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+
       return;
     }
 
-    this.dropCaret.remove();
-    this.dropCaret = null;
+    this.Editor.Caret.setToBlock(block, this.Editor.Caret.positions.END);
   }
 
   /**
-   * Drop caret, destination Block and drop line are no longer valid after the drag ends or leaves the editor
+   * Return the contenteditable input that contains the Range
+   *
+   * @param range - Range at the pointer. null: the browser did not resolve a point
+   * @returns {HTMLElement | null}
+   */
+  private getContentEditableFromRange(range: Range | null): HTMLElement | null {
+    if (range === null) {
+      return null;
+    }
+
+    return this.getContentEditableFromTarget(range.startContainer);
+  }
+
+  /**
+   * Destination Block and drop line are no longer valid after the drag ends or leaves the editor
    */
   private clearDropDestination(): void {
-    this.removeDropCaret();
     this.setDropTargetBlock(null);
     this.dropDestinationBlock = null;
   }
@@ -389,6 +457,7 @@ export default class DragNDrop extends Module {
   private getDropDestinationBlock(node: EventTarget | null): Block {
     const { BlockManager } = this.Editor;
     const cached = this.dropDestinationBlock;
+
 
     if (cached !== null && node instanceof Node) {
       if (cached.holder.contains(node)) {
@@ -417,8 +486,8 @@ export default class DragNDrop extends Module {
   /**
    * True when a text drop missed a native input that the Editor would paste into.
    * Call this after the drop-on-the-field check: that case is handled by the browser.
-   * A handled drop always goes to the end of the destination Block: the Block under the pointer,
-   * or the last Block when the pointer is outside every Block. That end is the Block last input.
+   * A handled drop goes to the destination Block: the Block under the pointer,
+   * or the last Block when the pointer is outside every Block. The predicted native-input case uses that Block last input.
    * The pointer itself may be on the Block wrapper, on padding around the field, or below the last Block.
    *
    * @param event - dragover or drop event

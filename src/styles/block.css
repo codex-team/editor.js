@@ -94,15 +94,3 @@
     font-style: italic;
   }
 }
-
-/**
- * Caret that shows where a text drop will be inserted inside a Block
- */
-.ce-drop-caret {
-  display: inline-block;
-  width: 0;
-  height: 1em;
-  border-left: 1px solid currentColor;
-  vertical-align: text-bottom;
-  pointer-events: none;
-}

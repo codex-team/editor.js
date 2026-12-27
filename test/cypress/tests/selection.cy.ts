@@ -30,25 +30,24 @@ describe('Blocks selection', () => {
         dataTransfer.setData('text/plain', '111');
         dataTransfer.setData('text/html', '111');
 
-        paragraph.dispatchEvent(new view.DragEvent('dragover', {
+        const dragOver = new view.DragEvent('dragover', {
           bubbles: true,
           cancelable: true,
           clientX: rect.left + 8,
           clientY: rect.top + 8,
           dataTransfer,
-        }));
-      });
+        });
+
+        paragraph.dispatchEvent(dragOver);
+
+        return dragOver.defaultPrevented;
+      })
+      .should('eq', false);
 
     cy.get('[data-cy=editorjs]')
       .find('.ce-block')
       .eq(1)
       .should('not.have.class', 'ce-block--drop-target');
-
-    cy.get('[data-cy=editorjs]')
-      .find('.ce-paragraph')
-      .eq(1)
-      .find('.ce-drop-caret')
-      .should('exist');
 
     cy.get('[data-cy=editorjs]')
       .find('.ce-paragraph')
@@ -72,6 +71,43 @@ describe('Blocks selection', () => {
       .find('.ce-paragraph')
       .eq(1)
       .should('have.text', '222111');
+  });
+
+  it('should insert dropped text at the caret under the pointer', () => {
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .click()
+      .type('222');
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .then(($paragraph) => {
+        const paragraph = $paragraph[0];
+        const view = paragraph.ownerDocument.defaultView as Window;
+        const dataTransfer = new view.DataTransfer();
+        const textNode = paragraph.firstChild as Text;
+        const range = paragraph.ownerDocument.createRange();
+
+        range.setStart(textNode, 1);
+        range.setEnd(textNode, 1);
+
+        const rect = range.getBoundingClientRect();
+
+        dataTransfer.setData('text/plain', '111');
+        dataTransfer.setData('text/html', '111');
+
+        paragraph.dispatchEvent(new view.DragEvent('drop', {
+          bubbles: true,
+          cancelable: true,
+          clientX: rect.left,
+          clientY: rect.top + (rect.height / 2),
+          dataTransfer,
+        }));
+      });
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .should('have.text', '211122');
   });
 
   it('should show the drop line under a non-empty Block when a file is dragged over it', () => {
