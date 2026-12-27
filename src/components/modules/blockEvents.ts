@@ -327,16 +327,23 @@ export default class BlockEvents extends Module {
     let blockToFocus = currentBlock;
 
     /**
+     * The caret checks below look only at the focus of the selection, so they can't be used when some text is selected.
+     * In this case the Block is split, which removes the selected text
+     */
+    const range = SelectionUtils.range;
+    const isTextSelected = range !== null && !range.collapsed && currentBlock.currentInput?.contains(range.commonAncestorContainer) === true;
+
+    /**
      * If enter has been pressed at the start of the text, just insert paragraph Block above
      */
-    if (currentBlock.currentInput !== undefined && caretUtils.isCaretAtStartOfInput(currentBlock.currentInput) && !currentBlock.hasMedia) {
+    if (!isTextSelected && currentBlock.currentInput !== undefined && caretUtils.isCaretAtStartOfInput(currentBlock.currentInput) && !currentBlock.hasMedia) {
       this.Editor.BlockManager.insertDefaultBlockAtIndex(this.Editor.BlockManager.currentBlockIndex);
 
     /**
      * If caret is at very end of the block, just append the new block without splitting
      * to prevent unnecessary dom mutation observing
      */
-    } else if (currentBlock.currentInput && caretUtils.isCaretAtEndOfInput(currentBlock.currentInput)) {
+    } else if (!isTextSelected && currentBlock.currentInput && caretUtils.isCaretAtEndOfInput(currentBlock.currentInput)) {
       blockToFocus = this.Editor.BlockManager.insertDefaultBlockAtIndex(this.Editor.BlockManager.currentBlockIndex + 1);
     } else {
       /**

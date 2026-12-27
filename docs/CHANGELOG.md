@@ -41,6 +41,7 @@
 - `Fix` - Tools listed after an overridden internal Tool (such as `paragraph`) are validated, so a Tool without a `class` gets the intended error instead of `Cannot read properties of undefined (reading 'prepare')`
 - `Fix` - Pressing CMD+A when all Blocks are already selected no longer breaks the selection
 - `Improvement` - Default protocol for inline links changed to "https"
+- `Fix` - Enter removes the selected text when the selection reaches the start or the end of a Block
 
 ### 2.31.7
 
