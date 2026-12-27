@@ -49,7 +49,7 @@ function isInlinePasteBlockElement(element: HTMLElement): boolean {
  * @param element - element to check
  * @returns {boolean}
  */
-export function hasInlinePasteStructure(element: HTMLElement): boolean {
+function hasInlinePasteStructure(element: HTMLElement): boolean {
   const childNodes = Array.from(element.childNodes);
   const blockChildren = childNodes.filter((node) => {
     return node.nodeType === Node.ELEMENT_NODE && isInlinePasteBlockElement(node as HTMLElement);
@@ -81,4 +81,24 @@ export function hasInlinePasteStructure(element: HTMLElement): boolean {
   }
 
   return hasInlinePasteStructure(blockChild as HTMLElement);
+}
+
+/**
+ * True when pasted Block content can go into the current Block as text.
+ *
+ * It needs text, no media that would be lost, and a structure that can be flattened.
+ * `<img>` and `<hr>` have no text. `<figure><img>Caption</figure>` has text, but the image would disappear.
+ *
+ * Yes: `<p>Hello</p>`, `<ul><li><p>Text</p></li></ul>`.
+ * No: `<img>`, `<hr>`, `<figure><img>Caption</figure>`, a `<ul>` with two `<li>`.
+ *
+ * @param content - pasted Block content
+ * @returns {boolean}
+ */
+export function canPasteInline(content: HTMLElement): boolean {
+  if ($.isSingleTag(content) || $.isNodeEmpty(content) || $.hasMedia(content)) {
+    return false;
+  }
+
+  return hasInlinePasteStructure(content);
 }

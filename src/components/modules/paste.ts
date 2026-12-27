@@ -10,7 +10,7 @@ import type {
 } from '../../../types';
 import type { SavedData } from '../../../types/data-formats';
 import { clean, mergeSanitizerConfigs, sanitizeBlocks } from '../utils/sanitizer';
-import { hasInlinePasteStructure, isNativeInputTextTransfer } from '../utils/paste';
+import { canPasteInline, isNativeInputTextTransfer } from '../utils/paste';
 import type BlockToolAdapter from '../tools/block';
 import type Block from '../block';
 
@@ -534,7 +534,7 @@ export default class Paste extends Module {
     /**
      * If Tools is in list of errors, skip processing of paste event
      */
-    if (currentBlock && this.exceptionList.includes(currentBlock.name)) {
+    if (currentBlock !== undefined && this.exceptionList.includes(currentBlock.name)) {
       return;
     }
 
@@ -817,7 +817,7 @@ export default class Paste extends Module {
     }
 
     const firstBlock = blocks[0];
-    const canPasteFirstInline = this.canPasteInline(firstBlock.content);
+    const canPasteFirstInline = canPasteInline(firstBlock.content);
 
     /**
      * A list pasted into an empty List should stay a list, not flatten into one item
@@ -838,7 +838,7 @@ export default class Paste extends Module {
       /**
        * shortcut: lists and tables are not split into lines yet, upgrade when paste sanitizer keeps those tags
        */
-      while (index < blocks.length && this.canPasteInline(blocks[index].content)) {
+      while (index < blocks.length && canPasteInline(blocks[index].content)) {
         inlineBlocks.push(blocks[index]);
         index++;
       }
@@ -887,7 +887,7 @@ export default class Paste extends Module {
     for (let index = 0; index < dataToInsert.length; index++) {
       const block = dataToInsert[index];
 
-      if (this.canPasteInline(block.content) === false) {
+      if (canPasteInline(block.content) === false) {
         pastingBlocks.push(...dataToInsert.slice(index));
         break;
       }
@@ -903,20 +903,6 @@ export default class Paste extends Module {
     }
 
     return pastingBlocks;
-  }
-
-  /**
-   * True when Block content can be inserted inline: it has text, no media, and at most one nested block per level
-   *
-   * @param content - pasted Block content
-   * @returns {boolean}
-   */
-  private canPasteInline(content: HTMLElement): boolean {
-    if ($.isSingleTag(content) || $.isNodeEmpty(content) || $.hasMedia(content)) {
-      return false;
-    }
-
-    return hasInlinePasteStructure(content);
   }
 
   /**
