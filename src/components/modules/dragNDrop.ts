@@ -192,7 +192,7 @@ export default class DragNDrop extends Module {
       return;
     }
 
-    await Paste.processDataTransfer(dropEvent.dataTransfer, true);
+    await Paste.processDataTransfer(dropEvent.dataTransfer);
   }
 
   /**
@@ -335,11 +335,15 @@ export default class DragNDrop extends Module {
    * @returns {HTMLElement | null}
    */
   private getContentEditableFromTarget(target: EventTarget | null): HTMLElement | null {
-    if (!(target instanceof Node)) {
+    /**
+     * Tool nodes can come from another document, so instanceof Node is not reliable
+     */
+    if (target === null || (target as Node).nodeType === undefined) {
       return null;
     }
 
-    const element = $.isElement(target) ? target : target.parentElement;
+    const node = target as Node;
+    const element = $.isElement(node) ? node : node.parentElement;
 
     if (element === null) {
       return null;
