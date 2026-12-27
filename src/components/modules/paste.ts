@@ -169,9 +169,8 @@ export default class Paste extends Module {
    * Handle pasted or dropped data transfer object
    *
    * @param {DataTransfer} dataTransfer - pasted or dropped data transfer object
-   * @param {boolean} isDragNDrop - true if data transfer comes from drag'n'drop events
    */
-  public async processDataTransfer(dataTransfer: DataTransfer, isDragNDrop = false): Promise<void> {
+  public async processDataTransfer(dataTransfer: DataTransfer): Promise<void> {
     const { Tools } = this.Editor;
     const types = dataTransfer.types;
 
@@ -189,7 +188,7 @@ export default class Paste extends Module {
 
     const editorJSData = dataTransfer.getData(this.MIME_TYPE);
     const plainData = dataTransfer.getData('text/plain');
-    let htmlData = dataTransfer.getData('text/html');
+    const htmlData = dataTransfer.getData('text/html');
 
     /**
      * If EditorJS json is passed, insert it
@@ -200,13 +199,6 @@ export default class Paste extends Module {
 
         return;
       } catch (e) { } // Do nothing and continue execution as usual if error appears
-    }
-
-    /**
-     *  If text was drag'n'dropped, wrap content with P tag to insert it as the new Block
-     */
-    if (isDragNDrop && plainData.trim() && htmlData.trim()) {
-      htmlData = '<p>' + (htmlData.trim() ? htmlData : plainData) + '</p>';
     }
 
     /** Add all tags that can be substituted to sanitizer configuration */
