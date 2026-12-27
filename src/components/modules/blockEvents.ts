@@ -2,6 +2,7 @@
  * Contains keyboard and mouse events bound on each Block by Block Manager
  */
 import Module from '../__module';
+import { isNativeInputTextDrag } from './dragNDrop';
 import * as _ from '../utils';
 import SelectionUtils from '../selection';
 import Flipper from '../flipper';
@@ -140,6 +141,19 @@ export default class BlockEvents extends Module {
    */
   public dragOver(event: DragEvent): void {
     const block = this.Editor.BlockManager.getBlockByChildNode(event.target as Node);
+
+    if (block === undefined) {
+      return;
+    }
+
+    /**
+     * Browser inserts text dropped onto a native input, so this Block is not a drop target
+     */
+    if (isNativeInputTextDrag(event)) {
+      block.dropTarget = false;
+
+      return;
+    }
 
     block.dropTarget = true;
   }

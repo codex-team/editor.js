@@ -225,7 +225,28 @@ export function clean(taintString: string, customConfig: SanitizerConfig = {} as
    */
   const sanitizerInstance = new HTMLJanitor(sanitizerConfig);
 
-  return sanitizerInstance.clean(taintString);
+  return sanitizerInstance.clean(unwrapNoscriptElements(taintString));
+}
+
+/**
+ * Parse <noscript> with DOMParser and unwrap it before HTMLJanitor.
+ * Firefox treats noscript content as text in createHTMLDocument(), so a payload
+ * can break out of the tag there and disappear after sanitizing.
+ *
+ * @param html - HTML that may contain noscript
+ */
+function unwrapNoscriptElements(html: string): string {
+  if (!/noscript/i.test(html)) {
+    return html;
+  }
+
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+
+  parsed.querySelectorAll('noscript').forEach((element) => {
+    element.replaceWith(...element.childNodes);
+  });
+
+  return parsed.body.innerHTML;
 }
 
 /**

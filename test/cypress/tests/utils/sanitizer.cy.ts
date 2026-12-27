@@ -134,4 +134,20 @@ describe('Sanitizer utils', () => {
         .to.be.deep.eq({ b: true });
     });
   });
+
+  context('clean()', () => {
+    /**
+     * Firefox parses <noscript> as text in the sanitizer document,
+     * so the payload must be normalized before tags are stripped
+     */
+    it('should keep text from <noscript> without turning an attribute into an element', () => {
+      const cleaned = clean(
+        '<noscript><a href="</noscript><img src=x onerror=window.pasteXss=true>">IN</a></noscript>',
+        { a: { href: true } } as SanitizerConfig
+      );
+
+      expect(cleaned).to.eq('<a href="&lt;/noscript&gt;&lt;img src=x onerror=window.pasteXss=true&gt;">IN</a>');
+      expect(cleaned).not.to.include('<img');
+    });
+  });
 });

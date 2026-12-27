@@ -373,10 +373,10 @@ export default class Paste extends Module {
        */
       toolTags.push(...tags);
       tags.forEach((tag) => {
-        if (Object.prototype.hasOwnProperty.call(this.toolsTags, tag)) {
+        if (Object.prototype.hasOwnProperty.call(this.toolsTags, tag.toUpperCase())) {
           _.log(
             `Paste handler for «${tool.name}» Tool on «${tag}» tag is skipped ` +
-            `because it is already used by «${this.toolsTags[tag].tool.name}» Tool.`,
+            `because it is already used by «${this.toolsTags[tag.toUpperCase()].tool.name}» Tool.`,
             'warn'
           );
 
@@ -808,10 +808,10 @@ export default class Paste extends Module {
   }
 
   /**
-   * Process paste to single Block:
-   * 1. Find patterns` matches
-   * 2. Insert new block if it is not the same type as current one
-   * 3. Just insert text if there is no substitutions
+   * Process paste of an inline fragment:
+   * 1. Check patterns only in an empty default Block
+   * 2. Replace that Block with the matched Tool
+   * 3. Otherwise insert the text at the caret
    *
    * @param {PasteData} dataToInsert - data of Block to insert
    */
@@ -820,16 +820,17 @@ export default class Paste extends Module {
     const { content } = dataToInsert;
 
     const currentBlockIsDefault = BlockManager.currentBlock && BlockManager.currentBlock.tool.isDefault;
+    const currentBlockIsEmpty = BlockManager.currentBlock && BlockManager.currentBlock.isEmpty;
 
-    if (currentBlockIsDefault && content.textContent.length < Paste.PATTERN_PROCESSING_MAX_LENGTH) {
+    if (
+      currentBlockIsDefault &&
+      currentBlockIsEmpty &&
+      content.textContent.length < Paste.PATTERN_PROCESSING_MAX_LENGTH
+    ) {
       const blockData = await this.processPattern(content.textContent);
 
       if (blockData) {
-        const needToReplaceCurrentBlock = BlockManager.currentBlock &&
-          BlockManager.currentBlock.tool.isDefault &&
-          BlockManager.currentBlock.isEmpty;
-
-        const insertedBlock = await BlockManager.paste(blockData.tool, blockData.event, needToReplaceCurrentBlock);
+        const insertedBlock = await BlockManager.paste(blockData.tool, blockData.event, true);
 
         Caret.setToBlock(insertedBlock, Caret.positions.END);
 
