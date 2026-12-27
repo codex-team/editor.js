@@ -3,6 +3,7 @@
 ### 2.32.0
 
 - `Fix` - Do not crash when pressing Delete on a contentless block or when there is no current block
+- `Fix` - Blocks pasted into a non-empty Block with several inputs are inserted inline with `<br>`
 - `Fix` - Blocks pasted into an empty non-default Block are inserted inline when the Block content allows it
 - `Fix` - Blocks pasted into a Block with no inputs, such as Delimiter, are inserted below and keep their Tools
 - `Fix` - Text dropped onto a native input or textarea is left to the browser, same as paste
