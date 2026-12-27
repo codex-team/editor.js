@@ -260,12 +260,14 @@ export default class Paste extends Module {
     const { currentBlock } = BlockManager;
 
     /**
-     * Until split and multi-input paste are implemented, keep the previous behaviour
-     * for a non-empty current Block
+     * Keep the previous paste behaviour for a non-empty Block with one input
      */
-    if (currentBlock && currentBlock.isEmpty === false) {
+    if (currentBlock && currentBlock.isEmpty === false && currentBlock.inputs.length <= 1) {
+      /**
+       * @todo split this Block at the caret and paste there
+       */
       if (dataToInsert.length === 1) {
-        await this.processSingleBlock(dataToInsert[0]);
+        await this.pasteSingleBlockInlineOrBelow(dataToInsert[0]);
       } else {
         await this.insertPastedBlocks(dataToInsert);
       }
@@ -824,7 +826,11 @@ export default class Paste extends Module {
      * @todo check this condition:
      * - does it work as expected?
      */
-    if (canPasteFirstInline === false && firstBlock.tool === currentBlock.name) {
+    if (
+      currentBlock.isEmpty === true &&
+      canPasteFirstInline === false &&
+      firstBlock.tool === currentBlock.name
+    ) {
       await this.insertPastedBlocks(blocks, true);
 
       return;
@@ -834,10 +840,14 @@ export default class Paste extends Module {
     let blocksBelow = blocks;
 
     /**
-     * With line breaks, leading inlineable Blocks go into the current Block joined by <br>.
-     * Without line breaks, only the first Block can go inline. The rest stay in blocksBelow.
+     * A non-empty Block with several inputs cannot be split, so leading inlineable Blocks
+     * go into the current input joined by <br>. The same join is used when line breaks are enabled.
+     * Without either, only the first Block can go inline. The rest stay in blocksBelow.
      */
-    if (currentBlock.tool.isLineBreaksEnabled === true) {
+    const pasteWithLineBreaks = (currentBlock.isEmpty === false && currentBlock.inputs.length > 1)
+      || currentBlock.tool.isLineBreaksEnabled === true;
+
+    if (pasteWithLineBreaks === true) {
       const inlineBlocks: PasteData[] = [];
       let index = 0;
 
@@ -957,11 +967,12 @@ export default class Paste extends Module {
   }
 
   /**
-   * Process paste of single Block tool content
+   * Paste one Block into a non-empty Block with one input.
+   * Same Tool and inline-only content go into the caret. Otherwise the Block is inserted below.
    *
    * @param {PasteData} dataToInsert - data of Block to insert
    */
-  private async processSingleBlock(dataToInsert: PasteData): Promise<void> {
+  private async pasteSingleBlockInlineOrBelow(dataToInsert: PasteData): Promise<void> {
     const { Caret, BlockManager } = this.Editor;
     const { currentBlock } = BlockManager;
 
@@ -973,7 +984,10 @@ export default class Paste extends Module {
       dataToInsert.tool !== currentBlock.name ||
       !$.containsOnlyInlineElements(dataToInsert.content.innerHTML)
     ) {
-      const insertedBlock = await this.insertBlock(dataToInsert, currentBlock?.tool.isDefault && currentBlock.isEmpty);
+      const canReplaceCurrentBlock = currentBlock !== undefined
+        && currentBlock.tool.isDefault === true
+        && currentBlock.isEmpty === true;
+      const insertedBlock = await this.insertBlock(dataToInsert, canReplaceCurrentBlock);
 
       Caret.setToBlock(insertedBlock, Caret.positions.END);
 
