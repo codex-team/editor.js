@@ -88,6 +88,12 @@ export default class DragNDrop extends Module {
     });
 
     this.readOnlyMutableListeners.on(UI.nodes.holder, 'dragend', () => {
+      /**
+       * A cancelled drag never reaches drop, so drop cannot clear the saved source.
+       * Without this reset, the next drop from outside the Editor would delete that old selection.
+       */
+      this.isStartedAtEditor = false;
+      this.draggedRange = null;
       this.clearDropDestination();
     });
   }

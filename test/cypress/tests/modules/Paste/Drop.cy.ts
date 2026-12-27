@@ -117,6 +117,62 @@ describe('Paste: Drop', function () {
       .should('have.text', 'World foo Hello bar');
   });
 
+  it('should keep the source text when an internal drag is cancelled and text is dropped later', function () {
+    createEditorWithBlock('paragraph', { text: 'Hello World' });
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .click()
+      .then(($paragraph) => {
+        const paragraph = $paragraph[0];
+        const view = paragraph.ownerDocument.defaultView as Window;
+        const textNode = paragraph.firstChild as Text;
+        const selection = view.getSelection();
+        const source = paragraph.ownerDocument.createRange();
+        const dataTransfer = new view.DataTransfer();
+
+        source.setStart(textNode, 0);
+        source.setEnd(textNode, 'Hello '.length);
+        selection?.removeAllRanges();
+        selection?.addRange(source);
+
+        paragraph.dispatchEvent(new view.DragEvent('dragstart', {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer,
+        }));
+
+        paragraph.dispatchEvent(new view.DragEvent('dragend', {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer,
+        }));
+
+        const dropPoint = paragraph.ownerDocument.createRange();
+
+        dropPoint.setStart(textNode, textNode.length);
+        dropPoint.setEnd(textNode, textNode.length);
+
+        const rect = dropPoint.getBoundingClientRect();
+        const externalTransfer = new view.DataTransfer();
+
+        externalTransfer.setData('text/plain', 'NEW');
+        externalTransfer.setData('text/html', 'NEW');
+
+        paragraph.dispatchEvent(new view.DragEvent('drop', {
+          bubbles: true,
+          cancelable: true,
+          clientX: rect.left,
+          clientY: rect.top + (rect.height / 2),
+          dataTransfer: externalTransfer,
+        }));
+      });
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .should('have.text', 'Hello WorldNEW');
+  });
+
   it('should insert dropped text at the caret under the pointer', function () {
     createEditorWithBlock('paragraph', { text: '222' });
 
