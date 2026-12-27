@@ -464,9 +464,13 @@ export default class Caret extends Module {
 
     /**
      * Inserted text can end inside of nested tags, for example <b><i>text</i></b>
-     * Elements that are not editable are skipped, because the caret can't be placed inside of them
+     * Elements that are not editable and controls, such as a textarea, are skipped, because the caret can't be placed inside of them
      */
-    while (nodeToSetCaret.lastChild !== null && (nodeToSetCaret as HTMLElement).isContentEditable) {
+    while (
+      nodeToSetCaret.lastChild !== null &&
+      (nodeToSetCaret as HTMLElement).isContentEditable &&
+      !(nodeToSetCaret as HTMLElement).matches('textarea, select, button, object, audio, progress, meter')
+    ) {
       nodeToSetCaret = nodeToSetCaret.lastChild;
     }
 
