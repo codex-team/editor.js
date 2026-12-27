@@ -29,9 +29,22 @@ export function getRangeAtPoint(dropEvent: DragEvent): Range | null {
     return null;
   }
 
+  const { offsetNode, offset } = position;
+  const maxOffset = offsetNode.nodeType === Node.TEXT_NODE
+    ? (offsetNode.nodeValue ?? '').length
+    : offsetNode.childNodes.length;
+
+  /**
+   * caretPositionFromPoint reports a character offset for an input or textarea.
+   * Those elements have no child nodes, so setStart throws IndexSizeError and the drop never reaches Paste.
+   */
+  if (offset > maxOffset) {
+    return null;
+  }
+
   const range = eventDocument.createRange();
 
-  range.setStart(position.offsetNode, position.offset);
+  range.setStart(offsetNode, offset);
   range.collapse(true);
 
   return range;

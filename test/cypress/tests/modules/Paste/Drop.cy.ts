@@ -1,4 +1,5 @@
 import Header from '@editorjs/header';
+import FileTool from '../../../fixtures/tools/FileTool';
 import { createEditorWithBlock } from '../../../support/utils/paste';
 
 describe('Paste: Drop', function () {
@@ -167,5 +168,92 @@ describe('Paste: Drop', function () {
     cy.get('[data-cy=editorjs]')
       .find('.ce-block')
       .should('have.length', 1);
+  });
+
+  it('should insert a file dropped onto a non-empty native input as the next Block below it', function () {
+    cy.spy(FileTool.prototype, 'onPaste').as('fileOnPaste');
+
+    /**
+     * Create the input in the editor window. A Tool imported by the spec
+     * would allocate it in another document, and Block lookup on drop would fail
+     */
+    cy.window().then((win) => {
+      const InputInEditorWindow = class {
+        /**
+         * Render an input that already has text
+         */
+        public render(): HTMLElement {
+          const input = win.document.createElement('input');
+
+          input.value = 'Hello world';
+          input.dataset.cy = 'native-input-tool';
+
+          return input;
+        }
+
+        /**
+         * Save the input value
+         * @param element - rendered input
+         */
+        public save(element: HTMLElement): { text: string } {
+          return {
+            text: (element as HTMLInputElement).value,
+          };
+        }
+      };
+
+      cy.createEditor({
+        tools: {
+          nativeInput: InputInEditorWindow,
+          fileTool: FileTool,
+        },
+        data: {
+          blocks: [ {
+            type: 'nativeInput',
+            data: {},
+          } ],
+        },
+      });
+    });
+
+    cy.get('[data-cy=native-input-tool]')
+      .then(($input) => {
+        const input = $input[0] as HTMLInputElement;
+        const view = input.ownerDocument.defaultView as Window;
+        const dataTransfer = new view.DataTransfer();
+        const rect = input.getBoundingClientRect();
+        const clientX = rect.left + 40;
+        const clientY = rect.top + (rect.height / 2);
+        const position = input.ownerDocument.caretPositionFromPoint(clientX, clientY);
+
+        /**
+         * The crash is a character offset on the input itself, not a child index
+         */
+        expect(position?.offsetNode).to.eq(input);
+        expect(position?.offset).to.be.greaterThan(0);
+
+        dataTransfer.items.add(new view.File([ 'img' ], 'pic.png', { type: 'image/png' }));
+
+        input.dispatchEvent(new view.DragEvent('drop', {
+          bubbles: true,
+          cancelable: true,
+          clientX,
+          clientY,
+          dataTransfer,
+        }));
+      });
+
+    cy.get('[data-cy=native-input-tool]')
+      .should('have.value', 'Hello world');
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-block')
+      .should('have.length', 2)
+      .eq(1)
+      .find('[data-cy=file-tool]')
+      .should('have.text', 'pic.png');
+
+    cy.get('@fileOnPaste')
+      .should('have.been.called');
   });
 });
