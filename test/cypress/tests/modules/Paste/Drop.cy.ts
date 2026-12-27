@@ -66,6 +66,57 @@ describe('Paste: Drop', function () {
       .should('have.text', '222111');
   });
 
+  it('should insert text moved to the right in the same Block at the pointer', function () {
+    createEditorWithBlock('paragraph', { text: 'Hello World foo bar' });
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .click()
+      .then(($paragraph) => {
+        const paragraph = $paragraph[0];
+        const view = paragraph.ownerDocument.defaultView as Window;
+        const textNode = paragraph.firstChild as Text;
+        const selection = view.getSelection();
+        const source = paragraph.ownerDocument.createRange();
+        const dropPoint = paragraph.ownerDocument.createRange();
+        const dataTransfer = new view.DataTransfer();
+
+        source.setStart(textNode, 0);
+        source.setEnd(textNode, 'Hello '.length);
+        selection?.removeAllRanges();
+        selection?.addRange(source);
+
+        paragraph.dispatchEvent(new view.DragEvent('dragstart', {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer,
+        }));
+
+        /**
+         * Drop between "foo " and "bar", to the right of the dragged "Hello "
+         */
+        dropPoint.setStart(textNode, 'Hello World foo '.length);
+        dropPoint.setEnd(textNode, 'Hello World foo '.length);
+
+        const rect = dropPoint.getBoundingClientRect();
+
+        dataTransfer.setData('text/plain', 'Hello ');
+        dataTransfer.setData('text/html', 'Hello ');
+
+        paragraph.dispatchEvent(new view.DragEvent('drop', {
+          bubbles: true,
+          cancelable: true,
+          clientX: rect.left,
+          clientY: rect.top + (rect.height / 2),
+          dataTransfer,
+        }));
+      });
+
+    cy.get('[data-cy=editorjs]')
+      .find('.ce-paragraph')
+      .should('have.text', 'World foo Hello bar');
+  });
+
   it('should insert dropped text at the caret under the pointer', function () {
     createEditorWithBlock('paragraph', { text: '222' });
 

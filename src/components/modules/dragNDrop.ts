@@ -156,6 +156,13 @@ export default class DragNDrop extends Module {
     }
 
     /**
+     * Take the drop point before deleting the source.
+     * Moving text to the right in the same Block shifts the rest left, so coordinates read after the delete miss the pointer.
+     * This Range stays live, and the browser moves it when text before it is removed.
+     */
+    const dropRange = getRangeAtPoint(dropEvent);
+
+    /**
      * Internal drag is a move: restore the saved source Range and delete that text before inserting at the drop point.
      */
     if (this.isStartedAtEditor && this.draggedRange !== null) {
@@ -179,12 +186,12 @@ export default class DragNDrop extends Module {
     const targetBlock = BlockManager.setCurrentBlockByChildNode(dropEvent.target as Node);
 
     if (targetBlock) {
-      this.setCaretAtDropPoint(dropEvent, targetBlock);
+      this.setCaretAtDropPoint(targetBlock, dropRange);
     } else {
       const lastBlock = BlockManager.setCurrentBlockByChildNode(BlockManager.lastBlock.holder);
 
       if (lastBlock !== undefined) {
-        this.setCaretAtDropPoint(dropEvent, lastBlock);
+        this.setCaretAtDropPoint(lastBlock, dropRange);
       }
     }
 
@@ -399,11 +406,10 @@ export default class DragNDrop extends Module {
    * Place the native caret at the drop point inside the Block.
    * If the point is outside the Block, put the caret at the end of the Block.
    *
-   * @param {DragEvent} dropEvent - drop event
    * @param block - Block that will receive the drop
+   * @param range - Range taken at the pointer before the source text was deleted. null: the browser did not resolve a point
    */
-  private setCaretAtDropPoint(dropEvent: DragEvent, block: Block): void {
-    const range = getRangeAtPoint(dropEvent);
+  private setCaretAtDropPoint(block: Block, range: Range | null): void {
     const input = this.getContentEditableFromRange(range);
 
     if (range !== null && input !== null && block.holder.contains(input)) {
