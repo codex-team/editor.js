@@ -499,11 +499,16 @@ export default class DragNDrop extends Module {
    * A handled drop goes to the destination Block: the Block under the pointer,
    * or the last Block when the pointer is outside every Block. The predicted native-input case uses that Block last input.
    * The pointer itself may be on the Block wrapper, on padding around the field, or below the last Block.
+   * A drop on a contenteditable in the same Block is not a miss, even when the last input is a native field.
    *
    * @param event - dragover or drop event
    * @returns {boolean}
    */
   private dropMissedNativeInput(event: DragEvent): boolean {
+    if (this.getContentEditableFromTarget(event.target) !== null) {
+      return false;
+    }
+
     const destinationBlock = this.getDropDestinationBlock(event.target);
 
     return isNativeInputTextTransfer(destinationBlock.lastInput, event.dataTransfer);

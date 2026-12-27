@@ -221,6 +221,92 @@ describe('Paste: Drop', function () {
       .should('have.length', 1);
   });
 
+  it('should insert dropped text into the contenteditable of a Block whose last input is a native input', function () {
+    /**
+     * Create the Tool in the editor window. A Tool imported by the spec
+     * would allocate it in another document, and Block lookup on drop would fail
+     */
+    cy.window().then((win) => {
+      const MixedInputInEditorWindow = class {
+        /**
+         * Render a contenteditable title and a native input after it
+         */
+        public render(): HTMLElement {
+          const wrapper = win.document.createElement('div');
+          const title = win.document.createElement('div');
+          const input = win.document.createElement('input');
+
+          wrapper.dataset.cy = 'mixed-input-tool';
+          title.contentEditable = 'true';
+          title.dataset.cy = 'mixed-input-title';
+          title.textContent = 'Title';
+          input.dataset.cy = 'mixed-input-field';
+          input.value = 'Field';
+          wrapper.append(title, input);
+
+          return wrapper;
+        }
+
+        /**
+         * Save the title and the field
+         * @param element - rendered wrapper
+         */
+        public save(element: HTMLElement): { text: string } {
+          const title = element.querySelector('[data-cy=mixed-input-title]');
+          const input = element.querySelector('[data-cy=mixed-input-field]') as HTMLInputElement;
+
+          return {
+            text: `${title?.textContent ?? ''}${input.value}`,
+          };
+        }
+      };
+
+      cy.createEditor({
+        tools: {
+          mixedInput: MixedInputInEditorWindow,
+        },
+        data: {
+          blocks: [ {
+            type: 'mixedInput',
+            data: {},
+          } ],
+        },
+      });
+    });
+
+    cy.get('[data-cy=mixed-input-title]')
+      .click()
+      .then(($title) => {
+        const title = $title[0];
+        const view = title.ownerDocument.defaultView as Window;
+        const dataTransfer = new view.DataTransfer();
+        const textNode = title.firstChild as Text;
+        const range = title.ownerDocument.createRange();
+
+        range.setStart(textNode, textNode.length);
+        range.setEnd(textNode, textNode.length);
+
+        const rect = range.getBoundingClientRect();
+
+        dataTransfer.setData('text/plain', 'NEW ');
+        dataTransfer.setData('text/html', 'NEW ');
+
+        title.dispatchEvent(new view.DragEvent('drop', {
+          bubbles: true,
+          cancelable: true,
+          clientX: rect.left,
+          clientY: rect.top + (rect.height / 2),
+          dataTransfer,
+        }));
+      });
+
+    cy.get('[data-cy=mixed-input-title]')
+      .should('have.text', 'TitleNEW ');
+
+    cy.get('[data-cy=mixed-input-field]')
+      .should('have.value', 'Field');
+  });
+
   it('should insert a file dropped onto a non-empty native input as the next Block below it', function () {
     cy.spy(FileTool.prototype, 'onPaste').as('fileOnPaste');
 
