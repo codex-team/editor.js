@@ -4,12 +4,28 @@ import * as _ from '../../../src/components/utils';
 import type { BlockTool, BlockToolData, OutputData, PasteEvent } from '../../../types';
 import $ from '../../../src/components/dom';
 import type EditorJS from '../../../types/index';
+import { BlockChangedMutationType } from '../../../types/events/block/BlockChanged';
 
 
 describe('Copy pasting from Editor', function () {
   context('pasting', function () {
-    it('should place the caret at the end after delayed multi-block paste', function () {
+    /**
+     * Keep the browser busy until the test explicitly runs the idle callbacks.
+     */
+    function holdIdleCallbacks(): () => void {
       const callbacks: IdleRequestCallback[] = [];
+
+      cy.window().then((window) => {
+        cy.stub(window, 'requestIdleCallback').callsFake((callback: IdleRequestCallback) => callbacks.push(callback));
+      });
+
+      return () => callbacks.forEach(callback => callback({
+        didTimeout: false,
+        timeRemaining: () => 50,
+      }));
+    }
+
+    it('should place the caret at the end after delayed multi-block paste', function () {
       let pasteCallCount = 0;
 
       /** Tool fixture that applies pasted text in an animation frame */
@@ -69,13 +85,8 @@ describe('Copy pasting from Editor', function () {
           paragraph: AsyncPasteParagraph,
         },
       });
-      cy.window().then((window) => {
-        cy.stub(window, 'requestIdleCallback').callsFake((callback: IdleRequestCallback) => {
-          callbacks.push(callback);
 
-          return callbacks.length;
-        });
-      });
+      const runIdleCallbacks = holdIdleCallbacks();
 
       cy.get('[data-cy=editorjs] div.ce-block')
         .click()
@@ -83,15 +94,6 @@ describe('Copy pasting from Editor', function () {
           // eslint-disable-next-line @typescript-eslint/naming-convention
           'text/plain': 'First block\n\nSecond block',
         });
-
-      cy.then(() => {
-        callbacks.forEach(callback => callback({
-          didTimeout: false,
-          timeRemaining: () => 50,
-        }));
-
-        expect(pasteCallCount).to.eq(2);
-      });
 
       cy.get('[data-cy=editorjs] div.ce-paragraph')
         .last()
@@ -102,6 +104,63 @@ describe('Copy pasting from Editor', function () {
         expect(selection.anchorNode.textContent).to.eq('Second block');
         expect(selection.anchorOffset).to.eq('Second block'.length);
       });
+
+      cy.get('[data-cy=editorjs] div.ce-paragraph')
+        .last()
+        .type('{end}{enter}');
+      cy.get('[data-cy=editorjs] div.ce-block').should('have.length', 3);
+
+      cy.then(() => {
+        runIdleCallbacks();
+        expect(pasteCallCount).to.eq(2);
+      });
+    });
+
+    it('should save a replaced header before idle and observe later edits only once', function () {
+      const updated = cy.stub().as('updated');
+      const changed = cy.stub().as('changed');
+
+      /** Count updates after the Header Tool replaces its root on paste. */
+      class TrackedHeader extends Header {
+        public updated = updated;
+      }
+
+      cy.createEditor({
+        tools: {
+          header: TrackedHeader,
+        },
+        onChange: (api, event) => {
+          const events = Array.isArray(event) ? event : [ event ];
+
+          if (events.some(change => change.type === BlockChangedMutationType)) {
+            changed();
+          }
+        },
+      }).as('editorInstance');
+
+      const runIdleCallbacks = holdIdleCallbacks();
+
+      cy.get('[data-cy=editorjs] div.ce-block')
+        .click()
+        .paste({
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          'text/html': '<h3>Title</h3>',
+        });
+      cy.get('[data-cy=editorjs] h3.ce-header').should('have.text', 'Title');
+      cy.get<EditorJS>('@editorInstance')
+        .then(editor => editor.save())
+        .then((data) => {
+          expect(data.blocks[0].data.text).to.eq('Title');
+          expect(data.blocks[0].data.level).to.eq(3);
+        });
+
+      cy.get('@changed').should('have.been.called');
+      cy.then(runIdleCallbacks);
+      cy.get('[data-cy=editorjs] h3.ce-header').then(([ header ]) => {
+        updated.resetHistory();
+        header.textContent = 'Edited';
+      });
+      cy.get('@updated').should('be.calledOnce');
     });
 
     it('should place the caret at the end after single-block paste', function () {

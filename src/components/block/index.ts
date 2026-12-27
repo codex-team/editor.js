@@ -199,7 +199,7 @@ export default class Block extends EventsDispatcher<BlockEvents> {
   /**
    * Link to editor dom change callback. Used to remove listener on remove
    */
-  private redactorDomChangedCallback: (payload: RedactorDomChangedPayload) => void;
+  private redactorDomChangedCallback?: (payload: RedactorDomChangedPayload) => void;
 
   /**
    * Current block API interface
@@ -501,6 +501,14 @@ export default class Block extends EventsDispatcher<BlockEvents> {
      * call Tool's method with the instance context
      */
     if (_.isFunction(this.toolInstance[methodName])) {
+      /**
+       * onPaste can replace the Tool's root before idle initialization.
+       */
+      if (methodName === BlockToolAPI.ON_PASTE) {
+        this.watchBlockMutations();
+        this.addInputEvents();
+      }
+
       if (methodName === BlockToolAPI.APPEND_CALLBACK) {
         _.log(
           '`appendCallback` hook is deprecated and will be removed in the next major release. ' +
@@ -968,6 +976,10 @@ export default class Block extends EventsDispatcher<BlockEvents> {
    * Listen common editor Dom Changed event and detect mutations related to the  Block
    */
   private watchBlockMutations(): void {
+    if (this.redactorDomChangedCallback) {
+      return;
+    }
+
     /**
      * Save callback to a property to remove it on Block destroy
      *
@@ -990,7 +1002,9 @@ export default class Block extends EventsDispatcher<BlockEvents> {
    * Remove redactor dom change event listener
    */
   private unwatchBlockMutations(): void {
-    this.editorEventBus?.off(RedactorDomChanged, this.redactorDomChangedCallback);
+    if (this.redactorDomChangedCallback) {
+      this.editorEventBus?.off(RedactorDomChanged, this.redactorDomChangedCallback);
+    }
   }
 
   /**

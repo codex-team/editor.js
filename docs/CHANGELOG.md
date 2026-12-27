@@ -2,6 +2,7 @@
 
 ### 2.32.0
 
+- `Fix` - Pasted Blocks no longer wait for the browser to become idle before applying their content
 - `Fix` - Blocks pasted into a non-empty Block with several inputs are inserted inline with `<br>`
 - `Fix` - Blocks pasted into an empty non-default Block are inserted inline when the Block content allows it
 - `Fix` - Blocks pasted into a Block with no inputs, such as Delimiter, are inserted below and keep their Tools
