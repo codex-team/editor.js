@@ -741,6 +741,8 @@ export default class Paste extends Module {
   /**
    * Split plain text by new line symbols and return it as array of Block data
    *
+   * @todo частично можно вынести в утилиты
+   *
    * @param {string} plain - string to process
    * @returns {PasteData[]}
    */
@@ -821,6 +823,8 @@ export default class Paste extends Module {
 
     /**
      * A list pasted into an empty List should stay a list, not flatten into one item
+     * @todo check this condition:
+     * - does it work as expected?
      */
     if (canPasteFirstInline === false && firstBlock.tool === currentBlock.name) {
       await this.insertPastedBlocks(blocks, true);
@@ -831,6 +835,10 @@ export default class Paste extends Module {
     let pastedInline = false;
     let blocksBelow = blocks;
 
+    /**
+     * With line breaks, leading inlineable Blocks go into the current Block joined by <br>.
+     * Without line breaks, only the first Block can go inline. The rest stay in blocksBelow.
+     */
     if (currentBlock.tool.isLineBreaksEnabled === true) {
       const inlineBlocks: PasteData[] = [];
       let index = 0;
