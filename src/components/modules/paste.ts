@@ -741,8 +741,6 @@ export default class Paste extends Module {
   /**
    * Split plain text by new line symbols and return it as array of Block data
    *
-   * @todo частично можно вынести в утилиты
-   *
    * @param {string} plain - string to process
    * @returns {PasteData[]}
    */
