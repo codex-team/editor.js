@@ -197,6 +197,11 @@ export default class Block extends EventsDispatcher<BlockEvents> {
   private readonly editorEventBus: EventsDispatcher<EditorEventMap> | null = null;
 
   /**
+   * Id of the idle callback that binds Block events. Used to cancel it if Block is destroyed earlier
+   */
+  private bindEventsIdleCallbackId: number;
+
+  /**
    * Link to editor dom change callback. Used to remove listener on remove
    */
   private redactorDomChangedCallback: (payload: RedactorDomChangedPayload) => void;
@@ -252,7 +257,7 @@ export default class Block extends EventsDispatcher<BlockEvents> {
     /**
      * Bind block events in RIC for optimizing of constructing process time
      */
-    window.requestIdleCallback(() => {
+    this.bindEventsIdleCallbackId = window.requestIdleCallback(() => {
       /**
        * Start watching block mutations
        */
@@ -689,6 +694,12 @@ export default class Block extends EventsDispatcher<BlockEvents> {
    * Call Tool instance destroy method
    */
   public destroy(): void {
+    /**
+     * If Block is destroyed before the browser is idle, events are not bound yet.
+     * Without cancelling they would be bound after the cleanup below and never removed
+     */
+    window.cancelIdleCallback(this.bindEventsIdleCallbackId);
+
     this.holder.removeEventListener('change', this.handleSelectChange);
     this.unwatchBlockMutations();
     this.removeInputEvents();
