@@ -224,6 +224,126 @@ describe('Paste: Editor does not handle paste', function () {
         })
         .should('eq', false);
     });
+
+    it('should not change the Block or its fields when text is dropped beside a native input', function () {
+      /**
+       * Create the Tool in the editor window. A Tool imported by the spec
+       * would allocate it in another document, and Block lookup on drop would fail
+       */
+      cy.window().then((win) => {
+        const NativeFieldsInEditorWindow = class {
+          /**
+           * Render two textareas with padding around them, so a drop can miss both fields
+           */
+          public render(): HTMLElement {
+            const wrapper = win.document.createElement('div');
+
+            wrapper.dataset.cy = 'native-fields-tool';
+            wrapper.style.padding = '30px';
+
+            const first = win.document.createElement('textarea');
+            const second = win.document.createElement('textarea');
+
+            first.dataset.cy = 'native-field-0';
+            second.dataset.cy = 'native-field-1';
+            first.value = 'One';
+            second.value = 'Two';
+            wrapper.append(first, second);
+
+            return wrapper;
+          }
+
+          /**
+           * Save the textarea values
+           * @param element - rendered wrapper
+           */
+          public save(element: HTMLElement): { text: string } {
+            const inputs = element.querySelectorAll('textarea');
+
+            return {
+              text: Array.from(inputs).map((input) => input.value)
+                .join(''),
+            };
+          }
+        };
+
+        cy.createEditor({
+          tools: {
+            nativeFields: NativeFieldsInEditorWindow,
+          },
+          data: {
+            blocks: [ {
+              type: 'nativeFields',
+              data: {},
+            } ],
+          },
+        });
+      });
+
+      /**
+       * Drop on the padding, not on either textarea. Paragraphs used to land in the Tool markup
+       */
+      cy.get('[data-cy=native-fields-tool]')
+        .then(($wrapper) => {
+          const wrapper = $wrapper[0];
+          const view = wrapper.ownerDocument.defaultView as Window;
+          const dataTransfer = new view.DataTransfer();
+          const rect = wrapper.getBoundingClientRect();
+
+          dataTransfer.setData('text/plain', 'A\nB');
+          dataTransfer.setData('text/html', '<p>A</p><p>B</p>');
+
+          const dragOver = new view.DragEvent('dragover', {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.left + 8,
+            clientY: rect.top + 8,
+            dataTransfer,
+          });
+
+          wrapper.dispatchEvent(dragOver);
+
+          return dragOver.defaultPrevented;
+        })
+        .should('eq', false);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .should('not.have.class', 'ce-block--drop-target');
+
+      cy.get('[data-cy=native-fields-tool]')
+        .then(($wrapper) => {
+          const wrapper = $wrapper[0];
+          const view = wrapper.ownerDocument.defaultView as Window;
+          const dataTransfer = new view.DataTransfer();
+          const rect = wrapper.getBoundingClientRect();
+
+          dataTransfer.setData('text/plain', 'A\nB');
+          dataTransfer.setData('text/html', '<p>A</p><p>B</p>');
+
+          wrapper.dispatchEvent(new view.DragEvent('drop', {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.left + 8,
+            clientY: rect.top + 8,
+            dataTransfer,
+          }));
+        });
+
+      cy.get('[data-cy=native-field-0]')
+        .should('have.value', 'One');
+
+      cy.get('[data-cy=native-field-1]')
+        .should('have.value', 'Two');
+
+      cy.get('[data-cy=native-fields-tool]')
+        .children()
+        .should('have.length', 2);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-block')
+        .should('have.length', 1);
+    });
   });
 
   context('Read-only mode', function () {

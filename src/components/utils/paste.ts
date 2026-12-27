@@ -1,14 +1,16 @@
 import $ from '../dom';
 
 /**
- * True when the browser should insert the text: the target is a native input or textarea, and the transfer has no files.
+ * True when the browser should handle the text: the element is a native input or textarea, and the transfer has no files.
+ * Pass the paste or drop target, or the Block input the caret would land in when the pointer is beside the field.
  * File paste and drop stay with the Editor, otherwise the browser would open the file.
  *
- * @param target - paste or drop target
- * @param dataTransfer - clipboard or drag data
+ * @param target - EventTarget: paste or drop target, or the destination Block input.
+ *   null: the event has no target. undefined: the destination Block has no inputs
+ * @param dataTransfer - DataTransfer: clipboard or drag data. null: the event has no transfer object
  * @returns {boolean}
  */
-export function isNativeInputTextTransfer(target: EventTarget | null, dataTransfer: DataTransfer | null): boolean {
+export function isNativeInputTextTransfer(target: EventTarget | null | undefined, dataTransfer: DataTransfer | null): boolean {
   if (dataTransfer === null) {
     return false;
   }
