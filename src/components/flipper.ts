@@ -209,10 +209,10 @@ export default class Flipper {
     const isShiftKey = event.shiftKey;
 
     /**
-     * If shift key is pressed, do nothing
+     * If shift key is pressed, do nothing (except for Shift+Tab, which leafs items back)
      * Allows to select next/prev lines of text using keyboard
      */
-    if (isShiftKey === true) {
+    if (isShiftKey === true && event.keyCode !== _.keyCodes.TAB) {
       return;
     }
 
