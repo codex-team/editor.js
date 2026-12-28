@@ -262,6 +262,73 @@ describe('Inline Toolbar', () => {
             });
         });
     });
+
+    it('should not show the convert-to item when it is not in the tool inlineToolbar list', () => {
+      cy.createEditor({
+        tools: {
+          header: {
+            class: Header,
+            inlineToolbar: ['bold', 'link'],
+          },
+        },
+        data: {
+          blocks: [
+            {
+              type: 'header',
+              data: {
+                text: 'Some text',
+              },
+            },
+          ],
+        },
+      });
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-header')
+        .selectText('Some text');
+
+      cy.get('[data-cy="inline-toolbar"] .ce-popover__container')
+        .should('be.visible');
+
+      cy.get('[data-item-name=bold]')
+        .should('exist');
+
+      cy.get('[data-item-name=link]')
+        .should('exist');
+
+      cy.get('[data-cy=editorjs]')
+        .get('[data-item-name=convert-to]')
+        .should('not.exist');
+    });
+
+    it('should show the convert-to item when it is in the tool inlineToolbar list', () => {
+      cy.createEditor({
+        tools: {
+          header: {
+            class: Header,
+            inlineToolbar: ['convertTo', 'bold'],
+          },
+        },
+        data: {
+          blocks: [
+            {
+              type: 'header',
+              data: {
+                text: 'Some text',
+              },
+            },
+          ],
+        },
+      });
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-header')
+        .selectText('Some text');
+
+      cy.get('[data-cy=editorjs]')
+        .get('[data-item-name=convert-to]')
+        .should('exist');
+    });
   });
 
   describe('Conversion toolbar without convertible tools', () => {
