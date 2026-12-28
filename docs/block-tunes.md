@@ -12,6 +12,22 @@ Block Tune must implement the `render()` method which returns an HTML Element th
 
 - `render()` — create a button
 
+For example:
+
+```javascript
+class MyTune {
+  static get isTune() {
+    return true;
+  }
+
+  render() {
+    return document.createElement('button');
+  }
+}
+```
+
+Defining `isTune()` as an instance method does not register the class as a Block Tune.
+
 Also, you can provide optional methods
 
 - `wrap()` — wraps Block content with own HTML elements
