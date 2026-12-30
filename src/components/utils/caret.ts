@@ -1,55 +1,153 @@
 import $, { isCollapsedWhitespaces } from '../dom';
 
 /**
- * Returns TextNode containing a caret and a caret offset in it
- * Returns null if there is no caret set
+ * Returns the node and offset representing the current caret position.
  *
- * Handles a case when focusNode is an ElementNode and focusOffset is a child index,
- * returns child node with focusOffset index as a new focusNode
+ * Never returns a position inside a void element (`<br>`, `<img>`, etc.):
+ * if the browser reports such a node as `focusNode` (Firefox may do this for `<br>`),
+ * the position is normalized to [parent, childIndex].
+ *
+ * An empty element that can have children, such as an empty contenteditable,
+ * is returned as [element, 0], so the position stays inside it.
+ * @returns [node, offset] or [null, 0] if there is no selection
  */
 export function getCaretNodeAndOffset(): [ Node | null, number ] {
   const selection = window.getSelection();
 
-  if (selection === null) {
+  if (selection === null || selection.focusNode === null) {
     return [null, 0];
   }
 
   let focusNode = selection.focusNode;
   let focusOffset = selection.focusOffset;
 
-  if (focusNode === null) {
-    return [null, 0];
+  /**
+   * Case when focusNode is a text node: return it directly with the offset
+   */
+  if (focusNode.nodeType === Node.TEXT_NODE) {
+    return [focusNode, focusOffset];
   }
 
   /**
-   * Case when focusNode is an Element (or Document). In this case, focusOffset is a child index.
-   * We need to return child with focusOffset index as a new focusNode.
-   *
-   * <div>|hello</div> <---- Selection references to <div> instead of text node
-   *
-   *
+   * Case when focusNode is an Element. focusOffset is a child index.
+   * We need to descend to find the actual position, but never return a position
+   * inside a void element or childless element.
    */
-  if (focusNode.nodeType !== Node.TEXT_NODE && focusNode.childNodes.length > 0) {
-    /**
-     * In normal cases, focusOffset is a child index.
-     */
-    if (focusNode.childNodes[focusOffset]) {
-      focusNode = focusNode.childNodes[focusOffset];
-      focusOffset = 0;
-    /**
-     * But in Firefox, focusOffset can be 1 with the single child.
-     */
-    } else {
-      focusNode = focusNode.childNodes[focusOffset - 1];
-      focusOffset = focusNode.textContent.length;
+  const element = focusNode as Element;
+
+  /**
+   * If the element has no children, we can't descend further.
+   *
+   * A void element (Firefox may report `<br>` as focusNode) cannot hold a caret,
+   * so use the position before it in the parent.
+   * An empty element that can have children (an empty contenteditable) stays
+   * as [element, 0], so the position does not leave the element.
+   */
+  if (element.childNodes.length === 0) {
+    if ($.isSingleTag(element as HTMLElement)) {
+      const parent = element.parentNode;
+
+      if (parent !== null) {
+        const index = Array.from(parent.childNodes).indexOf(element as ChildNode);
+
+        return [parent, index];
+      }
     }
+
+    return [focusNode, 0];
   }
 
-  return [focusNode, focusOffset];
+  /**
+   * focusOffset points between children: before childNodes[focusOffset]
+   * or after the last child if focusOffset === childNodes.length
+   */
+  if (focusOffset < element.childNodes.length) {
+    const childAtOffset = element.childNodes[focusOffset];
+
+    /**
+     * If the child is a text node, descend into it
+     */
+    if (childAtOffset.nodeType === Node.TEXT_NODE) {
+      return [childAtOffset, 0];
+    }
+
+    /**
+     * If the child is a void element (br, img, etc.) or has no children,
+     * we can't descend into it. Return the position before it.
+     */
+    if ($.isSingleTag(childAtOffset as HTMLElement) || childAtOffset.childNodes.length === 0) {
+      return [element, focusOffset];
+    }
+
+    /**
+     * Otherwise, descend to the deepest text node at the start of this child
+     */
+    const deepest = $.getDeepestNode(childAtOffset, false);
+
+    if (deepest !== null && deepest.nodeType === Node.TEXT_NODE) {
+      return [deepest, 0];
+    }
+
+    /**
+     * If we can't find a text node, return the position before the child
+     */
+    return [element, focusOffset];
+  } else {
+    /**
+     * focusOffset === childNodes.length (or beyond in Firefox):
+     * the caret is after the last child
+     */
+    const lastChild = element.childNodes[element.childNodes.length - 1];
+
+    /**
+     * If the last child is a text node, return its end
+     */
+    if (lastChild.nodeType === Node.TEXT_NODE) {
+      return [lastChild, lastChild.textContent.length];
+    }
+
+    /**
+     * If the last child is a void element or has no children,
+     * return the position after it (not inside it)
+     */
+    if ($.isSingleTag(lastChild as HTMLElement) || lastChild.childNodes.length === 0) {
+      return [element, element.childNodes.length];
+    }
+
+    /**
+     * Otherwise, descend to the deepest text node at the end of the last child
+     */
+    const deepest = $.getDeepestNode(lastChild, true);
+
+    if (deepest !== null && deepest.nodeType === Node.TEXT_NODE) {
+      return [deepest, deepest.textContent.length];
+    }
+
+    /**
+     * If we can't find a text node, return the position after the last child
+     */
+    return [element, element.childNodes.length];
+  }
 }
 
 /**
  * Checks content at left or right of the passed node for emptiness.
+ *
+ * Visible text and line breaks are content. The &lt;br&gt; rules:
+ *
+ * Direction "left":
+ *  - Any &lt;br&gt; to the left is content (ends a line above the caret)
+ *  - Example: `abc&lt;br&gt;|def` — there is a &lt;br&gt; to the left, so the caret is not on the first line → not at start
+ *
+ * Direction "right":
+ *  - If no block element lies between the caret and the first &lt;br&gt;, that &lt;br&gt; just terminates
+ *    the caret's line and renders nothing after it → skipped → at end
+ *  - Examples where the first &lt;br&gt; is skipped (caret is at end):
+ *    - `abc|&lt;br&gt;` — the &lt;br&gt; ends the line the caret is in
+ *    - `|&lt;br&gt;` — placeholder &lt;br&gt;, renders no line after it
+ *  - Examples where &lt;br&gt; is content (caret is not at end):
+ *    - `abc|&lt;br&gt;&lt;br&gt;` — the second &lt;br&gt; renders an empty line below
+ *    - `&lt;div&gt;abc|&lt;/div&gt;&lt;br&gt;` — the &lt;br&gt; comes after a block, so it is a separate line below
  *
  * @param contenteditable - The contenteditable element containing the nodes.
  * @param fromNode - The starting node to check from.
@@ -85,6 +183,55 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
 
   tempDiv.appendChild(clonedContent);
 
+  /**
+   * Count <br>s from the cloned range slice (tempDiv) instead of walking every
+   * contenteditable <br> with per-node indexOf + comparePoint.
+   */
+  const lineBreaks = Array.from(tempDiv.querySelectorAll('br'));
+
+  /**
+   * Direction "left": any <br> is content (ends a line above)
+   */
+  if (direction === 'left' && lineBreaks.length > 0) {
+    return false;
+  }
+
+  /**
+   * Direction "right": the first <br> is ignored if no block element lies between the caret and it.
+   * hasBlockBefore must use the live range: ending a tempDiv selectNodeContents range
+   * before the cloned <br> treats the caret's own partial clone wrapper as a block
+   * (e.g. `def|<br>` inside a div), so a same-line trailing soft break looks like content.
+   */
+  if (direction === 'right' && lineBreaks.length > 0) {
+    const nextLineBreaks = lineBreaks.slice(1);
+    let hasBlockBefore = false;
+
+    for (const br of Array.from(contenteditable.querySelectorAll('br'))) {
+      const brRange = document.createRange();
+
+      brRange.selectNode(br);
+
+      /**
+       * First <br> fully inside the caret→end range (compareBoundaryPoints, no indexOf).
+       */
+      if (range.compareBoundaryPoints(Range.START_TO_START, brRange) <= 0 &&
+          range.compareBoundaryPoints(Range.END_TO_END, brRange) >= 0) {
+        const toFirstLineBreak = range.cloneRange();
+
+        toFirstLineBreak.setEndBefore(br);
+        hasBlockBefore = toFirstLineBreak.cloneContents().querySelector($.blockElements.join(',')) !== null;
+        break;
+      }
+    }
+
+    /**
+     * If there are more <br>s after the first, or a block element before it, there is content to the right
+     */
+    if (nextLineBreaks.length > 0 || hasBlockBefore) {
+      return false;
+    }
+  }
+
   const textContent = tempDiv.textContent || '';
 
   /**
@@ -114,7 +261,7 @@ export function checkContenteditableSliceForEmptiness(contenteditable: HTMLEleme
 export function isCaretAtStartOfInput(input: HTMLElement): boolean {
   const firstNode = $.getDeepestNode(input);
 
-  if (firstNode === null || $.isEmpty(input)) {
+  if (firstNode === null) {
     return true;
   }
 
@@ -125,7 +272,12 @@ export function isCaretAtStartOfInput(input: HTMLElement): boolean {
     return (firstNode as HTMLInputElement).selectionEnd === 0;
   }
 
-  if ($.isEmpty(input)) {
+  /**
+   * An empty input is at the start, unless it is an (empty) line with other lines around.
+   * A contenteditable with <br> elements (e.g. <br><br>) has visible lines but no text,
+   * so check those normally instead of using the empty shortcut.
+   */
+  if ($.isEmpty(input) && input.querySelectorAll('br').length === 0) {
     return true;
   }
 
@@ -186,3 +338,4 @@ export function isCaretAtEndOfInput(input: HTMLElement): boolean {
    */
   return checkContenteditableSliceForEmptiness(input, caretNode, caretOffset, 'right');
 }
+

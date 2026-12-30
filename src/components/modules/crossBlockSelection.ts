@@ -26,6 +26,12 @@ export default class CrossBlockSelection extends Module {
     this.listeners.on(document, 'mousedown', (event: MouseEvent) => {
       this.enableCrossBlockSelection(event);
     });
+
+    /**
+     * Native drag-and-drop suppresses mouseup, so stop watching when the drag ends
+     */
+    this.listeners.on(document, 'drop', this.onMouseUp);
+    this.listeners.on(document, 'dragend', this.onMouseUp);
   }
 
   /**
@@ -239,7 +245,7 @@ export default class CrossBlockSelection extends Module {
 
     /**
      * If first and last block have the different selection state
-     * it means we should't toggle selection of the first selected block.
+     * it means we shouldn't toggle selection of the first selected block.
      * In the other case we shouldn't toggle the last selected block.
      */
     const shouldntSelectFirstBlock = firstBlock.selected !== lastBlock.selected;
