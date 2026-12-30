@@ -134,28 +134,6 @@ export default class BlockEvents extends Module {
   }
 
   /**
-   * Add drop target styles
-   *
-   * @param {DragEvent} event - drag over event
-   */
-  public dragOver(event: DragEvent): void {
-    const block = this.Editor.BlockManager.getBlockByChildNode(event.target as Node);
-
-    block.dropTarget = true;
-  }
-
-  /**
-   * Remove drop target style
-   *
-   * @param {DragEvent} event - drag leave event
-   */
-  public dragLeave(event: DragEvent): void {
-    const block = this.Editor.BlockManager.getBlockByChildNode(event.target as Node);
-
-    block.dropTarget = false;
-  }
-
-  /**
    * Copying selected blocks
    * Before putting to the clipboard we sanitize all blocks and then copy to the clipboard
    *
