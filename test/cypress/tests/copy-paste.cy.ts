@@ -146,6 +146,7 @@ describe('Copy pasting from Editor', function () {
       cy.get('[data-cy=editorjs]')
         .get('div.ce-block')
         .click()
+        .type('Text ')
         .paste({
           // eslint-disable-next-line @typescript-eslint/naming-convention
           'text/html': '<p>Some <b>bold <i>and italic</i></b></p>',
@@ -168,6 +169,7 @@ describe('Copy pasting from Editor', function () {
       cy.get('[data-cy=editorjs]')
         .get('div.ce-block')
         .click()
+        .type('Text ')
         .paste({
           // eslint-disable-next-line @typescript-eslint/naming-convention
           'text/html': '<p>Some text<b></b></p>',
@@ -180,7 +182,8 @@ describe('Copy pasting from Editor', function () {
           const selection = paragraph.ownerDocument.getSelection();
 
           expect(selection?.anchorNode).to.eq(paragraph);
-          expect(selection?.anchorOffset).to.eq(paragraph.childNodes.length);
+          /** The caret is right after the empty tag, a browser can leave an empty text node behind it */
+          expect(paragraph.childNodes[(selection?.anchorOffset ?? 0) - 1]?.nodeName).to.eq('B');
         });
     });
 
@@ -227,6 +230,7 @@ describe('Copy pasting from Editor', function () {
         cy.get('[data-cy=editorjs]')
           .get('div.ce-block')
           .click()
+          .type('Text ')
           .paste({
             // eslint-disable-next-line @typescript-eslint/naming-convention
             'text/html': `<p><b>Hello ${element}</b></p>`,
