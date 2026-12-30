@@ -124,10 +124,10 @@ Both methods might be async.
 
 Editor.js handles paste on Blocks and provides API for Tools to process the pasted data.
 
-When user pastes content into Editor, pasted content will be splitted into blocks.
+When user pastes content into Editor, pasted content will be split into blocks.
 
-1. If plain text will be pasted, it will be splitted by new line characters
-2. If HTML string will be pasted, it will be splitted by block tags
+1. If plain text will be pasted, it will be split by new line characters
+2. If HTML string will be pasted, it will be split by block tags
 
 Also Editor API allows you to define your own pasting scenario. You can either:
 
@@ -195,11 +195,11 @@ Your Tool can analyze text by RegExp patterns to substitute pasted string with d
 
 **Note** Editor will check pattern's full match, so don't forget to handle all available chars in there.
 
-Pattern will be processed only if paste was on `defaultBlock` Tool and pasted string length is less than 450 characters.
+Pattern will be processed only if paste was into an empty `defaultBlock` Tool and pasted string length is less than 450 characters.
 
 > Example
 
-You can handle YouTube links and insert embeded video instead:
+You can handle YouTube links and insert embedded video instead:
 
 ```javascript
 static get pasteConfig() {
@@ -275,6 +275,19 @@ onPaste (event) {
       this.handleFilePaste(file);
       break;
   }
+}
+```
+
+`onPaste` can also return a Promise if your Tool applies the pasted content asynchronously, for example in a `requestAnimationFrame` callback. Editor.js calls `onPaste` for all pasted Blocks in parallel, waits for the returned Promises, and only then sets the caret at the end of the last pasted Block. Tools with a synchronous `onPaste` don't need to change anything.
+
+```javascript
+onPaste (event) {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      this.element.innerHTML = event.detail.data.innerHTML;
+      resolve();
+    });
+  });
 }
 ```
 
