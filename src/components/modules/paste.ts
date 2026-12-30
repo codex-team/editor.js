@@ -218,8 +218,11 @@ export default class Paste extends Module {
     };
     const cleanData = clean(htmlData, customConfig);
 
-    /** If there is no HTML or HTML string is equal to plain one, process it as plain text */
-    if (!cleanData.trim() || cleanData.trim() === plainData || !$.isHTMLString(cleanData)) {
+    /** Sanitization can leave text from an HTML-only transfer, even when it removes every tag. */
+    if (
+      !cleanData.trim() ||
+      (Boolean(plainData) && (cleanData.trim() === plainData || !$.isHTMLString(cleanData)))
+    ) {
       await this.processText(plainData);
     } else {
       await this.processText(cleanData, true);
