@@ -1,5 +1,6 @@
 import { createEditorWithTextBlocks } from '../../support/utils/createEditorWithTextBlocks';
 import type EditorJS from '../../../../types/index';
+import ToolMock from '../../fixtures/tools/ToolMock';
 
 describe('Ui module', function () {
   describe('responsive layout', function () {
@@ -53,6 +54,58 @@ describe('Ui module', function () {
           expect(plusButtonRect.right).to.be.at.most(blockContentRect.left);
         });
     });
+
+    for (const control of ['input', 'button']) {
+      it(`should ignore hidden fields when positioning the toolbar next to a visible ${control}`, function () {
+        /**
+         * A Tool that hides its settings without removing them from the DOM.
+         */
+        class FormTool extends ToolMock {
+          /**
+           * The button variant leaves no visible editor inputs.
+           */
+          public render(): HTMLElement {
+            const wrapper = document.createElement('div');
+
+            // Offset the visible input so falling back to the block top would miss it.
+            wrapper.innerHTML = '<label hidden><input></label>' +
+              (control === 'input' ? '<div style="padding-top: 16px"><input value="Edit"></div>' : '<button>Save</button>');
+
+            return wrapper;
+          }
+        }
+
+        cy.createEditor({
+          tools: { form: FormTool },
+          data: {
+            blocks: [
+              {
+                type: 'paragraph',
+                data: { text: 'First block' },
+              },
+              {
+                type: 'form',
+                data: {},
+              },
+            ],
+          },
+        });
+
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-toolbar__plus')
+          .should('exist');
+        cy.get('[data-cy=editorjs]')
+          .find('.ce-block')
+          .last()
+          .trigger('mousemove');
+        cy.get('[data-cy=editorjs]').should(($holder) => {
+          const plus = $holder.find('.ce-toolbar__plus')[0].getBoundingClientRect();
+          const target = $holder.find(`.ce-block ${control}`).last()[0].getBoundingClientRect();
+
+          expect(plus.top + plus.height / 2).to.be.within(target.top, target.bottom);
+        });
+      });
+    }
 
     it('should preserve the mobile toolbar and toolbox layout', function () {
       cy.viewport(375, 667);

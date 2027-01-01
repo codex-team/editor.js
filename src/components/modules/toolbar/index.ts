@@ -296,9 +296,9 @@ export default class Toolbar extends Module<ToolbarNodes> {
     const MAX_OFFSET = 20;
 
     /**
-     * Compute first input position
+     * Skip inputs without a layout box, including those inside hidden containers.
      */
-    const firstInput = block.firstInput;
+    const firstInput = block.inputs.find(input => input.getClientRects().length > 0);
     const targetBlockHolderRect = targetBlockHolder.getBoundingClientRect();
     const firstInputRect = firstInput !== undefined ? firstInput.getBoundingClientRect() : null;
 
