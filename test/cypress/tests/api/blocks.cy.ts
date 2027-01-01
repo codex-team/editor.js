@@ -340,6 +340,50 @@ describe('api.blocks', () => {
         expect(onRemoved).to.have.been.calledBefore(onDestroy);
       });
     });
+
+    it('should not bind events to a block deleted before the browser is idle', () => {
+      const onFocusBound = cy.spy();
+
+      /**
+       * Reports every focus listener added to the Tool's element
+       */
+      class ObservedTool extends ToolMock {
+        public render(): HTMLElement {
+          const element = document.createElement('div');
+          const addEventListener = element.addEventListener.bind(element);
+
+          element.contentEditable = 'true';
+          element.addEventListener = (type: string, ...rest: [EventListener]): void => {
+            if (type === 'focus') {
+              onFocusBound();
+            }
+            addEventListener(type, ...rest);
+          };
+
+          return element;
+        }
+      }
+
+      cy.createEditor({
+        tools: {
+          observedTool: {
+            class: ObservedTool,
+          },
+        },
+        data: editorDataMock,
+      }).then((editor) => {
+        editor.blocks.insert('observedTool', { text: '' }, undefined, 1);
+        editor.blocks.delete(1);
+      });
+
+      cy.window()
+        .then((window) => new Cypress.Promise<void>((resolve) => {
+          window.requestIdleCallback(() => resolve());
+        }))
+        .then(() => {
+          expect(onFocusBound).not.to.have.been.called;
+        });
+    });
   });
 
   /**
