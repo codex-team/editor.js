@@ -9,6 +9,7 @@ import { BlockChangedMutationType } from '../../../types/events/block/BlockChang
 import { BlockRemovedMutationType } from '../../../types/events/block/BlockRemoved';
 import { BlockMovedMutationType } from '../../../types/events/block/BlockMoved';
 import type EditorJS from '../../../types/index';
+import type { TunesMenuConfig } from '../../../types/tools';
 import { modificationsObserverBatchTimeout } from '../../../src/components/constants';
 
 /**
@@ -321,6 +322,87 @@ describe('onChange callback', () => {
         target: {
           name: 'header',
         },
+      },
+    }));
+  });
+
+  it('should be fired when a Block Tune wrapper is modified', () => {
+    /**
+     * Tune that wraps the Block content
+     */
+    class WrapperTune {
+      /**
+       * Set Tool is Tune
+       */
+      public static readonly isTune = true;
+
+      /**
+       * Tune's appearance in block settings menu
+       */
+      public render(): TunesMenuConfig {
+        return {
+          icon: 'ICON',
+          title: 'Wrapper tune',
+          name: 'wrapperTune',
+          // eslint-disable-next-line @typescript-eslint/no-empty-function
+          onActivate: (): void => {},
+        };
+      }
+
+      /**
+       * Wrap Block content
+       *
+       * @param blockContent - Block content to wrap
+       */
+      public wrap(blockContent: HTMLElement): HTMLElement {
+        const wrapper = document.createElement('div');
+
+        wrapper.classList.add('wrapper-tune');
+        wrapper.dataset.cy = 'wrapper-tune';
+        wrapper.appendChild(blockContent);
+
+        return wrapper;
+      }
+
+      /**
+       * Save method stub
+       */
+      // eslint-disable-next-line @typescript-eslint/no-empty-function
+      public save(): void {}
+    }
+
+    cy.createEditor({
+      tools: {
+        wrapperTune: WrapperTune,
+      },
+      tunes: [ 'wrapperTune' ],
+      onChange: cy.stub().as('onChange'),
+      data: {
+        blocks: [
+          {
+            type: 'paragraph',
+            data: {
+              text: 'some text',
+            },
+          },
+        ],
+      },
+    }).as('editorInstance');
+
+    cy.get<EditorJS>('@editorInstance')
+      .then((editor) => editor.isReady)
+      .then(() => {
+        cy.get('@onChange').invoke('resetHistory');
+      });
+
+    cy.get('[data-cy=wrapper-tune]').then(($wrapper) => {
+      $wrapper[0].classList.add('wrapper-tune--modified');
+    });
+
+    cy.get('@onChange').should('have.been.calledWithMatch', EditorJSApiMock, Cypress.sinon.match({
+      type: BlockChangedMutationType,
+      detail: {
+        index: 0,
       },
     }));
   });
