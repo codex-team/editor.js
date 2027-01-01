@@ -71,11 +71,11 @@ export default class Renderer extends Module {
       }
 
       /**
-       * Wait till browser will render inserted Blocks and resolve a promise
+       * Wait for a frame to render the inserted Blocks before resolving.
        */
-      window.requestIdleCallback(() => {
-        resolve();
-      }, { timeout: 2000 });
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => resolve());
+      });
     });
   }
 
