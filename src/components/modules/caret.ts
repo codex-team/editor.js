@@ -460,10 +460,24 @@ export default class Caret extends Module {
     /** Cross-browser caret insertion */
     const newRange = document.createRange();
 
-    const nodeToSetCaret = lastChild.nodeType === Node.TEXT_NODE ? lastChild : lastChild.firstChild;
+    let nodeToSetCaret: Node = lastChild;
 
-    if (nodeToSetCaret !== null && nodeToSetCaret.textContent !== null) {
-      newRange.setStart(nodeToSetCaret, nodeToSetCaret.textContent.length);
+    /**
+     * Inserted text can end inside of nested tags, for example <b><i>text</i></b>
+     * Elements that are not editable and controls, such as a textarea, are skipped, because the caret can't be placed inside of them
+     */
+    while (
+      nodeToSetCaret.lastChild !== null &&
+      (nodeToSetCaret as HTMLElement).isContentEditable &&
+      !(nodeToSetCaret as HTMLElement).matches('textarea, select, button, object, audio, progress, meter')
+    ) {
+      nodeToSetCaret = nodeToSetCaret.lastChild;
+    }
+
+    if (nodeToSetCaret.nodeType === Node.TEXT_NODE) {
+      newRange.setStart(nodeToSetCaret, (nodeToSetCaret as Text).length);
+    } else {
+      newRange.setStartAfter(nodeToSetCaret);
     }
 
     selection.removeAllRanges();

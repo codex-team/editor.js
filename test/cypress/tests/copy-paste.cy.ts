@@ -140,6 +140,114 @@ describe('Copy pasting from Editor', function () {
       });
     });
 
+    it('should place the caret at the end after inline paste with nested formatting', function () {
+      cy.createEditor({});
+
+      cy.get('[data-cy=editorjs]')
+        .get('div.ce-block')
+        .click()
+        .type('Text ')
+        .paste({
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          'text/html': '<p>Some <b>bold <i>and italic</i></b></p>',
+        });
+
+      cy.get('[data-cy=editorjs] div.ce-paragraph')
+        .should('contain.html', 'Some <b>bold <i>and italic</i></b>');
+
+      cy.window().should((window) => {
+        const selection = window.getSelection();
+
+        expect(selection?.anchorNode?.textContent).to.eq('and italic');
+        expect(selection?.anchorOffset).to.eq('and italic'.length);
+      });
+    });
+
+    it('should place the caret at the end after inline paste that ends with an empty tag', function () {
+      cy.createEditor({});
+
+      cy.get('[data-cy=editorjs]')
+        .get('div.ce-block')
+        .click()
+        .type('Text ')
+        .paste({
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          'text/html': '<p>Some text<b></b></p>',
+        });
+
+      cy.get('[data-cy=editorjs] div.ce-paragraph')
+        .should('contain.html', 'Some text<b></b>')
+        .then(($paragraph) => {
+          const paragraph = $paragraph[0];
+          const selection = paragraph.ownerDocument.getSelection();
+
+          expect(selection?.anchorNode).to.eq(paragraph);
+          /** The caret is right after the empty tag, a browser can leave an empty text node behind it */
+          expect(paragraph.childNodes[(selection?.anchorOffset ?? 0) - 1]?.nodeName).to.eq('B');
+        });
+    });
+
+    [
+      '<span contenteditable="false">@user</span>',
+      '<textarea>text</textarea>',
+    ].forEach((element) => {
+      it(`should place the caret after ${element} at the end of inline paste`, function () {
+        /** Minimal Inline Tool that keeps non-editable elements and textareas */
+        class Mention {
+          public static isInline = true;
+
+          /**
+           * Sanitize rules of the tool
+           */
+          public static get sanitize(): Record<string, Record<string, boolean>> {
+            return {
+              span: { contenteditable: true },
+              textarea: {},
+            };
+          }
+
+          /** render is required for correct implementation of the InlineTool class */
+          public render(): HTMLElement {
+            return document.createElement('button');
+          }
+
+          /** surround is required for correct implementation of the InlineTool class */
+          // eslint-disable-next-line @typescript-eslint/no-empty-function
+          public surround(): void { }
+
+          /** checkState is required for correct implementation of the InlineTool class */
+          public checkState(): boolean {
+            return false;
+          }
+        }
+
+        cy.createEditor({
+          tools: {
+            mention: Mention,
+          },
+        });
+
+        cy.get('[data-cy=editorjs]')
+          .get('div.ce-block')
+          .click()
+          .type('Text ')
+          .paste({
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            'text/html': `<p><b>Hello ${element}</b></p>`,
+          });
+
+        cy.get('[data-cy=editorjs] div.ce-paragraph b')
+          .should('contain.text', 'Hello')
+          .then(($bold) => {
+            const bold = $bold[0];
+            const selection = bold.ownerDocument.getSelection();
+
+            expect(selection?.anchorNode).to.eq(bold);
+            expect(selection?.anchorOffset).to.eq(bold.childNodes.length);
+          });
+      });
+    });
+
     it('should paste plain text', function () {
       cy.createEditor({});
 
