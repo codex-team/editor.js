@@ -232,7 +232,6 @@ describe('api.toolbar', () => {
       cy.get('[data-cy=editorjs]')
         .find('.ce-toolbar')
         .should('have.class', 'ce-toolbar--stretched');
-      cy.get('[data-cy="block-tunes"] .ce-popover__container').should('be.visible');
       assertToolbarAlignedWithBlock();
 
       cy.get<EditorJS>('@editorInstance').then((editor) => {
@@ -242,7 +241,6 @@ describe('api.toolbar', () => {
       cy.get('[data-cy=editorjs]')
         .find('.ce-toolbar')
         .should('not.have.class', 'ce-toolbar--stretched');
-      cy.get('[data-cy="block-tunes"] .ce-popover__container').should('be.visible');
       assertToolbarAlignedWithBlock();
     });
 
@@ -268,6 +266,13 @@ describe('api.toolbar', () => {
         .find('.ce-toolbar')
         .should('have.class', 'ce-toolbar--stretched');
       assertToolbarAlignedWithBlock();
+
+      /**
+       * Stretching re-opens the Toolbar via moveAndOpen(), which closes Block Settings
+       */
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-toolbar__settings-btn')
+        .click();
 
       cy.get('[data-item-name=stretch]')
         .should('be.visible')
