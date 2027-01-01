@@ -354,7 +354,7 @@ export default class Toolbar extends Module<ToolbarNodes> {
      * Move Toolbar to the Top coordinate of Block
      */
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    this.nodes.wrapper!.style.top = `${Math.floor(toolbarY)}px`;
+    this.nodes.wrapper!.style.top = `${Math.max(0, Math.floor(toolbarY))}px`;
 
     /**
      * Align Toolbar with the content width of the hovered Block
@@ -419,9 +419,7 @@ export default class Toolbar extends Module<ToolbarNodes> {
    */
   private async make(): Promise<void> {
     this.nodes.wrapper = $.make('div', this.CSS.toolbar);
-    /**
-     * @todo detect test environment and add data-cy="toolbar" to use it in tests instead of class name
-     */
+    this.nodes.wrapper.dataset.cy = 'toolbar';
 
     /**
      * Make Content Zone and Actions Zone
