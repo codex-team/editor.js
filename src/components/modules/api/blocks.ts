@@ -13,6 +13,11 @@ import type { BlockTuneData } from '../../../../types/block-tunes/block-tune-dat
  */
 export default class BlocksAPI extends Module {
   /**
+   * Queue of the render operations to prevent concurrent calls from interleaving
+   */
+  private renderQueue: Promise<void> = Promise.resolve();
+
+  /**
    * Available methods
    *
    * @returns {Blocks}
@@ -201,21 +206,23 @@ export default class BlocksAPI extends Module {
    *
    * @param {OutputData} data — Saved Editor data
    */
-  public async render(data: OutputData): Promise<void> {
+  public render(data: OutputData): Promise<void> {
     if (data === undefined || data.blocks === undefined) {
       throw new Error('Incorrect data passed to the render() method');
     }
 
-    /**
-     * Semantic meaning of the "render" method: "Display the new document over the existing one that stays unchanged"
-     * So we need to disable modifications observer temporarily
-     */
-    this.Editor.ModificationsObserver.disable();
+    return this.enqueueRender(async () => {
+      /**
+       * Semantic meaning of the "render" method: "Display the new document over the existing one that stays unchanged"
+       * So we need to disable modifications observer temporarily
+       */
+      this.Editor.ModificationsObserver.disable();
 
-    await this.Editor.BlockManager.clear();
-    await this.Editor.Renderer.render(data.blocks);
+      await this.Editor.BlockManager.clear();
+      await this.Editor.Renderer.render(data.blocks);
 
-    this.Editor.ModificationsObserver.enable();
+      this.Editor.ModificationsObserver.enable();
+    });
   }
 
   /**
@@ -224,10 +231,12 @@ export default class BlocksAPI extends Module {
    * @param {string} data - HTML string to render
    * @returns {Promise<void>}
    */
-  public async renderFromHTML(data: string): Promise<void> {
-    await this.Editor.BlockManager.clear();
+  public renderFromHTML(data: string): Promise<void> {
+    return this.enqueueRender(async () => {
+      await this.Editor.BlockManager.clear();
 
-    return this.Editor.Paste.processText(data, true);
+      return this.Editor.Paste.processText(data, true);
+    });
   }
 
   /**
@@ -424,5 +433,21 @@ export default class BlocksAPI extends Module {
     if (index === null) {
       throw new Error(`Index should be greater than or equal to 0`);
     }
+  }
+
+  /**
+   * Adds the render operation to the queue so concurrent calls are executed one by one
+   *
+   * @param operation - render operation to execute
+   */
+  private enqueueRender(operation: () => Promise<void>): Promise<void> {
+    const result = this.renderQueue.then(operation, operation);
+
+    /**
+     * Keep the queue running even if the current operation is failed
+     */
+    this.renderQueue = result.catch(() => undefined);
+
+    return result;
   }
 }
