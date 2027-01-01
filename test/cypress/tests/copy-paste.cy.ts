@@ -1,13 +1,145 @@
 import Header from '@editorjs/header';
 import Image from '@editorjs/simple-image';
 import * as _ from '../../../src/components/utils';
-import type { BlockTool, BlockToolData, OutputData } from '../../../types';
+import type { BlockTool, BlockToolData, OutputData, PasteEvent } from '../../../types';
 import $ from '../../../src/components/dom';
 import type EditorJS from '../../../types/index';
 
 
 describe('Copy pasting from Editor', function () {
   context('pasting', function () {
+    it('should place the caret at the end after delayed multi-block paste', function () {
+      const callbacks: IdleRequestCallback[] = [];
+      let pasteCallCount = 0;
+
+      /** Tool fixture that applies pasted text in an animation frame */
+      class AsyncPasteParagraph implements BlockTool {
+        private element: HTMLElement | null = null;
+
+        /**
+         * Render an editable paragraph
+         */
+        public render(): HTMLElement {
+          this.element = $.make('div', 'ce-paragraph');
+          this.element.classList.add('cdx-block');
+          this.element.contentEditable = 'true';
+
+          return this.element;
+        }
+
+        /**
+         * Apply pasted text asynchronously, as tools can do
+         *
+         * @param event - pasted content event
+         */
+        public onPaste(event: PasteEvent): Promise<void> {
+          pasteCallCount++;
+
+          if (!('data' in event.detail) || typeof event.detail.data === 'string') {
+            return Promise.resolve();
+          }
+
+          const { data } = event.detail;
+
+          return new Promise((resolve) => {
+            window.requestAnimationFrame(() => {
+              expect(pasteCallCount).to.eq(2);
+
+              if (this.element) {
+                this.element.textContent = data.textContent ?? '';
+              }
+
+              resolve();
+            });
+          });
+        }
+
+        /**
+         * Save paragraph text
+         *
+         * @param blockContent - rendered paragraph content
+         */
+        public save(blockContent: HTMLElement): BlockToolData {
+          return { text: blockContent.textContent ?? '' };
+        }
+      }
+
+      cy.createEditor({
+        tools: {
+          paragraph: AsyncPasteParagraph,
+        },
+      });
+      cy.window().then((window) => {
+        cy.stub(window, 'requestIdleCallback').callsFake((callback: IdleRequestCallback) => {
+          callbacks.push(callback);
+
+          return callbacks.length;
+        });
+      });
+
+      cy.get('[data-cy=editorjs] div.ce-block')
+        .click()
+        .paste({
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          'text/plain': 'First block\n\nSecond block',
+        });
+
+      cy.then(() => {
+        callbacks.forEach(callback => callback({
+          didTimeout: false,
+          timeRemaining: () => 50,
+        }));
+
+        expect(pasteCallCount).to.eq(2);
+      });
+
+      cy.get('[data-cy=editorjs] div.ce-paragraph')
+        .last()
+        .should('have.text', 'Second block');
+      cy.window().should((window) => {
+        const selection = window.getSelection();
+
+        expect(selection.anchorNode.textContent).to.eq('Second block');
+        expect(selection.anchorOffset).to.eq('Second block'.length);
+      });
+    });
+
+    it('should place the caret at the end after single-block paste', function () {
+      cy.createEditor({
+        data: {
+          blocks: [
+            {
+              type: 'paragraph',
+              data: {
+                text: 'abc',
+              },
+            },
+          ],
+        },
+        tools: {
+          header: Header,
+        },
+      });
+
+      cy.get('[data-cy=editorjs] div.ce-block')
+        .first()
+        .click()
+        .paste({
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          'text/html': '<h2>Title</h2>',
+        });
+
+      cy.get('[data-cy=editorjs] h2.ce-header')
+        .should('have.text', 'Title');
+
+      cy.window().should((window) => {
+        const selection = window.getSelection();
+
+        expect(selection?.anchorNode?.textContent).to.eq('Title');
+        expect(selection?.anchorOffset).to.eq('Title'.length);
+      });
+    });
+
     it('should paste plain text', function () {
       cy.createEditor({});
 
@@ -241,6 +373,67 @@ describe('Copy pasting from Editor', function () {
             .then((data) => {
               expect(data.blocks[0].type).to.eq('filteredDiv');
               expect(data.blocks[1].type).to.eq('paragraph');
+            });
+        });
+    });
+
+    /**
+     * @see https://github.com/codex-team/editor.js/issues/2501
+     */
+    it('should keep attributes allowed by every inline tool on paste when several tools use the same tag', function () {
+      /**
+       * Creates a minimal Inline Tool allowing the passed attributes on <span>
+       * @param attributes - attributes the tool allows on <span>
+       */
+      const createSpanTool = (attributes: string[]): unknown => {
+        return class {
+          public static isInline = true;
+
+          /**
+           * Sanitize rules of the tool
+           */
+          public static get sanitize(): Record<string, Record<string, boolean>> {
+            return {
+              span: Object.fromEntries(attributes.map((attribute) => [attribute, true])),
+            };
+          }
+
+          /** render is required for correct implementation of the InlineTool class */
+          public render(): HTMLElement {
+            return document.createElement('button');
+          }
+
+          /** surround is required for correct implementation of the InlineTool class */
+          // eslint-disable-next-line @typescript-eslint/no-empty-function
+          public surround(): void { }
+
+          /** checkState is required for correct implementation of the InlineTool class */
+          public checkState(): boolean {
+            return false;
+          }
+        };
+      };
+
+      cy.createEditor({
+        tools: {
+          font: createSpanTool(['class', 'data-font-setting']),
+          fontSize: createSpanTool(['class', 'data-font-size-setting']),
+        },
+      }).as('editorInstance');
+
+      cy.get('[data-cy=editorjs]')
+        .get('div.ce-block')
+        .click()
+        .paste({
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          'text/html': '<p><span class="font" data-font-setting="serif">font</span> and <span class="size" data-font-size-setting="12">size</span></p>',
+        });
+
+      cy.get<EditorJS>('@editorInstance')
+        .then(async (editor) => {
+          cy.wrap<OutputData>(await editor.save())
+            .then((data) => {
+              expect(data.blocks[0].data.text).to.eq('<span class="font" data-font-setting="serif">font</span> and <span class="size" data-font-size-setting="12">size</span>');
             });
         });
     });

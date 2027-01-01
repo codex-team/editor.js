@@ -9,6 +9,10 @@ import Module from '../__module';
 import $ from '../dom';
 import * as _ from '../utils';
 import Blocks from '../blocks';
+import {
+  extractFirstVisualLine,
+  getVisualLines
+} from '../utils/caret-dom-helpers';
 import type { BlockToolData, PasteEvent, ToolConfig } from '../../../types';
 import type { BlockTuneData } from '../../../types/block-tunes/block-tune-data';
 import BlockAPI from '../block/api';
@@ -403,33 +407,38 @@ export default class BlockManager extends Module {
    * @param {string} toolName - name of Tool to insert
    * @param {PasteEvent} pasteEvent - pasted data
    * @param {boolean} replace - should replace current block
+   * @returns {Promise<Block>} resolves when the Tool's onPaste callback completes
    */
   public paste(
     toolName: string,
     pasteEvent: PasteEvent,
     replace = false
-  ): Block {
+  ): Promise<Block> {
     const block = this.insert({
       tool: toolName,
       replace,
     });
 
-    try {
-      /**
-       * We need to call onPaste after Block will be ready
-       * because onPaste could change tool's root element, and we need to do that after block.watchBlockMutations() bound
-       * to detect tool root element change
-       *
-       * @todo make this.insert() awaitable and remove requestIdleCallback
-       */
-      window.requestIdleCallback(() => {
-        block.call(BlockToolAPI.ON_PASTE, pasteEvent);
-      });
-    } catch (e) {
-      _.log(`${toolName}: onPaste callback call is failed`, 'error', e);
-    }
+    return this.callOnPaste(block, pasteEvent).then(() => block);
+  }
 
-    return block;
+  /**
+   * Call a Tool's onPaste callback and wait for its optional Promise
+   *
+   * @param {Block} block - Block whose Tool should handle the pasted content
+   * @param {PasteEvent} pasteEvent - pasted data
+   * @returns {Promise<void>} resolves after the Tool finishes handling the paste
+   */
+  public callOnPaste(block: Block, pasteEvent: PasteEvent): Promise<void> {
+    return new Promise((resolve) => {
+      window.requestIdleCallback(() => {
+        Promise.resolve(block.call(BlockToolAPI.ON_PASTE, pasteEvent))
+          .catch((e) => {
+            _.log(`${block.name}: onPaste callback call is failed`, 'error', e);
+          })
+          .then(() => resolve());
+      });
+    });
   }
 
   /**
@@ -524,6 +533,76 @@ export default class BlockManager extends Module {
 
     await targetBlock.mergeWith(blockToMergeData);
     this.removeBlock(blockToMerge);
+    this.currentBlockIndex = this._blocks.indexOf(targetBlock);
+  }
+
+  /**
+   * Merge only the first visual line of `blockToMerge` into `targetBlock`, leaving
+   * later lines in the next block (Delete at the end of the block). Falls back to a
+   * full {@link BlockManager.mergeBlocks} when the next block is single-line, is a
+   * native input, is another tool, or the target has no import conversion.
+   *
+   * The extracted line is HTML from a temporary wrapper (one visual line only, so
+   * sanitizing away a line `<div>` cannot glue lines). It is converted with the
+   * target tool's {@link ConversionConfig.import} — the same path as cross-tool
+   * merges — so Tool `save()` is never called on a foreign element.
+   *
+   * @param targetBlock - block that receives the first line
+   * @param blockToMerge - block whose first visual line is extracted
+   */
+  public async mergeBlockWithFirstLineOfAnotherBlock(targetBlock: Block, blockToMerge: Block): Promise<void> {
+    const nextInput = blockToMerge.firstInput;
+
+    if (nextInput === undefined || $.isNativeInput(nextInput) || !targetBlock.mergeable) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    const lines = getVisualLines(nextInput as HTMLElement);
+
+    if (lines.length <= 1) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    /**
+     * Different tools, or a target without import conversion — whole-block merge.
+     */
+    if (targetBlock.name !== blockToMerge.name || !isBlockConvertable(targetBlock, 'import')) {
+      return this.mergeBlocks(targetBlock, blockToMerge);
+    }
+
+    /**
+     * Clone the first visual line for merge data without mutating the next block yet.
+     * Only after mergeWith succeeds do we delete that line from the next input.
+     */
+    const fragment = extractFirstVisualLine(nextInput as HTMLElement, false);
+    const wrapper = $.make('div');
+
+    wrapper.appendChild(fragment);
+
+    /**
+     * Empty extracted line → convert `''` (import yields the tool's empty data shape).
+     * Non-empty → convert the line HTML via conversionConfig.import + sanitize.
+     */
+    const lineHtml = $.isEmpty(wrapper) ? '' : wrapper.innerHTML;
+    const cleanData = this.convertStringToSanitizedBlockData(
+      lineHtml,
+      targetBlock.tool,
+      targetBlock.tool.settings
+    );
+
+    await targetBlock.mergeWith(cleanData);
+
+    extractFirstVisualLine(nextInput as HTMLElement, true);
+
+    /**
+     * Drop the next block only when the remainder has no nodes left. A leftover sole
+     * `<br>` (after consuming one empty line from `<br><br>` / `□<br>□`) isEmpty but must
+     * stay — that empty line is the remaining content.
+     */
+    if ((nextInput as HTMLElement).childNodes.length === 0) {
+      this.removeBlock(blockToMerge);
+    }
+
     this.currentBlockIndex = this._blocks.indexOf(targetBlock);
   }
 
@@ -970,14 +1049,6 @@ export default class BlockManager extends Module {
 
     this.readOnlyMutableListeners.on(block.holder, 'keyup', (event: KeyboardEvent) => {
       BlockEvents.keyup(event);
-    });
-
-    this.readOnlyMutableListeners.on(block.holder, 'dragover', (event: DragEvent) => {
-      BlockEvents.dragOver(event);
-    });
-
-    this.readOnlyMutableListeners.on(block.holder, 'dragleave', (event: DragEvent) => {
-      BlockEvents.dragLeave(event);
     });
 
     block.on('didMutated', (affectedBlock: Block) => {

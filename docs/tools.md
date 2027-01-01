@@ -195,7 +195,7 @@ Your Tool can analyze text by RegExp patterns to substitute pasted string with d
 
 **Note** Editor will check pattern's full match, so don't forget to handle all available chars in there.
 
-Pattern will be processed only if paste was on `defaultBlock` Tool and pasted string length is less than 450 characters.
+Pattern will be processed only if paste was into an empty `defaultBlock` Tool and pasted string length is less than 450 characters.
 
 > Example
 
@@ -275,6 +275,19 @@ onPaste (event) {
       this.handleFilePaste(file);
       break;
   }
+}
+```
+
+`onPaste` can also return a Promise if your Tool applies the pasted content asynchronously, for example in a `requestAnimationFrame` callback. Editor.js calls `onPaste` for all pasted Blocks in parallel, waits for the returned Promises, and only then sets the caret at the end of the last pasted Block. Tools with a synchronous `onPaste` don't need to change anything.
+
+```javascript
+onPaste (event) {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      this.element.innerHTML = event.detail.data.innerHTML;
+      resolve();
+    });
+  });
 }
 ```
 

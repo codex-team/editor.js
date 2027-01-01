@@ -293,7 +293,7 @@ export class PopoverItemDefault extends PopoverItem {
   }
 
   /**
-   * Animates item which symbolizes that error occured while executing 'onActivate()' callback
+   * Animates item which symbolizes that error occurred while executing 'onActivate()' callback
    */
   private animateError(): void {
     if (this.nodes.icon?.classList.contains(css.wobbleAnimation)) {

@@ -414,23 +414,7 @@ export default class Block extends EventsDispatcher<BlockEvents> {
    * @returns {boolean}
    */
   public get hasMedia(): boolean {
-    /**
-     * This tags represents media-content
-     *
-     * @type {string[]}
-     */
-    const mediaTags = [
-      'img',
-      'iframe',
-      'video',
-      'audio',
-      'source',
-      'input',
-      'textarea',
-      'twitterwidget',
-    ];
-
-    return !!this.holder.querySelector(mediaTags.join(','));
+    return $.hasMedia(this.holder);
   }
 
   /**
@@ -516,8 +500,9 @@ export default class Block extends EventsDispatcher<BlockEvents> {
    *
    * @param {string} methodName - method to call
    * @param {object} params - method argument
+   * @returns {unknown} result returned by the Tool method
    */
-  public call(methodName: string, params?: object): void {
+  public call(methodName: string, params?: object): unknown {
     /**
      * call Tool's method with the instance context
      */
@@ -532,11 +517,13 @@ export default class Block extends EventsDispatcher<BlockEvents> {
 
       try {
         // eslint-disable-next-line no-useless-call
-        this.toolInstance[methodName].call(this.toolInstance, params);
+        return this.toolInstance[methodName].call(this.toolInstance, params);
       } catch (e) {
         _.log(`Error during '${methodName}' call: ${e.message}`, 'error');
       }
     }
+
+    return undefined;
   }
 
   /**
