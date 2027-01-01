@@ -100,6 +100,7 @@ describe('Editor Tools Api', () => {
 
     it('should insert block with overridden data on entry click in case toolbox entry provides data overrides', () => {
       const text = 'Text';
+      const render = cy.spy();
       const dataOverrides = {
         testProp: 'new value',
       };
@@ -110,6 +111,7 @@ describe('Editor Tools Api', () => {
       class TestTool {
         private _data = {
           testProp: 'default value',
+          alignment: 'left',
         };
 
         /**
@@ -118,7 +120,7 @@ describe('Editor Tools Api', () => {
          * @param data - previously saved data
          */
         constructor({ data }) {
-          this._data = data;
+          this._data = { ...this._data, ...data };
         }
 
         /**
@@ -138,6 +140,8 @@ describe('Editor Tools Api', () => {
          * Return Tool's view
          */
         public render(): HTMLElement {
+          render();
+
           const wrapper = document.createElement('div');
 
           wrapper.setAttribute('contenteditable', 'true');
@@ -186,7 +190,9 @@ describe('Editor Tools Api', () => {
         .then(async (editor: unknown) => {
           const editorData = await (editor as EditorJS).save();
 
+          expect(render).to.have.been.calledOnce;
           expect(editorData.blocks[0].data).to.be.deep.eq({
+            alignment: 'left',
             ...dataOverrides,
             text,
           });
