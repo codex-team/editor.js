@@ -148,6 +148,19 @@ describe('Paste: Lists, tables, images and preformatted text', function () {
     });
 
     /**
+     * JetBrains IDEs put <br> instead of a newline between code lines
+     */
+    it('should paste each line of an unclaimed <pre> as a separate block when lines are separated by <br>', function () {
+      cy.createEditor({});
+      pasteInto('.ce-paragraph', {
+        html: '<div><pre><span>one</span><br><span>two</span></pre></div>',
+        text: 'one\ntwo',
+      });
+
+      expectBlocks(['one', 'two']);
+    });
+
+    /**
      * <li> has both own text and a nested block here.
      * The text should become a separate block, not disappear when the nested list is processed
      */

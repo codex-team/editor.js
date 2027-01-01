@@ -26,14 +26,6 @@
       </div>
     </div>
     <div class="ce-example__content">
-      <!-- TEMP: repro for <pre> pasted after a list into a Tool with line breaks -->
-      <div style="max-width: 650px; margin: 0 auto 30px;">
-        <button id="copyReproButton" type="button">Copy list + pre</button>
-        then paste into the empty Quote below
-        <div id="reproSource"><ul><li>A</li><li>B</li></ul><pre>one
-two</pre></div>
-      </div>
-      <!-- /TEMP -->
       <div id="editorjs"></div>
       <div class="ce-example__button" id="saveButton">
         editor.save()
@@ -235,17 +227,6 @@ two</pre></div>
        */
       data: {
         blocks: [
-          /* TEMP: repro for <pre> pasted after a list into a Tool with line breaks */
-          {
-            id: "reproQuote",
-            type: "quote",
-            data: {
-              text: "",
-              caption: "",
-              alignment: "left"
-            }
-          },
-          /* /TEMP */
           {
             id: "zcKCF1S7X8",
             type: "header",
@@ -451,19 +432,6 @@ two</pre></div>
     })
 
     window.editor = editor;
-
-    /* TEMP: repro for <pre> pasted after a list into a Tool with line breaks */
-    document.getElementById('copyReproButton').addEventListener('click', async () => {
-      const source = document.getElementById('reproSource');
-
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          'text/html': new Blob([ source.innerHTML ], { type: 'text/html' }),
-          'text/plain': new Blob([ source.innerText ], { type: 'text/plain' }),
-        }),
-      ]);
-    });
-    /* /TEMP */
   </script>
 </body>
 </html>

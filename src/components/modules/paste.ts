@@ -637,6 +637,12 @@ export default class Paste extends Module {
 
     wrapper.innerHTML = innerHTML;
 
+    /**
+     * JetBrains IDEs separate code lines with <br> inside <pre>.
+     * Both textContent and the sanitizer of a Code Tool drop <br>, so the lines would be glued together.
+     */
+    wrapper.querySelectorAll('pre br').forEach((br) => br.replaceWith('\n'));
+
     const nodes = this.getNodes(wrapper, usePasteTools);
 
     return nodes

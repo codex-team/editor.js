@@ -35,6 +35,20 @@ describe('Paste: Blocks into the empty Block', function () {
 
       expectBlocks([ 'one\ntwo' ]);
     });
+
+    /**
+     * JetBrains IDEs put <br> instead of a newline between code lines
+     */
+    it('should keep lines of <pre> separated by <br> when a Tool claims the tag', function () {
+      cy.createEditor({
+        tools: {
+          code: createTagTool('code-tool', [ 'pre' ]),
+        },
+      });
+      pasteInto('.ce-paragraph', { html: '<div><pre><span>one</span><br><span>two</span></pre></div>' });
+
+      expectBlocks([ 'one\ntwo' ]);
+    });
   });
 
   context('Non Default, enableLineBreaks = true', function () {
