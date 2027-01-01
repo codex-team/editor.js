@@ -36,6 +36,45 @@ describe('Paste: Lists, tables, images and preformatted text', function () {
       expectBlocks([ '1 2', '3 4' ]);
     });
 
+    /**
+     * A row's children are cells, so a Tool tag inside a cell is not a direct child.
+     * The image still has to become its own Block.
+     */
+    it('should paste an image inside a table cell as its own block', function () {
+      cy.createEditor({
+        tools: {
+          image: createTagTool('image-tool', [ 'img' ]),
+        },
+      });
+      pasteInto('.ce-paragraph', {
+        html: '<table><tr><td>A</td><td><img src="pic.png"></td><td>B</td></tr></table>',
+        text: 'A B',
+      });
+
+      expectBlocks([ 'A', '', 'B' ]);
+
+      cy.get('[data-cy=image-tool]')
+        .should('exist');
+    });
+
+    /**
+     * The same hole exists outside tables: a non-block wrapper can hide a Tool tag.
+     */
+    it('should paste an image wrapped in a span as its own block', function () {
+      cy.createEditor({
+        tools: {
+          image: createTagTool('image-tool', [ 'img' ]),
+        },
+      });
+      pasteInto('.ce-paragraph', {
+        html: '<div><span><img src="pic.png"></span></div>',
+        text: '',
+      });
+
+      cy.get('[data-cy=image-tool]')
+        .should('exist');
+    });
+
     it('should paste each line of an unclaimed <pre> as a separate block', function () {
       cy.createEditor({});
       pasteInto('.ce-paragraph', {

@@ -1262,9 +1262,10 @@ export default class Paste extends Module {
    *
    * Three results:
    * - inline element (`<b>`, `<a>`): append it to `destNode`, the running inline fragment
-   * - one paste Block: a Tool claimed the tag, or it is a block with no nested blocks (`<p>`, `<li>`, `<tr>`)
+   * - one paste Block: a Tool claimed the tag, or it is a block with no nested blocks (`<p>`, `<li>`, a `<tr>` of plain cells)
    * - `void`: the element contains nested blocks or another Tool's tag, so the caller opens it and walks the children.
    *   `<ul><li>One</li><li>Two</li></ul>` is not one Block; each `<li>` becomes one.
+   *   A non-default Tool tag hidden behind a non-block wrapper is opened the same way, such as `<img>` in a cell or in a `<span>`. `<p>` stays inside.
    *
    * @param {Node} node - current node
    * @param {Node[]} nodes - paste nodes already collected before this element
@@ -1279,11 +1280,26 @@ export default class Paste extends Module {
 
     const isSubstitutable = usePasteTools && this.isTagSubstitutable(element);
     const isBlockElement = $.isBlockElement(element);
-    const containsAnotherToolTags = Array
-      .from(element.children)
-      .some(
-        (child) => usePasteTools && this.isTagSubstitutable(child) && !toolTags.includes(child.tagName)
-      );
+
+    /**
+     * Direct children are not enough: a wrapper such as <td> or <span> can hide a Tool tag.
+     * <p> does not count: Paragraph is the default Tool and would otherwise split every cell.
+     */
+    const isAnotherToolTag = (child: Element): boolean => {
+      return usePasteTools === true
+        && this.isTagSubstitutable(child) === true
+        && toolTags.includes(child.tagName) === false;
+    };
+    const containsHiddenForeignTool = isSubstitutable === false
+      && Array.from(element.querySelectorAll('*')).some((descendant) => {
+        if (isAnotherToolTag(descendant) === false) {
+          return false;
+        }
+
+        return this.toolsTags[descendant.tagName].tool.name !== this.Editor.Tools.defaultTool.name;
+      });
+    const containsAnotherToolTags = Array.from(element.children).some(isAnotherToolTag)
+      || containsHiddenForeignTool;
 
     const containsBlockElements = Array.from(element.children).some(
       (child) => $.isBlockElement(child)
