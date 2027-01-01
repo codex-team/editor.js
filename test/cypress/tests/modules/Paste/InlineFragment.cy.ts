@@ -33,13 +33,16 @@ describe('Paste: Inline fragment', function () {
       expectBlocks([ 'paste-pattern extra' ]);
     });
 
-    it('should not match the pattern when the text is wrapped in a block element', function () {
+    it('should match the pattern when the text is wrapped in a block element without a Tool', function () {
       pasteInto('.ce-paragraph', {
         html: '<div>paste-pattern</div>',
         text: 'paste-pattern',
       });
 
-      expectBlocks([ 'paste-pattern' ]);
+      cy.get('[data-cy=pattern-tool]')
+        .should('exist');
+
+      expectBlocks([ 'matched' ]);
     });
 
     it('should paste inline when the pasted string is 450 characters or longer', function () {
@@ -69,6 +72,22 @@ describe('Paste: Inline fragment', function () {
       pasteInto('.ce-header', { text: 'More' }, 5);
 
       expectBlocks([ 'TitleMore' ]);
+    });
+
+    /**
+     * VS Code wraps copied text in <div>. No Tool claims it, so the text should not become a Block below.
+     */
+    it('should paste text wrapped in <div> at the caret of a non-empty non-default block', function () {
+      createEditorWithBlock('header', {
+        text: 'HelloWorld',
+        level: 2,
+      }, { header: Header });
+      pasteInto('.ce-header', {
+        html: '<div><div><span>IN</span></div></div>',
+        text: 'IN',
+      }, 5);
+
+      expectBlocks([ 'HelloINWorld' ]);
     });
   });
 });

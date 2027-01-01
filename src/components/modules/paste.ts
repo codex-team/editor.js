@@ -659,10 +659,14 @@ export default class Paste extends Module {
           /** If node is an element, then there might be a substitution */
           case Node.ELEMENT_NODE:
             content = node as HTMLElement;
-            isBlock = true;
 
             if (usePasteTools && this.isTagSubstitutable(content)) {
               tool = this.toolsTags[content.tagName].tool;
+              /**
+               * Only a tag claimed by a Tool has to become a Block.
+               * A single unclaimed wrapper, such as <div>text</div> copied from VS Code, is pasted at the caret as plain text.
+               */
+              isBlock = true;
             } else if (content.tagName === 'PRE') {
               /**
                * An unclaimed <pre> used to fall back to text/plain, which split lines.
