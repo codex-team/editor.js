@@ -36,6 +36,60 @@ describe('Enter keydown', function () {
       });
   });
 
+  [
+    {
+      name: 'the end of the block is selected',
+      selection: [15, 24],
+      expected: ['The block with ', ''],
+    },
+    {
+      name: 'the start of the block is selected backwards',
+      selection: [9, 0],
+      expected: ['', ' with some text'],
+    },
+    {
+      name: 'the whole text is selected',
+      selection: [0, 24],
+      expected: ['', ''],
+    },
+  ].forEach(({ name, selection, expected }) => {
+    it(`should split block and remove selected text if ${name}`, function () {
+      cy.createEditor({
+        data: {
+          blocks: [
+            {
+              type: 'paragraph',
+              data: {
+                text: 'The block with some text',
+              },
+            },
+          ],
+        },
+      });
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-paragraph')
+        .click()
+        .then(($paragraph) => {
+          const text = $paragraph[0].firstChild as Text;
+          const [anchorOffset, focusOffset] = selection;
+
+          /**
+           * Unlike addRange(), keeps the direction of the selection
+           */
+          $paragraph[0].ownerDocument.getSelection()?.setBaseAndExtent(text, anchorOffset, text, focusOffset);
+        })
+        .wait(0)
+        .type('{enter}');
+
+      cy.get('[data-cy=editorjs]')
+        .find('div.ce-block')
+        .should((blocks) => {
+          expect(blocks.toArray().map((block) => block.textContent)).to.deep.equal(expected);
+        });
+    });
+  });
+
   it('should set caret to the new block if it was created after Enter key press at very end of the block', function () {
     cy.createEditor({
       data: {
