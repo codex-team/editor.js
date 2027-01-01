@@ -27,6 +27,21 @@ describe('Paste: Inline fragment', function () {
       expectBlocks([ 'plain inline' ]);
     });
 
+    it('should keep the text of a sanitized HTML-only paste', function () {
+      pasteInto('.ce-paragraph', { html: '<span>😊 &amp; &lt;note&gt;</span>' });
+
+      expectBlocks([ '😊 & <note>' ]);
+    });
+
+    it('should prefer plain text when sanitized HTML has no markup', function () {
+      pasteInto('.ce-paragraph', {
+        html: '<span>HTML text</span>',
+        text: 'Plain text',
+      });
+
+      expectBlocks([ 'Plain text' ]);
+    });
+
     it('should paste inline when the pattern matches only part of the string', function () {
       pasteInto('.ce-paragraph', { text: 'paste-pattern extra' });
 

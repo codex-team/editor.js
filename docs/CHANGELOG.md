@@ -2,6 +2,7 @@
 
 ### 2.32.0
 
+- `Fix` - Keep pasted text when the clipboard contains only HTML and sanitization removes its tags
 - `Fix` - Lists, tables and `<pre>` without a Tool paste as separate default Blocks: one Block per list item, table row, or `<pre>` line. Cells in a row, and blocks inside a cell, are separated by a space
 - `Fix` - Pasting a list item that contains both its own text and a nested list no longer drops that item text
 - `Fix` - List items pasted into a Tool with line breaks are inserted as separate lines with `<br>`
