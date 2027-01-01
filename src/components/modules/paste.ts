@@ -1276,7 +1276,8 @@ export default class Paste extends Module {
    * - one paste Block: a Tool claimed the tag, or it is a block with no nested blocks (`<p>`, `<li>`, a `<tr>` of plain cells)
    * - `void`: the element contains nested blocks or another Tool's tag, so the caller opens it and walks the children.
    *   `<ul><li>One</li><li>Two</li></ul>` is not one Block; each `<li>` becomes one.
-   *   A non-default Tool tag hidden behind a non-block wrapper is opened the same way, such as `<img>` in a cell or in a `<span>`. `<p>` stays inside.
+   *   A non-default Tool tag hidden behind a non-block wrapper is opened the same way, such as `<img>` in a cell or in a `<span>`. `<p>` in a cell stays inside.
+   *   An inline wrapper around blocks is opened too: `<b><ul>…</ul></b>` from Google Docs.
    *
    * @param {Node} node - current node
    * @param {Node[]} nodes - paste nodes already collected before this element
@@ -1316,8 +1317,20 @@ export default class Paste extends Module {
       (child) => $.isBlockElement(child)
     );
 
+    /**
+     * Google Docs wraps the whole clipboard in <b>, so a list can sit inside an inline tag.
+     * Such a wrapper is opened, otherwise its items are glued into one fragment.
+     * Cells are not opened: blocks inside them stay in the row.
+     * Links are not opened either: the href would be lost.
+     */
+    const isCell = !isBlockElement && pasteStructuralTags.includes(element.tagName.toLowerCase());
+    const isInlineWrapperOfBlocks = !isBlockElement
+      && !isCell
+      && !$.isAnchor(element)
+      && element.querySelector($.blockElements.join(',')) !== null;
+
     /** Append inline elements to previous fragment */
-    if (!isBlockElement && !isSubstitutable && !containsAnotherToolTags) {
+    if (!isBlockElement && !isSubstitutable && !containsAnotherToolTags && !isInlineWrapperOfBlocks) {
       destNode.appendChild(element);
 
       return [...nodes, destNode];

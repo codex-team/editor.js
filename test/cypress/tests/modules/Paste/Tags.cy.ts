@@ -13,6 +13,38 @@ describe('Paste: Lists, tables, images and preformatted text', function () {
       expectBlocks(['1', '2']);
     });
 
+    /**
+     * Google Docs wraps the whole clipboard in <b style="font-weight:normal">
+     */
+    it('should paste list items wrapped in <b> as separate blocks', function () {
+      cy.createEditor({});
+      pasteInto('.ce-paragraph', {
+        html: '<b style="font-weight:normal;" id="docs-internal-guid-1"><ul><li><p><span>One</span></p></li><li><p><span>Two</span></p></li></ul></b>',
+        text: 'One\nTwo',
+      });
+
+      expectBlocks(['One', 'Two']);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-paragraph b')
+        .should('not.exist');
+    });
+
+    it('should keep a link that wraps a block element', function () {
+      cy.createEditor({});
+      pasteInto('.ce-paragraph', {
+        html: '<p>One</p><a href="https://editorjs.io/"><section>Two</section></a>',
+        text: 'One\nTwo',
+      });
+
+      expectBlocks(['One', 'Two']);
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-paragraph a')
+        .should('have.attr', 'href', 'https://editorjs.io/')
+        .and('have.text', 'Two');
+    });
+
     it('should paste a table row as one block with spaces between cells', function () {
       cy.createEditor({});
       pasteInto('.ce-paragraph', {
