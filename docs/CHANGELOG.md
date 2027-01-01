@@ -2,6 +2,7 @@
 
 ### 2.32.0
 
+- `Fix` - Do not crash when pressing Delete on a contentless block or when there is no current block
 - `Fix` - Text dropped beside a native input, or below a last Block that ends with one, does not change the Block
 - `Fix` - Dragging text beside a native input does not show the drop cursor or highlight the Block as a drop target
 - `Fix` - Dragging text over a Block with a contenteditable input does not show the drop line below that Block, because the text is inserted into the Block. Dragging a file still shows the line, because the file Block is inserted below
