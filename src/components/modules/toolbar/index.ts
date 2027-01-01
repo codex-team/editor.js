@@ -605,27 +605,18 @@ export default class Toolbar extends Module<ToolbarNodes> {
 
         this.moveAndOpen(data.block);
       });
-
-      /**
-       * Re-align Toolbar when the hovered Block changes its stretched state
-       */
-      this.eventsDispatcher.on(BlockStretchToggled, ({ block }) => {
-        if (!this.opened || block !== this.hoveredBlock) {
-          return;
-        }
-
-        this.nodes.wrapper.classList.toggle(this.CSS.toolbarStretched, block.stretched);
-
-        /**
-         * Do not move toolbar if Block Settings or Toolbox opened
-         */
-        if (this.Editor.BlockSettings.opened || this.toolboxInstance?.opened) {
-          return;
-        }
-
-        this.moveAndOpen(block);
-      });
     }
+
+    /**
+     * Re-align Toolbar when the hovered Block changes its stretched state
+     */
+    this.eventsDispatcher.on(BlockStretchToggled, ({ block }) => {
+      if (!this.opened || block !== this.hoveredBlock) {
+        return;
+      }
+
+      this.moveAndOpen(block);
+    });
   }
 
   /**
