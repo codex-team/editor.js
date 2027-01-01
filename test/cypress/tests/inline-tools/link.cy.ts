@@ -238,4 +238,77 @@ describe('Inline Tool Link', () => {
 
     cy.get('@windowOpen').should('be.calledWith', 'https://test.io/');
   });
+
+  describe('open button', () => {
+    beforeEach(() => {
+      cy.createEditor({
+        data: {
+          blocks: [
+            {
+              type: 'paragraph',
+              data: {
+                text: 'Link text',
+              },
+            },
+          ],
+        },
+      });
+
+      cy.window().then((win) => {
+        cy.stub(win, 'open').as('windowOpen');
+      });
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-paragraph')
+        .selectText('Link text');
+
+      cy.get('[data-cy=editorjs]')
+        .find('[data-item-name=link]')
+        .click();
+    });
+
+    it('should open the entered link in a new tab', () => {
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-inline-tool-link-actions__open')
+        .should('not.be.visible');
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-inline-tool-input')
+        .type('codex.so');
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-inline-tool-link-actions__open')
+        .click();
+
+      cy.get('@windowOpen').should('be.calledWith', 'https://codex.so/', '_blank', 'noopener,noreferrer');
+    });
+
+    it('should open an existing link', () => {
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-inline-tool-input')
+        .type('https://codex.so/editor')
+        .type('{enter}');
+
+      cy.get('[data-cy=editorjs]')
+        .find('div.ce-block')
+        .find('a')
+        .selectText('Link text');
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-inline-tool-link-actions__open')
+        .click();
+
+      cy.get('@windowOpen').should('be.calledWith', 'https://codex.so/editor');
+    });
+
+    it('should not be shown for links that run code', () => {
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-inline-tool-input')
+        .type('javascript:alert(1)');
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-inline-tool-link-actions__open')
+        .should('not.be.visible');
+    });
+  });
 });

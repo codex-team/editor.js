@@ -7,6 +7,7 @@
 - `Fix` - List items pasted into a Tool with line breaks are inserted as separate lines with `<br>`
 - `Fix` - `<hr>` inside a pasted list is dropped, and the list items still go inline with `<br>`
 - `Fix` - Code pasted from JetBrains IDEs keeps its line breaks: `<br>` inside `<pre>` is treated as a new line
+- `New` - Link Inline Tool has a button to open the link in a new tab
 - `Fix` - Text dropped beside a native input, or below a last Block that ends with one, does not change the Block
 - `Fix` - Dragging text beside a native input does not show the drop cursor or highlight the Block as a drop target
 - `Fix` - Dragging text over a Block with a contenteditable input does not show the drop line below that Block, because the text is inserted into the Block. Dragging a file still shows the line, because the file Block is inserted below

@@ -69,6 +69,17 @@
   }
 }
 
+.ce-inline-tool-link-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  &__open {
+    flex-shrink: 0;
+    height: 30px;
+  }
+}
+
 .ce-inline-tool {
   color: var(--color-text-primary);
   display: flex;
