@@ -15,8 +15,8 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build --mode production",
-    "build:test": "vite build --mode test",
+    "build": "vite build --mode production && vite build --config vite.config.umd.js",
+    "build:test": "vite build --mode test && vite build --mode test --config vite.config.umd.js",
     "lint": "eslint src/ --ext .ts && yarn lint:tests",
     "lint:errors": "eslint src/ --ext .ts --quiet",
     "lint:fix": "eslint src/ --ext .ts --fix",
