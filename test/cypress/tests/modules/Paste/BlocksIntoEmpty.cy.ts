@@ -69,6 +69,17 @@ describe('Paste: Blocks into the empty Block', function () {
         .should('have.html', 'First<br>Second<br>One<br>Two<br>Last');
     });
 
+    it('should paste table rows inline with <br> into a tool with line breaks', function () {
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<table><tbody><tr><td><p>1</p></td><td><p>2</p></td></tr><tr><td><p>3</p></td><td><p>4</p></td></tr></tbody></table>',
+      });
+
+      expectBlocks([ '1 23 4' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', '1 2<br>3 4');
+    });
+
     it('should paste list items inline with <br> and drop <hr> inside the list', function () {
       pasteInto('[data-cy=line-breaks-tool]', {
         html: '<ul><li>One</li><li><hr></li><li>Two</li></ul><p>Last</p>',

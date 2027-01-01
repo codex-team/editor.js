@@ -10,7 +10,7 @@ import type {
 } from '../../../types';
 import type { SavedData } from '../../../types/data-formats';
 import { clean, mergeSanitizerConfigs, sanitizeBlocks } from '../utils/sanitizer';
-import { canPasteInline, isNativeInputTextTransfer } from '../utils/paste';
+import { canPasteInline, isNativeInputTextTransfer, pasteStructuralTags } from '../utils/paste';
 import type BlockToolAdapter from '../tools/block';
 import type Block from '../block';
 
@@ -216,7 +216,7 @@ export default class Paste extends Module {
      * Keep block tags until HTML is split into Blocks, so list items, table cells and lines stay distinct.
      * Tool configs are spread after these rules so a Tool can still strip a tag with `false`.
      */
-    const structuralTags = [...$.blockElements, 'td', 'th', 'dd'].reduce((result, tag) => {
+    const structuralTags = pasteStructuralTags.reduce((result, tag) => {
       result[tag] = {};
 
       return result;
@@ -647,6 +647,7 @@ export default class Paste extends Module {
         let content: HTMLElement;
         let tool = Tools.defaultTool;
         let isBlock = false;
+        let shouldFlattenNestedWrappers = false;
 
         switch (node.nodeType) {
           /** If node is a document fragment, use temp wrapper to get innerHTML */
@@ -680,6 +681,7 @@ export default class Paste extends Module {
               }
 
               content = wrapperDiv;
+              shouldFlattenNestedWrappers = true;
             }
             break;
 
@@ -740,6 +742,26 @@ export default class Paste extends Module {
          * A space inside each such element keeps neighbouring text from gluing together.
          */
         this.addSpacesBetweenElementsToUnwrap(content, customConfig);
+
+        /**
+         * getNodes already kept this element as one Block, but only direct children were checked.
+         * Nested blocks hidden in td, th, dd or another non-block wrapper would otherwise survive,
+         * because Paragraph keeps <p>, and the Block would split into several lines.
+         * Media stays: unwrapping an element that $.hasMedia() would drop it.
+         */
+        if (shouldFlattenNestedWrappers === true) {
+          const nestedWrapperSelector = pasteStructuralTags.join(',');
+          const findNestedWrapper = (): Element | undefined => {
+            return Array.from(content.querySelectorAll(nestedWrapperSelector))
+              .find((element) => $.hasMedia(element) === false);
+          };
+          let nestedWrapper = findNestedWrapper();
+
+          while (nestedWrapper) {
+            nestedWrapper.replaceWith(...Array.from(nestedWrapper.childNodes));
+            nestedWrapper = findNestedWrapper();
+          }
+        }
 
         /**
          * A workaround for the HTMLJanitor bug with Tables (incorrect sanitizing of table.innerHTML)
@@ -1220,10 +1242,7 @@ export default class Paste extends Module {
    */
   private addSpacesBetweenElementsToUnwrap(root: HTMLElement, config: SanitizerConfig): void {
     Array.from(root.querySelectorAll('*')).forEach((element) => {
-      const tag = element.tagName.toLowerCase();
-      const isCell = tag === 'td' || tag === 'th' || tag === 'dd';
-
-      if (isCell === false && $.isBlockElement(element) === false) {
+      if (pasteStructuralTags.includes(element.tagName.toLowerCase()) === false) {
         return;
       }
 

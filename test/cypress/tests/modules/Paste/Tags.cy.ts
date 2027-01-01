@@ -23,6 +23,19 @@ describe('Paste: Lists, tables, images and preformatted text', function () {
       expectBlocks([ 'A B' ]);
     });
 
+    /**
+     * macOS clipboard HTML wraps each cell in <p>. Those paragraphs must stay inside the row.
+     */
+    it('should paste table rows with paragraphs in cells as one block per row', function () {
+      cy.createEditor({});
+      pasteInto('.ce-paragraph', {
+        html: '<table><tbody><tr><td><p>1</p></td><td><p>2</p></td></tr><tr><td><p>3</p></td><td><p>4</p></td></tr></tbody></table>',
+        text: '1\t2\n3\t4',
+      });
+
+      expectBlocks([ '1 2', '3 4' ]);
+    });
+
     it('should paste each line of an unclaimed <pre> as a separate block', function () {
       cy.createEditor({});
       pasteInto('.ce-paragraph', {
