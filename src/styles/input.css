@@ -36,6 +36,10 @@
     line-height: 22px;
     min-width: calc(100% - var(--toolbox-buttons-size) - var(--icon-margin-right));
 
+    &::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+    }
+
     &::placeholder {
        color: var(--grayText);
        font-weight: 500;
