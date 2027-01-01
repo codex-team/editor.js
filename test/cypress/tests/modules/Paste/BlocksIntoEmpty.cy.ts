@@ -35,6 +35,20 @@ describe('Paste: Blocks into the empty Block', function () {
 
       expectBlocks([ 'one\ntwo' ]);
     });
+
+    /**
+     * JetBrains IDEs put <br> instead of a newline between code lines
+     */
+    it('should keep lines of <pre> separated by <br> when a Tool claims the tag', function () {
+      cy.createEditor({
+        tools: {
+          code: createTagTool('code-tool', [ 'pre' ]),
+        },
+      });
+      pasteInto('.ce-paragraph', { html: '<div><pre><span>one</span><br><span>two</span></pre></div>' });
+
+      expectBlocks([ 'one\ntwo' ]);
+    });
   });
 
   context('Non Default, enableLineBreaks = true', function () {
@@ -43,6 +57,7 @@ describe('Paste: Blocks into the empty Block', function () {
         lineBreaksTool: ToolWithLineBreaks,
         list: createTagTool('list-tool', ['ul', 'li']),
         image: createTagTool('image-tool', [ 'img' ]),
+        code: createTagTool('code-tool', [ 'pre' ]),
       });
     });
 
@@ -58,13 +73,81 @@ describe('Paste: Blocks into the empty Block', function () {
         .should('have.html', 'First<br>Second');
     });
 
-    /**
-     * Example: paste a paragraph, an image and a paragraph into an empty tool with line breaks
-     */
-    it('should paste a block that cannot go inline and everything after it below a tool with line breaks', function () {
+    it('should paste list items inline with <br> into a tool with line breaks', function () {
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<p>First</p><p>Second</p><ul><li>One</li><li>Two</li></ul><p>Last</p>',
+      });
+
+      expectBlocks([ 'FirstSecondOneTwoLast' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', 'First<br>Second<br>One<br>Two<br>Last');
+    });
+
+    it('should split <pre> that goes after a list into lines when pasting into a tool with line breaks', function () {
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<ul><li>A</li><li>B</li></ul><pre>one\ntwo</pre>',
+      });
+
+      expectBlocks([ 'ABonetwo' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', 'A<br>B<br>one<br>two');
+    });
+
+    it('should paste table rows inline with <br> into a tool with line breaks', function () {
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<table><tbody><tr><td><p>1</p></td><td><p>2</p></td></tr><tr><td><p>3</p></td><td><p>4</p></td></tr></tbody></table>',
+      });
+
+      expectBlocks([ '1 23 4' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', '1 2<br>3 4');
+    });
+
+    it('should not glue paragraphs inside one table cell when pasting into a tool with line breaks', function () {
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<table><tbody><tr><td><p>A1</p><p>A2</p></td><td>B</td></tr><tr><td>C<div>D</div>E</td><td>F</td></tr></tbody></table>',
+      });
+
+      expectBlocks([ 'A1 A2 BC D E F' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', 'A1 A2 B<br>C D E F');
+    });
+
+    it('should paste list items inline with <br> and drop <hr> inside the list', function () {
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<ul><li>One</li><li><hr></li><li>Two</li></ul><p>Last</p>',
+      });
+
+      expectBlocks([ 'OneTwoLast' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', 'One<br>Two<br>Last');
+    });
+
+    it('should paste an image and everything after it below a tool with line breaks', function () {
       pasteInto('[data-cy=line-breaks-tool]', { html: '<p>First</p><img><p>Last</p>' });
 
       expectBlocks(['First', '', 'Last']);
+    });
+  });
+
+  context('Non Default, enableLineBreaks = true, no List Tool', function () {
+    it('should paste list items inline with <br> and drop <hr> inside the list', function () {
+      createEditorWithBlock('lineBreaksTool', { text: '' }, {
+        lineBreaksTool: ToolWithLineBreaks,
+      });
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<ul><li>One</li><li><hr></li><li>Two</li></ul><p>Last</p>',
+      });
+
+      expectBlocks([ 'OneTwoLast' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', 'One<br>Two<br>Last');
     });
   });
 

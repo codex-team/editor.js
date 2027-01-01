@@ -10,7 +10,7 @@ import type {
 } from '../../../types';
 import type { SavedData } from '../../../types/data-formats';
 import { clean, mergeSanitizerConfigs, sanitizeBlocks } from '../utils/sanitizer';
-import { canPasteInline, isNativeInputTextTransfer } from '../utils/paste';
+import { canPasteInline, isNativeInputTextTransfer, pasteStructuralTags } from '../utils/paste';
 import type BlockToolAdapter from '../tools/block';
 import type Block from '../block';
 
@@ -212,11 +212,21 @@ export default class Paste extends Module {
       return result;
     }, {});
 
+    /**
+     * Keep block tags until HTML is split into Blocks, so list items, table cells and lines stay distinct.
+     * Tool configs are spread after these rules so a Tool can still strip a tag with `false`.
+     */
+    const structuralTags = pasteStructuralTags.reduce((result, tag) => {
+      result[tag] = {};
+
+      return result;
+    }, {} as SanitizerConfig);
     const customConfig = {
+      ...structuralTags,
       ...mergeSanitizerConfigs(toolsTags, Tools.getAllInlineToolsSanitizeConfig()),
       br: {},
     };
-    const cleanData = clean(htmlData, customConfig);
+    const cleanData = clean(htmlData, customConfig, true);
 
     /** Sanitization can leave text from an HTML-only transfer, even when it removes every tag. */
     if (
@@ -609,9 +619,10 @@ export default class Paste extends Module {
    * Split HTML string to blocks and return it as array of Block data
    *
    * @param {string} innerHTML - html string to process
+   * @param {boolean} usePasteTools - when false, ignore Tool tag substitutions and split as default Blocks
    * @returns {PasteData[]}
    */
-  private processHTML(innerHTML: string): PasteData[] {
+  private processHTML(innerHTML: string, usePasteTools = true): PasteData[] {
     const { Tools } = this.Editor;
 
     /**
@@ -629,11 +640,23 @@ export default class Paste extends Module {
 
     wrapper.innerHTML = innerHTML;
 
-    const nodes = this.getNodes(wrapper);
+    /**
+     * JetBrains IDEs separate code lines with <br> inside <pre>.
+     * Both textContent and the sanitizer of a Code Tool drop <br>, so the lines would be glued together.
+     */
+    wrapper.querySelectorAll('pre br').forEach((br) => br.replaceWith('\n'));
+
+    const nodes = this.getNodes(wrapper, usePasteTools);
 
     return nodes
-      .map((node) => {
-        let content, tool = Tools.defaultTool, isBlock = false;
+      /**
+       * flatMap: an unclaimed <pre> becomes several default Blocks, one per line.
+       */
+      .flatMap((node) => {
+        let content: HTMLElement;
+        let tool = Tools.defaultTool;
+        let isBlock = false;
+        let shouldFlattenNestedWrappers = false;
 
         switch (node.nodeType) {
           /** If node is a document fragment, use temp wrapper to get innerHTML */
@@ -645,12 +668,38 @@ export default class Paste extends Module {
           /** If node is an element, then there might be a substitution */
           case Node.ELEMENT_NODE:
             content = node as HTMLElement;
-            isBlock = true;
 
-            if (this.isTagSubstitutable(content)) {
+            if (usePasteTools && this.isTagSubstitutable(content)) {
               tool = this.toolsTags[content.tagName].tool;
+              /**
+               * Only a tag claimed by a Tool has to become a Block.
+               * A single unclaimed wrapper, such as <div>text</div> copied from VS Code, is pasted at the caret as plain text.
+               */
+              isBlock = true;
+            } else if (content.tagName === 'PRE') {
+              /**
+               * An unclaimed <pre> used to fall back to text/plain, which split lines.
+               * Keep that split now that the first sanitizer pass leaves the tag in place.
+               */
+              return this.processPlain(content.textContent ?? '');
+            } else {
+              /**
+               * The second clean() sanitizes inner HTML with the Tool config, but leaves the outer tag.
+               * Move unclaimed content into a <div> so tags such as <li>, <tr> and <hr> are dropped.
+               */
+              const wrapperDiv = $.make('div');
+
+              while (content.firstChild) {
+                wrapperDiv.appendChild(content.firstChild);
+              }
+
+              content = wrapperDiv;
+              shouldFlattenNestedWrappers = true;
             }
             break;
+
+          default:
+            return [];
         }
 
         /**
@@ -702,6 +751,32 @@ export default class Paste extends Module {
         const customConfig = mergeSanitizerConfigs(toolTags, tool.baseSanitizeConfig);
 
         /**
+         * Unclaimed cells and nested blocks lose their tags in the flattening below or in the second clean().
+         * A space inside each such element keeps neighbouring text from gluing together.
+         */
+        this.addSpacesBetweenElementsToUnwrap(content, customConfig, shouldFlattenNestedWrappers);
+
+        /**
+         * getNodes already kept this element as one Block, but only direct children were checked.
+         * Nested blocks hidden in td, th, dd or another non-block wrapper would otherwise survive,
+         * because Paragraph keeps <p>, and the Block would split into several lines.
+         * Media stays: unwrapping an element that $.hasMedia() would drop it.
+         */
+        if (shouldFlattenNestedWrappers === true) {
+          const nestedWrapperSelector = pasteStructuralTags.join(',');
+          const findNestedWrapper = (): Element | undefined => {
+            return Array.from(content.querySelectorAll(nestedWrapperSelector))
+              .find((element) => $.hasMedia(element) === false);
+          };
+          let nestedWrapper = findNestedWrapper();
+
+          while (nestedWrapper) {
+            nestedWrapper.replaceWith(...Array.from(nestedWrapper.childNodes));
+            nestedWrapper = findNestedWrapper();
+          }
+        }
+
+        /**
          * A workaround for the HTMLJanitor bug with Tables (incorrect sanitizing of table.innerHTML)
          * https://github.com/guardian/html-janitor/issues/3
          */
@@ -711,7 +786,12 @@ export default class Paste extends Module {
             innerHTML: cleanTableHTML,
           });
 
-          content = tmpWrapper.firstChild;
+          if (tmpWrapper.firstElementChild) {
+            /**
+             * Safe: tmpWrapper is an HTML div, and clean() returns the same table HTML, so the child is an HTMLElement, not SVG or MathML.
+             */
+            content = tmpWrapper.firstElementChild as HTMLElement;
+          }
         } else {
           content.innerHTML = clean(content.innerHTML, customConfig);
         }
@@ -720,12 +800,12 @@ export default class Paste extends Module {
           data: content,
         });
 
-        return {
+        return [ {
           content,
           isBlock,
           tool: tool.name,
           event,
-        };
+        } ];
       })
       .filter((data) => {
         const isEmpty = $.isEmpty(data.content);
@@ -849,10 +929,36 @@ export default class Paste extends Module {
       let index = 0;
 
       /**
-       * shortcut: lists and tables are not split into lines yet, upgrade when paste sanitizer keeps those tags
+       * Collect Blocks that can go into the current input, later joined by <br>:
+       * - can go inline as a whole (`<p>Hello</p>`, a list with one item): keep the Block
+       * - contains media: stop; this Block and everything after it go below
+       * - cannot go inline as a whole, no media (`<ul>` with two items, a table row): split into lines
+       * - a line that still cannot go inline (`<hr>`, empty): drop it, keep the rest inline
        */
-      while (index < blocks.length && canPasteInline(blocks[index].content)) {
-        inlineBlocks.push(blocks[index]);
+      while (index < blocks.length) {
+        const block = blocks[index];
+
+        if (canPasteInline(block.content)) {
+          inlineBlocks.push(...this.splitBlockIntoLines(block));
+          index++;
+          continue;
+        }
+
+        /**
+         * Media would be lost if the Block were flattened, so it and everything after it go below
+         */
+        if ($.hasMedia(block.content)) {
+          break;
+        }
+
+        /**
+         * Split into lines the same way as paste without a Tool.
+         * Lines that still cannot go inline, such as `<hr>`, are dropped so the rest of the list stays inline.
+         */
+        const lines = this.processHTML(block.content.outerHTML, false)
+          .filter((line) => canPasteInline(line.content));
+
+        inlineBlocks.push(...lines);
         index++;
       }
 
@@ -905,17 +1011,28 @@ export default class Paste extends Module {
         break;
       }
 
-      /**
-       * Newlines inside <pre> are separate lines. Pasting it as one Block would glue them into a single string.
-       */
-      if (block.content.tagName === 'PRE') {
-        pastingBlocks.push(...this.processPlain(block.content.textContent ?? ''));
-      } else {
-        pastingBlocks.push(block);
-      }
+      pastingBlocks.push(...this.splitBlockIntoLines(block));
     }
 
     return pastingBlocks;
+  }
+
+  /**
+   * Split a Block that can go inline into the lines it consists of.
+   * Usually it is a single line, so the Block is returned as is.
+   *
+   * @param block - Block to paste inline
+   * @returns Blocks to paste inline, one per line
+   */
+  private splitBlockIntoLines(block: PasteData): PasteData[] {
+    /**
+     * Newlines inside <pre> are separate lines. Pasted inline as one Block, they would be glued into a single string.
+     */
+    if (block.content.tagName === 'PRE') {
+      return this.processPlain(block.content.textContent ?? '');
+    }
+
+    return [ block ];
   }
 
   /**
@@ -1120,32 +1237,120 @@ export default class Paste extends Module {
   }
 
   /**
-   * Fetch nodes from Element node
+   * True when the sanitizer config keeps this tag
+   *
+   * @param element - element whose tag is checked
+   * @param config - sanitizer config used for the current Block
+   */
+  private isTagKeptBySanitizeConfig(element: Element, config: SanitizerConfig): boolean {
+    const rule = config[element.tagName.toLowerCase()];
+
+    if (rule === undefined || rule === false) {
+      return false;
+    }
+
+    if (_.isFunction(rule)) {
+      return (rule as (el: Element) => unknown)(element) !== false;
+    }
+
+    return true;
+  }
+
+  /**
+   * Insert a space at the edges of each cell or block that is about to be unwrapped,
+   * when other content sits next to it and there is no whitespace between them yet.
+   * `<td>A<div>B</div>C</td>` becomes `A B C`, not `ABC`.
+   * The space has to live inside the element: HTMLJanitor drops whitespace nodes between elements.
+   *
+   * @param root - Block content about to be sanitized
+   * @param config - sanitizer config of the Tool that will receive this Block
+   * @param isFlattened - true when nested blocks without media are unwrapped even if the config keeps their tags,
+   *   for example `<p>`, which Paragraph claims
+   */
+  private addSpacesBetweenElementsToUnwrap(root: HTMLElement, config: SanitizerConfig, isFlattened: boolean): void {
+    root.querySelectorAll(pasteStructuralTags.join(',')).forEach((element) => {
+      const willBeFlattened = isFlattened && $.hasMedia(element) === false;
+
+      if (willBeFlattened === false && this.isTagKeptBySanitizeConfig(element, config)) {
+        return;
+      }
+
+      const { previousSibling, nextSibling } = element;
+
+      if (/\S$/.test(previousSibling?.textContent ?? '') && /^\s/.test(element.textContent ?? '') === false) {
+        element.prepend(' ');
+      }
+
+      if (nextSibling && /\S$/.test(element.textContent ?? '') && /^\s/.test(nextSibling.textContent ?? '') === false) {
+        element.append(' ');
+      }
+    });
+  }
+
+  /**
+   * Decide how one HTML element is cut into paste nodes.
+   * Called from {@link getNodes} while walking clipboard HTML.
+   *
+   * Three results:
+   * - inline element (`<b>`, `<a>`): append it to `destNode`, the running inline fragment
+   * - one paste Block: a Tool claimed the tag, or it is a block with no nested blocks (`<p>`, `<li>`, a `<tr>` of plain cells)
+   * - `void`: the element contains nested blocks or another Tool's tag, so the caller opens it and walks the children.
+   *   `<ul><li>One</li><li>Two</li></ul>` is not one Block; each `<li>` becomes one.
+   *   A non-default Tool tag hidden behind a non-block wrapper is opened the same way, such as `<img>` in a cell or in a `<span>`. `<p>` in a cell stays inside.
+   *   An inline wrapper around blocks is opened too: `<b><ul>…</ul></b>` from Google Docs.
    *
    * @param {Node} node - current node
-   * @param {Node[]} nodes - processed nodes
-   * @param {Node} destNode - destination node
+   * @param {Node[]} nodes - paste nodes already collected before this element
+   * @param {Node} destNode - fragment that collects neighbouring inline content
+   * @param {boolean} usePasteTools - when false, ignore Tool tag substitutions and split by HTML structure only
    */
-  private processElementNode(node: Node, nodes: Node[], destNode: Node): Node[] | void {
+  private processElementNode(node: Node, nodes: Node[], destNode: Node, usePasteTools = true): Node[] | void {
     const element = node as HTMLElement;
 
-    const { tool } = this.toolsTags[element.tagName] || {};
+    const { tool } = usePasteTools ? (this.toolsTags[element.tagName] || {}) : {};
     const toolTags = this.tagsByTool[tool?.name] || [];
 
-    const isSubstitutable = this.isTagSubstitutable(element);
+    const isSubstitutable = usePasteTools && this.isTagSubstitutable(element);
     const isBlockElement = $.isBlockElement(element);
-    const containsAnotherToolTags = Array
-      .from(element.children)
-      .some(
-        (child) => this.isTagSubstitutable(child) && !toolTags.includes(child.tagName)
-      );
+
+    /**
+     * Direct children are not enough: a wrapper such as <td> or <span> can hide a Tool tag.
+     * <p> does not count: Paragraph is the default Tool and would otherwise split every cell.
+     */
+    const isAnotherToolTag = (child: Element): boolean => {
+      return usePasteTools === true
+        && this.isTagSubstitutable(child) === true
+        && toolTags.includes(child.tagName) === false;
+    };
+    const containsHiddenForeignTool = isSubstitutable === false
+      && Array.from(element.querySelectorAll('*')).some((descendant) => {
+        if (isAnotherToolTag(descendant) === false) {
+          return false;
+        }
+
+        return this.toolsTags[descendant.tagName].tool.name !== this.Editor.Tools.defaultTool.name;
+      });
+    const containsAnotherToolTags = Array.from(element.children).some(isAnotherToolTag)
+      || containsHiddenForeignTool;
 
     const containsBlockElements = Array.from(element.children).some(
       (child) => $.isBlockElement(child)
     );
 
+    /**
+     * Google Docs wraps the whole clipboard in <b>, so a list can sit inside an inline tag.
+     * Such a wrapper is opened, otherwise its items are glued into one fragment.
+     * Cells are not opened: blocks inside them stay in the row.
+     * Links are not opened either: the href would be lost.
+     */
+    const isCell = !isBlockElement && pasteStructuralTags.includes(element.tagName.toLowerCase());
+    const isInlineWrapperOfBlocks = !isBlockElement
+      && !isCell
+      && !$.isAnchor(element)
+      && element.querySelector($.blockElements.join(',')) !== null;
+
     /** Append inline elements to previous fragment */
-    if (!isBlockElement && !isSubstitutable && !containsAnotherToolTags) {
+    if (!isBlockElement && !isSubstitutable && !containsAnotherToolTags && !isInlineWrapperOfBlocks) {
       destNode.appendChild(element);
 
       return [...nodes, destNode];
@@ -1165,9 +1370,10 @@ export default class Paste extends Module {
    * 2. Document Fragments contained text and markup tags like a, b, i etc.
    *
    * @param {Node} wrapper - wrapper of paster HTML content
+   * @param {boolean} usePasteTools - when false, ignore Tool tag substitutions
    * @returns {Node[]}
    */
-  private getNodes(wrapper: Node): Node[] {
+  private getNodes(wrapper: Node, usePasteTools = true): Node[] {
     const children = Array.from(wrapper.childNodes);
     let elementNodeProcessingResult: Node[] | void;
 
@@ -1191,7 +1397,7 @@ export default class Paste extends Module {
          * 2. Check if it contains another block or substitutable elements
          */
         case Node.ELEMENT_NODE:
-          elementNodeProcessingResult = this.processElementNode(node, nodes, destNode);
+          elementNodeProcessingResult = this.processElementNode(node, nodes, destNode, usePasteTools);
 
           if (elementNodeProcessingResult) {
             return elementNodeProcessingResult;
@@ -1210,7 +1416,17 @@ export default class Paste extends Module {
           return [...nodes, destNode];
       }
 
-      return [...nodes, ...Array.from(node.childNodes).reduce(reducer, [])];
+      const nestedNodes = Array.from(node.childNodes).reduce(reducer, []);
+
+      /**
+       * Descending into a nested block would otherwise drop text collected before it,
+       * for example "One" in <li>One<ul><li>Two</li></ul></li>
+       */
+      if ($.isEmpty(destNode) === false) {
+        return [...nodes, destNode, ...nestedNodes];
+      }
+
+      return [...nodes, ...nestedNodes];
     };
 
     return children.reduce(reducer, []);
