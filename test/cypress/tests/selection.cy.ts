@@ -1,5 +1,7 @@
+import Header from '@editorjs/header';
 import * as _ from '../../../src/components/utils';
 import { createEditorWithTextBlocks } from '../support/utils/createEditorWithTextBlocks';
+import { expectCaret } from '../support/utils/playgroundWhitespacePress';
 
 describe('Blocks selection', () => {
   beforeEach(function () {
@@ -144,5 +146,79 @@ describe('Selecting all blocks by CMD+A', () => {
 
     pressSelectAll(false);
     pressSelectAll(true);
+  });
+});
+
+describe('Collapsing a text selection with horizontal arrows', () => {
+  const cases = [
+    {
+      key: Cypress.Keyboard.Keys.RIGHT,
+      anchor: 4,
+      focus: 7,
+    },
+    {
+      key: Cypress.Keyboard.Keys.LEFT,
+      anchor: 3,
+      focus: 0,
+    },
+  ];
+
+  cases.forEach(({ key, anchor, focus }) => {
+    it(`should collapse the selection before leaving the heading on ${key}`, () => {
+      cy.createEditor({
+        inlineToolbar: false,
+        tools: {
+          header: {
+            class: Header,
+            inlineToolbar: false,
+          },
+        },
+        data: {
+          blocks: [
+            {
+              type: 'paragraph',
+              data: { text: 'Previous' },
+            },
+            {
+              type: 'header',
+              data: {
+                text: 'end now',
+                level: 2,
+              },
+            },
+          ],
+        },
+      });
+
+      cy.get('[data-cy=editorjs]')
+        .find('.ce-header')
+        .click()
+        .then(($heading) => {
+          const heading = $heading[0];
+          const text = heading.firstChild;
+          const selection = heading.ownerDocument.getSelection();
+
+          if (text === null || selection === null) {
+            throw new Error('Expected a heading with selectable text');
+          }
+
+          selection.setBaseAndExtent(text, anchor, text, focus);
+        });
+
+      cy.press(key);
+      cy.get('[data-cy=editorjs]').find('.ce-block')
+        .should('have.length', 2);
+      expectCaret(1, 'end now', focus);
+
+      cy.press(key);
+
+      if (key === Cypress.Keyboard.Keys.RIGHT) {
+        cy.get('[data-cy=editorjs]').find('.ce-block')
+          .should('have.length', 3);
+        expectCaret(2, '', 0);
+      } else {
+        expectCaret(0, 'Previous', 'Previous'.length);
+      }
+    });
   });
 });
