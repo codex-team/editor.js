@@ -829,6 +829,7 @@ export default class Block extends EventsDispatcher<BlockEvents> {
      */
     this.updateCurrentInput();
   };
+  
 
   /**
    * Handles change events from native select elements.
