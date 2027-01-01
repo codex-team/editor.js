@@ -43,6 +43,7 @@ describe('Paste: Blocks into the empty Block', function () {
         lineBreaksTool: ToolWithLineBreaks,
         list: createTagTool('list-tool', ['ul', 'li']),
         image: createTagTool('image-tool', [ 'img' ]),
+        code: createTagTool('code-tool', [ 'pre' ]),
       });
     });
 
@@ -67,6 +68,17 @@ describe('Paste: Blocks into the empty Block', function () {
 
       cy.get('[data-cy=line-breaks-tool]')
         .should('have.html', 'First<br>Second<br>One<br>Two<br>Last');
+    });
+
+    it('should split <pre> that goes after a list into lines when pasting into a tool with line breaks', function () {
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<ul><li>A</li><li>B</li></ul><pre>one\ntwo</pre>',
+      });
+
+      expectBlocks([ 'ABonetwo' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', 'A<br>B<br>one<br>two');
     });
 
     it('should paste table rows inline with <br> into a tool with line breaks', function () {

@@ -930,7 +930,7 @@ export default class Paste extends Module {
         const block = blocks[index];
 
         if (canPasteInline(block.content)) {
-          inlineBlocks.push(block);
+          inlineBlocks.push(...this.splitBlockIntoLines(block));
           index++;
           continue;
         }
@@ -1002,17 +1002,28 @@ export default class Paste extends Module {
         break;
       }
 
-      /**
-       * Newlines inside <pre> are separate lines. Pasting it as one Block would glue them into a single string.
-       */
-      if (block.content.tagName === 'PRE') {
-        pastingBlocks.push(...this.processPlain(block.content.textContent ?? ''));
-      } else {
-        pastingBlocks.push(block);
-      }
+      pastingBlocks.push(...this.splitBlockIntoLines(block));
     }
 
     return pastingBlocks;
+  }
+
+  /**
+   * Split a Block that can go inline into the lines it consists of.
+   * Usually it is a single line, so the Block is returned as is.
+   *
+   * @param block - Block to paste inline
+   * @returns Blocks to paste inline, one per line
+   */
+  private splitBlockIntoLines(block: PasteData): PasteData[] {
+    /**
+     * Newlines inside <pre> are separate lines. Pasted inline as one Block, they would be glued into a single string.
+     */
+    if (block.content.tagName === 'PRE') {
+      return this.processPlain(block.content.textContent ?? '');
+    }
+
+    return [ block ];
   }
 
   /**
