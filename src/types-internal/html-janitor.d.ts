@@ -13,6 +13,10 @@ declare module 'html-janitor' {
     tags: {
       [key: string]: TagConfig | ((el: Element) => TagConfig)
     };
+    /**
+     * Keep a block nested directly in another block. Default false: HTMLJanitor unwraps it.
+     */
+    keepNestedBlockElements?: boolean;
   }
 
   export class HTMLJanitor {

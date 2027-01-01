@@ -489,7 +489,11 @@ export default class Dom {
   }
 
   /**
-   * Return array of names of block html elements
+   * Return array of names of block html elements.
+   * noscript is omitted on purpose: HTMLJanitor parses HTML in a document without scripts,
+   * while later paste processing uses a normal document. If this tag is kept, a payload such as
+   * `<noscript><a href="</noscript><img src=x onerror=…>">` can pass sanitizing and then execute.
+   *
    * @returns {string[]}
    */
   public static get blockElements(): string[] {
@@ -519,7 +523,6 @@ export default class Dom {
       'li',
       'main',
       'nav',
-      'noscript',
       'ol',
       'output',
       'p',

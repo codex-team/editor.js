@@ -58,13 +58,48 @@ describe('Paste: Blocks into the empty Block', function () {
         .should('have.html', 'First<br>Second');
     });
 
-    /**
-     * Example: paste a paragraph, an image and a paragraph into an empty tool with line breaks
-     */
-    it('should paste a block that cannot go inline and everything after it below a tool with line breaks', function () {
+    it('should paste list items inline with <br> into a tool with line breaks', function () {
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<p>First</p><p>Second</p><ul><li>One</li><li>Two</li></ul><p>Last</p>',
+      });
+
+      expectBlocks([ 'FirstSecondOneTwoLast' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', 'First<br>Second<br>One<br>Two<br>Last');
+    });
+
+    it('should paste list items inline with <br> and drop <hr> inside the list', function () {
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<ul><li>One</li><li><hr></li><li>Two</li></ul><p>Last</p>',
+      });
+
+      expectBlocks([ 'OneTwoLast' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', 'One<br>Two<br>Last');
+    });
+
+    it('should paste an image and everything after it below a tool with line breaks', function () {
       pasteInto('[data-cy=line-breaks-tool]', { html: '<p>First</p><img><p>Last</p>' });
 
       expectBlocks(['First', '', 'Last']);
+    });
+  });
+
+  context('Non Default, enableLineBreaks = true, no List Tool', function () {
+    it('should paste list items inline with <br> and drop <hr> inside the list', function () {
+      createEditorWithBlock('lineBreaksTool', { text: '' }, {
+        lineBreaksTool: ToolWithLineBreaks,
+      });
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<ul><li>One</li><li><hr></li><li>Two</li></ul><p>Last</p>',
+      });
+
+      expectBlocks([ 'OneTwoLast' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', 'One<br>Two<br>Last');
     });
   });
 

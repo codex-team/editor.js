@@ -33,6 +33,15 @@ describe('Paste: Inline fragment', function () {
       expectBlocks([ 'paste-pattern extra' ]);
     });
 
+    it('should not match the pattern when the text is wrapped in a block element', function () {
+      pasteInto('.ce-paragraph', {
+        html: '<div>paste-pattern</div>',
+        text: 'paste-pattern',
+      });
+
+      expectBlocks([ 'paste-pattern' ]);
+    });
+
     it('should paste inline when the pasted string is 450 characters or longer', function () {
       const longMatch = 'x'.repeat(450);
 

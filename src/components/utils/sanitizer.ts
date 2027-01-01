@@ -213,11 +213,17 @@ export function sanitizeBlocks(
  *
  * @param {string} taintString - taint string
  * @param {SanitizerConfig} customConfig - allowed tags
+ * @param {boolean} keepNestedBlockElements - keep a block nested directly in another block
  * @returns {string} clean HTML
  */
-export function clean(taintString: string, customConfig: SanitizerConfig = {} as SanitizerConfig): string {
+export function clean(
+  taintString: string,
+  customConfig: SanitizerConfig = {} as SanitizerConfig,
+  keepNestedBlockElements = false
+): string {
   const sanitizerConfig = {
     tags: customConfig,
+    keepNestedBlockElements,
   };
 
   /**

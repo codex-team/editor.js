@@ -3,6 +3,36 @@ import { expectBlocks, pasteInto, pasteIntoParagraph } from '../../../support/ut
 
 describe('Paste: Lists, tables, images and preformatted text', function () {
   context('No Tool for the pasted structure', function () {
+    it('should paste list items as separate blocks', function () {
+      cy.createEditor({});
+      pasteInto('.ce-paragraph', {
+        html: '<ul><li><b>1</b></li><li>2</li></ul>',
+        text: '1\n2',
+      });
+
+      expectBlocks(['1', '2']);
+    });
+
+    it('should paste a table row as one block with spaces between cells', function () {
+      cy.createEditor({});
+      pasteInto('.ce-paragraph', {
+        html: '<table><tr><td><b>A</b></td><td>B</td></tr></table>',
+        text: 'A B',
+      });
+
+      expectBlocks([ 'A B' ]);
+    });
+
+    it('should paste each line of an unclaimed <pre> as a separate block', function () {
+      cy.createEditor({});
+      pasteInto('.ce-paragraph', {
+        html: '<pre>one\ntwo</pre>',
+        text: 'one\ntwo',
+      });
+
+      expectBlocks(['one', 'two']);
+    });
+
     /**
      * <li> has both own text and a nested block here.
      * The text should become a separate block, not disappear when the nested list is processed
