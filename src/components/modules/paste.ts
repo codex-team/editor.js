@@ -738,10 +738,10 @@ export default class Paste extends Module {
         const customConfig = mergeSanitizerConfigs(toolTags, tool.baseSanitizeConfig);
 
         /**
-         * Unclaimed cells and nested blocks lose their tags in the second clean().
+         * Unclaimed cells and nested blocks lose their tags in the flattening below or in the second clean().
          * A space inside each such element keeps neighbouring text from gluing together.
          */
-        this.addSpacesBetweenElementsToUnwrap(content, customConfig);
+        this.addSpacesBetweenElementsToUnwrap(content, customConfig, shouldFlattenNestedWrappers);
 
         /**
          * getNodes already kept this element as one Block, but only direct children were checked.
@@ -1233,25 +1233,32 @@ export default class Paste extends Module {
   }
 
   /**
-   * Insert a space at the end of each cell or block that the next clean() will unwrap,
-   * when another element follows it. The space has to live inside the element:
-   * HTMLJanitor drops whitespace nodes between elements.
+   * Insert a space at the edges of each cell or block that is about to be unwrapped,
+   * when other content sits next to it and there is no whitespace between them yet.
+   * `<td>A<div>B</div>C</td>` becomes `A B C`, not `ABC`.
+   * The space has to live inside the element: HTMLJanitor drops whitespace nodes between elements.
    *
    * @param root - Block content about to be sanitized
    * @param config - sanitizer config of the Tool that will receive this Block
+   * @param isFlattened - true when nested blocks without media are unwrapped even if the config keeps their tags,
+   *   for example `<p>`, which Paragraph claims
    */
-  private addSpacesBetweenElementsToUnwrap(root: HTMLElement, config: SanitizerConfig): void {
-    Array.from(root.querySelectorAll('*')).forEach((element) => {
-      if (pasteStructuralTags.includes(element.tagName.toLowerCase()) === false) {
+  private addSpacesBetweenElementsToUnwrap(root: HTMLElement, config: SanitizerConfig, isFlattened: boolean): void {
+    root.querySelectorAll(pasteStructuralTags.join(',')).forEach((element) => {
+      const willBeFlattened = isFlattened && $.hasMedia(element) === false;
+
+      if (willBeFlattened === false && this.isTagKeptBySanitizeConfig(element, config)) {
         return;
       }
 
-      if (this.isTagKeptBySanitizeConfig(element, config)) {
-        return;
+      const { previousSibling, nextSibling } = element;
+
+      if (/\S$/.test(previousSibling?.textContent ?? '') && /^\s/.test(element.textContent ?? '') === false) {
+        element.prepend(' ');
       }
 
-      if (element.nextElementSibling) {
-        element.appendChild(document.createTextNode(' '));
+      if (nextSibling && /\S$/.test(element.textContent ?? '') && /^\s/.test(nextSibling.textContent ?? '') === false) {
+        element.append(' ');
       }
     });
   }

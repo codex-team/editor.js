@@ -80,6 +80,17 @@ describe('Paste: Blocks into the empty Block', function () {
         .should('have.html', '1 2<br>3 4');
     });
 
+    it('should not glue paragraphs inside one table cell when pasting into a tool with line breaks', function () {
+      pasteInto('[data-cy=line-breaks-tool]', {
+        html: '<table><tbody><tr><td><p>A1</p><p>A2</p></td><td>B</td></tr><tr><td>C<div>D</div>E</td><td>F</td></tr></tbody></table>',
+      });
+
+      expectBlocks([ 'A1 A2 BC D E F' ]);
+
+      cy.get('[data-cy=line-breaks-tool]')
+        .should('have.html', 'A1 A2 B<br>C D E F');
+    });
+
     it('should paste list items inline with <br> and drop <hr> inside the list', function () {
       pasteInto('[data-cy=line-breaks-tool]', {
         html: '<ul><li>One</li><li><hr></li><li>Two</li></ul><p>Last</p>',

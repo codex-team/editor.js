@@ -36,6 +36,36 @@ describe('Paste: Lists, tables, images and preformatted text', function () {
       expectBlocks([ '1 2', '3 4' ]);
     });
 
+    it('should separate several paragraphs inside one table cell with a space', function () {
+      cy.createEditor({});
+      pasteInto('.ce-paragraph', {
+        html: '<table><tr><td><p>A1</p><p>A2</p></td><td>B</td></tr></table>',
+        text: 'A1\nA2\tB',
+      });
+
+      expectBlocks([ 'A1 A2 B' ]);
+    });
+
+    it('should separate a block inside a table cell from the text around it with a space', function () {
+      cy.createEditor({});
+      pasteInto('.ce-paragraph', {
+        html: '<table><tr><td>A<div>B</div>C</td><td>D</td></tr></table>',
+        text: 'A\nB\nC\tD',
+      });
+
+      expectBlocks([ 'A B C D' ]);
+    });
+
+    it('should not double spaces around empty cells and text that already ends with a space', function () {
+      cy.createEditor({});
+      pasteInto('.ce-paragraph', {
+        html: '<table><tr><td>A <div>B</div></td><td></td><td>C</td></tr></table>',
+        text: 'A B\t\tC',
+      });
+
+      expectBlocks([ 'A B C' ]);
+    });
+
     /**
      * A row's children are cells, so a Tool tag inside a cell is not a direct child.
      * The image still has to become its own Block.
