@@ -48,6 +48,7 @@ class SomePlugin {
 describe('Flipper', () => {
   const ARROW_DOWN_KEY_CODE = 40;
   const ENTER_KEY_CODE = 13;
+  const TAB_KEY_CODE = 9;
 
   it('should prevent plugins event handlers from being called while keyboard navigation', () => {
     const sampleText = 'sample text';
@@ -136,6 +137,45 @@ describe('Flipper', () => {
     cy.get('@popover')
       .get('.ce-popover-item--focused')
       .should('not.exist');
+  });
+
+  it('should flip back when Shift+Tab is pressed', () => {
+    cy.createEditor({
+      data: {
+        blocks: [
+          {
+            type: 'paragraph',
+            data: {
+              text: 'Some text',
+            },
+          },
+        ],
+      },
+    });
+
+    cy.get('[data-cy=editorjs]')
+      .get('.ce-paragraph')
+      .click()
+      // Open tunes menu
+      .trigger('keydown', { code: 'Slash',
+        ctrlKey: true })
+      // Navigate to delete button (the second button)
+      .trigger('keydown', { keyCode: TAB_KEY_CODE })
+      .trigger('keydown', { keyCode: TAB_KEY_CODE });
+
+    cy.get('[data-item-name="delete"]')
+      .should('have.class', 'ce-popover-item--focused');
+
+    cy.get('[data-cy=editorjs]')
+      .get('.ce-paragraph')
+      .trigger('keydown', { keyCode: TAB_KEY_CODE,
+        shiftKey: true });
+
+    cy.get('[data-item-name="move-up"]')
+      .should('have.class', 'ce-popover-item--focused');
+
+    cy.get('[data-item-name="delete"]')
+      .should('not.have.class', 'ce-popover-item--focused');
   });
 
   it('should remove its document keydown listener when the popover closes', () => {
