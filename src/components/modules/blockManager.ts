@@ -173,6 +173,11 @@ export default class BlockManager extends Module {
   private _blocks: Blocks = null;
 
   /**
+   * Blocks whose event binding can be brought forward by a paste.
+   */
+  private readonly pendingBlockBindings = new WeakSet<Block>();
+
+  /**
    * Should be called after Editor.UI preparation
    * Define this._blocks property
    */
@@ -250,8 +255,9 @@ export default class BlockManager extends Module {
     }, this.eventsDispatcher);
 
     if (!readOnly) {
+      this.pendingBlockBindings.add(block);
       window.requestIdleCallback(() => {
-        this.bindBlockEvents(block);
+        this.bindPendingBlockEvents(block);
       }, { timeout: 2000 });
     }
 
@@ -429,16 +435,18 @@ export default class BlockManager extends Module {
    * @param {PasteEvent} pasteEvent - pasted data
    * @returns {Promise<void>} resolves after the Tool finishes handling the paste
    */
-  public callOnPaste(block: Block, pasteEvent: PasteEvent): Promise<void> {
-    return new Promise((resolve) => {
-      window.requestIdleCallback(() => {
-        Promise.resolve(block.call(BlockToolAPI.ON_PASTE, pasteEvent))
-          .catch((e) => {
-            _.log(`${block.name}: onPaste callback call is failed`, 'error', e);
-          })
-          .then(() => resolve());
-      });
-    });
+  public async callOnPaste(block: Block, pasteEvent: PasteEvent): Promise<void> {
+    /**
+     * Finish inserting all Blocks in a multi-file paste before the first Tool runs.
+     */
+    await Promise.resolve();
+    this.bindPendingBlockEvents(block);
+
+    try {
+      await block.call(BlockToolAPI.ON_PASTE, pasteEvent);
+    } catch (e) {
+      _.log(`${block.name}: onPaste callback call is failed`, 'error', e);
+    }
   }
 
   /**
@@ -1033,6 +1041,17 @@ export default class BlockManager extends Module {
     } ], tool.sanitizeConfig);
 
     return sanitized.data;
+  }
+
+  /**
+   * Bind once, before onPaste can change the Block or at idle for ordinary inserts.
+   *
+   * @param block - Block waiting for its event handlers
+   */
+  private bindPendingBlockEvents(block: Block): void {
+    if (this.pendingBlockBindings.delete(block)) {
+      this.bindBlockEvents(block);
+    }
   }
 
   /**

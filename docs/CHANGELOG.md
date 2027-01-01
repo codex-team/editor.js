@@ -7,6 +7,7 @@
 - `Fix` - Dragging text over a Block with a contenteditable input does not show the drop line below that Block, because the text is inserted into the Block. Dragging a file still shows the line, because the file Block is inserted below
 - `Improvement` - Dragging text now inserts it at the pointer, not below the Block
 - `Fix` - Text dropped into a Header is inserted into the Header, not below it
+- `Fix` - Pasted Blocks no longer wait for the browser to become idle before applying their content
 - `Fix` - Blocks pasted into a non-empty Block with several inputs are inserted inline with `<br>`
 - `Fix` - Blocks pasted into an empty non-default Block are inserted inline when the Block content allows it
 - `Fix` - Blocks pasted into a Block with no inputs, such as Delimiter, are inserted below and keep their Tools
