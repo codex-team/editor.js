@@ -333,9 +333,13 @@ export default class Tools extends Module {
      * If user pass the list of inline tools for the particular tool, return it.
      */
     if (Array.isArray(tool.enabledInlineTools)) {
+      /**
+       * Use the exact list specified for the tool, the same way the
+       * common inlineToolbar list is used above. The ConvertTo tool
+       * is shown only when 'convertTo' is included in the list.
+       */
       tool.inlineTools = new ToolsCollection<InlineToolAdapter>(
-        /** Prepend ConvertTo Inline Tool */
-        ['convertTo', ...tool.enabledInlineTools].map(name => [name, this.inlineTools.get(name)])
+        tool.enabledInlineTools.map(name => [name, this.inlineTools.get(name)])
       );
     }
   }
