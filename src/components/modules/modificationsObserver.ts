@@ -116,22 +116,24 @@ export default class ModificationsObserver extends Module {
     }
 
     this.batchingTimeout = setTimeout(() => {
-      let eventsToEmit;
+      this.batchingTimeout = null;
 
       /**
-       * Ih we have only 1 event in a queue, unwrap it
+       * Take the queued events and empty the queue before calling onChange,
+       * so changes made inside the callback are batched as a new portion instead of being dropped
        */
-      if (this.batchingOnChangeQueue.size === 1) {
-        eventsToEmit = this.batchingOnChangeQueue.values().next().value;
-      } else {
-        eventsToEmit = Array.from(this.batchingOnChangeQueue.values());
-      }
+      const queuedEvents = Array.from(this.batchingOnChangeQueue.values());
+
+      this.batchingOnChangeQueue.clear();
+
+      /**
+       * If we have only 1 event in a queue, unwrap it
+       */
+      const eventsToEmit = queuedEvents.length === 1 ? queuedEvents[0] : queuedEvents;
 
       if (this.config.onChange) {
         this.config.onChange(this.Editor.API.methods, eventsToEmit);
       }
-
-      this.batchingOnChangeQueue.clear();
     }, this.batchTime);
   }
 

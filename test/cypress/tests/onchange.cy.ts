@@ -1193,6 +1193,49 @@ describe('onChange callback', () => {
     cy.get('@onChange').should('have.callCount', 0);
   });
 
+  it('should not drop changes made synchronously inside the onChange callback', () => {
+    let isInserted = false;
+
+    const config = {
+      onChange: (api): void => {
+        if (isInserted) {
+          return;
+        }
+
+        isInserted = true;
+        api.blocks.insert('paragraph', { text: 'inserted by callback' }, {}, 2);
+      },
+      data: {
+        blocks: [
+          {
+            type: 'paragraph',
+            data: {
+              text: 'The first paragraph',
+            },
+          },
+        ],
+      },
+    };
+
+    cy.spy(config, 'onChange').as('onChange');
+
+    cy.createEditor(config).as('editorInstance');
+
+    cy.get<EditorJS>('@editorInstance')
+      .then(editor => {
+        editor.blocks.insert('paragraph', { text: 'inserted by test' }, {}, 1);
+      });
+
+    cy.get('@onChange').should('be.calledTwice');
+
+    cy.get('@onChange').should('be.calledWithMatch', EditorJSApiMock, Cypress.sinon.match({
+      type: BlockAddedMutationType,
+      detail: {
+        index: 2,
+      },
+    }));
+  });
+
   it('should not be called when editor is switched to/from readOnly mode', () => {
     createEditor([
       {
