@@ -175,15 +175,21 @@ export default class BlockSettings extends Module<BlockSettingsNodes> {
 
     this.opened = false;
 
-    /**
-     * If selection is at editor on Block Settings closing,
-     * it means that caret placed at some editable element inside the Block Settings.
-     * Previously we have saved the selection, then open the Block Settings and set caret to the input
-     *
-     * So, we need to restore selection back to Block after closing the Block Settings
-     */
+    const { BlockManager, BlockSelection, CrossBlockSelection, UI } = this.Editor;
+    const settingsBlock = BlockManager.currentBlock;
+
+    /** Restore the saved selection when it moved outside the editable area. */
     if (!SelectionUtils.isAtEditor) {
+      const focusInSettings = this.nodes.wrapper?.contains(document.activeElement);
+
       this.selection.restore();
+
+      const focusNode = SelectionUtils.get()?.focusNode;
+
+      /** The settings can be opened for a different block than the one with the caret. */
+      if (focusInSettings === true && settingsBlock && focusNode && UI.nodes.redactor.contains(focusNode)) {
+        BlockManager.setCurrentBlockByChildNode(focusNode);
+      }
     }
 
     this.selection.clearSaved();
@@ -191,8 +197,8 @@ export default class BlockSettings extends Module<BlockSettingsNodes> {
     /**
      * Remove highlighted content of a Block we are working with
      */
-    if (!this.Editor.CrossBlockSelection.isCrossBlockSelectionStarted && this.Editor.BlockManager.currentBlock) {
-      this.Editor.BlockSelection.unselectBlock(this.Editor.BlockManager.currentBlock);
+    if (!CrossBlockSelection.isCrossBlockSelectionStarted && settingsBlock) {
+      BlockSelection.unselectBlock(settingsBlock);
     }
 
     /** Tell to subscribers that block settings is closed */
