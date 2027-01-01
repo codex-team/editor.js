@@ -29,6 +29,17 @@ export default class BlockEvents extends Module {
     this.beforeKeydownProcessing(event);
 
     /**
+     * Let the browser collapse a text selection before moving between Blocks.
+     * Its focus may already be at the edge of the current input.
+     */
+    const isHorizontalArrow = event.keyCode === _.keyCodes.LEFT || event.keyCode === _.keyCodes.RIGHT;
+    const hasModifier = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
+
+    if (isHorizontalArrow && !hasModifier && SelectionUtils.isCollapsed === false && !this.Editor.BlockSelection.anyBlockSelected) {
+      return;
+    }
+
+    /**
      * Fire keydown processor by event.keyCode
      */
     switch (event.keyCode) {
