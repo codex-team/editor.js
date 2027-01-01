@@ -1,6 +1,13 @@
 import $ from '../dom';
 
 /**
+ * Block tags plus td, th and dd.
+ * Cells stay out of $.blockElements: that list cuts HTML into editor Blocks.
+ * Paste still treats cells as structure, so the first sanitizer keeps them and flatten can unwrap them.
+ */
+export const pasteStructuralTags = [...$.blockElements, 'td', 'th', 'dd'];
+
+/**
  * True when the browser should handle the text: the element is a native input or textarea, and the transfer has no files.
  * Pass the paste or drop target, or the Block input the caret would land in when the pointer is beside the field.
  * File paste and drop stay with the Editor, otherwise the browser would open the file.
@@ -32,9 +39,7 @@ export function isNativeInputTextTransfer(target: EventTarget | null | undefined
  * @returns {boolean}
  */
 function isInlinePasteBlockElement(element: HTMLElement): boolean {
-  const tag = element.tagName.toLowerCase();
-
-  return $.isBlockElement(element) || tag === 'td' || tag === 'th' || tag === 'dd';
+  return pasteStructuralTags.includes(element.tagName.toLowerCase());
 }
 
 /**
