@@ -8,6 +8,14 @@ Block Tunes allows you to set any additional options to Blocks. For example, wit
 
 Tune's class should have the `isTune` property (static getter) set to `true`.
 
+```javascript
+class Tune {
+  static get isTune() {
+    return true;
+  }
+}
+```
+
 Block Tune must implement the `render()` method which returns an HTML Element that will be appended to the Block Settings panel.
 
 - `render()` — create a button

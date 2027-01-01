@@ -1,4 +1,4 @@
-import type { TunesMenuConfig } from '../../../../types/tools';
+import type { ToolConstructable, TunesMenuConfig } from '../../../../types/tools';
 
 /* eslint-disable @typescript-eslint/no-empty-function */
 
@@ -237,5 +237,41 @@ describe('Editor Tunes Api', () => {
       .get('.ce-settings .ce-popover-item')
       .eq(1)
       .should('have.attr', 'data-item-name', 'move-up' );
+  });
+
+  it('should not crash if a tune defines isTune as an instance method instead of static', () => {
+    /** Tune missing static isTune property */
+    class InvalidTune {
+      /** Instance method instead of static getter */
+      public isTune(): boolean {
+        return true;
+      }
+
+      /** Tune's appearance in block settings menu */
+      public render(): TunesMenuConfig {
+        return [];
+      }
+    }
+
+    cy.createEditor({
+      tools: {
+        invalidTune: InvalidTune as unknown as ToolConstructable,
+      },
+      tunes: [ 'invalidTune' ],
+    }).as('editorInstance');
+
+    cy.get('[data-cy=editorjs]')
+      .get('div.ce-block')
+      .type('some text')
+      .click();
+
+    cy.get('[data-cy=editorjs]')
+      .get('.ce-toolbar__settings-btn')
+      .click();
+
+    cy.get('[data-cy=editorjs]')
+      .get('.ce-settings .ce-popover-item')
+      .eq(0)
+      .should('have.attr', 'data-item-name', 'move-up');
   });
 });
