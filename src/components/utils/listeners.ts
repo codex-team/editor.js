@@ -124,11 +124,13 @@ export default class Listeners {
    * @param {string} id - listener identifier
    */
   public offById(id: string): void {
-    const listener = this.findById(id);
+    const index = this.allListeners.findIndex((listener) => listener.id === id);
 
-    if (!listener) {
+    if (index === -1) {
       return;
     }
+
+    const [listener] = this.allListeners.splice(index, 1);
 
     listener.element.removeEventListener(listener.eventType, listener.handler, listener.options);
   }
@@ -228,15 +230,5 @@ export default class Listeners {
         return listener;
       }
     });
-  }
-
-  /**
-   * Returns listener data found by id
-   *
-   * @param {string} id - listener identifier
-   * @returns {ListenerData}
-   */
-  private findById(id: string): ListenerData {
-    return this.allListeners.find((listener) => listener.id === id);
   }
 }
