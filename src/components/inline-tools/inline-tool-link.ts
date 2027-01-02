@@ -2,7 +2,7 @@ import SelectionUtils from '../selection';
 import * as _ from '../utils';
 import type { InlineTool, SanitizerConfig, API } from '../../../types';
 import type { Notifier, Toolbar, I18n, InlineToolbar } from '../../../types/api';
-import { IconLink, IconUnlink } from '@codexteam/icons';
+import { IconDirectionUpRight, IconLink, IconUnlink } from '@codexteam/icons';
 
 /**
  * Link Tool
@@ -61,7 +61,15 @@ export default class LinkInlineTool implements InlineTool {
     buttonUnlink: 'ce-inline-tool--unlink',
     input: 'ce-inline-tool-input',
     inputShowed: 'ce-inline-tool-input--showed',
+    actions: 'ce-inline-tool-link-actions',
+    buttonOpen: 'ce-inline-tool-link-actions__open',
   };
+
+  /**
+   * Protocols that can be opened from the editor.
+   * Others are ignored, because links like "javascript:" would run on the page
+   */
+  private readonly openableProtocols = ['http:', 'https:', 'mailto:', 'tel:'];
 
   /**
    * Elements
@@ -69,9 +77,11 @@ export default class LinkInlineTool implements InlineTool {
   private nodes: {
     button: HTMLButtonElement;
     input: HTMLInputElement;
+    buttonOpen: HTMLButtonElement;
   } = {
       button: null,
       input: null,
+      buttonOpen: null,
     };
 
   /**
@@ -129,7 +139,7 @@ export default class LinkInlineTool implements InlineTool {
   }
 
   /**
-   * Input for the link
+   * Input for the link and a button to open it
    */
   public renderActions(): HTMLElement {
     this.nodes.input = document.createElement('input') as HTMLInputElement;
@@ -141,8 +151,23 @@ export default class LinkInlineTool implements InlineTool {
         this.enterPressed(event);
       }
     });
+    this.nodes.input.addEventListener('input', () => this.toggleOpenButton());
 
-    return this.nodes.input;
+    this.nodes.buttonOpen = document.createElement('button') as HTMLButtonElement;
+    this.nodes.buttonOpen.type = 'button';
+    this.nodes.buttonOpen.hidden = true;
+    this.nodes.buttonOpen.title = this.i18n.t('Open link');
+    this.nodes.buttonOpen.setAttribute('aria-label', this.nodes.buttonOpen.title);
+    this.nodes.buttonOpen.classList.add(this.CSS.button, this.CSS.buttonOpen);
+    this.nodes.buttonOpen.innerHTML = IconDirectionUpRight;
+    this.nodes.buttonOpen.addEventListener('click', () => this.openLink());
+
+    const wrapper = document.createElement('div');
+
+    wrapper.classList.add(this.CSS.actions);
+    wrapper.append(this.nodes.input, this.nodes.buttonOpen);
+
+    return wrapper;
   }
 
   /**
@@ -213,6 +238,7 @@ export default class LinkInlineTool implements InlineTool {
       const hrefAttr = anchorTag.getAttribute('href');
 
       this.nodes.input.defaultValue = hrefAttr !== 'null' ? hrefAttr : '';
+      this.toggleOpenButton();
 
       this.selection.save();
     } else {
@@ -282,6 +308,7 @@ export default class LinkInlineTool implements InlineTool {
 
     this.nodes.input.classList.remove(this.CSS.inputShowed);
     this.nodes.input.value = '';
+    this.nodes.buttonOpen.hidden = true;
     if (clearSavedSelection) {
       this.selection.clearSaved();
     }
@@ -331,6 +358,43 @@ export default class LinkInlineTool implements InlineTool {
     event.stopImmediatePropagation();
     this.selection.collapseToEnd();
     this.inlineToolbar.close();
+  }
+
+  /**
+   * Returns an absolute URL for the input value, or null if it can't be opened
+   */
+  private getOpenableUrl(): string | null {
+    const value = this.nodes.input.value;
+
+    if (!value.trim() || !this.validateURL(value)) {
+      return null;
+    }
+
+    try {
+      const url = new URL(this.prepareLink(value), window.location.href);
+
+      return this.openableProtocols.includes(url.protocol) ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Show the open button only when the input has a link that can be opened
+   */
+  private toggleOpenButton(): void {
+    this.nodes.buttonOpen.hidden = this.getOpenableUrl() === null;
+  }
+
+  /**
+   * Open the link from the input in a new tab
+   */
+  private openLink(): void {
+    const url = this.getOpenableUrl();
+
+    if (url !== null) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
   }
 
   /**

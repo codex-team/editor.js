@@ -30,7 +30,8 @@
   },
   "tools": {
     "link": {
-      "Add a link": ""
+      "Add a link": "",
+      "Open link": ""
     },
     "stub": {
       "The block can not be displayed correctly.": ""
